@@ -13,6 +13,9 @@ const LOCAL_ROOT = path.join(process.cwd(), ".data");
 
 export const storageMode: "blob" | "local" | "none" = blobReady ? "blob" : localReady ? "local" : "none";
 
+/** Preview deployments share the store with the live site, so they keep to a folder of their own. */
+const SPACE = process.env.VERCEL_ENV === "preview" ? "preview/" : "";
+
 function localPath(key: string) {
   const full = path.resolve(LOCAL_ROOT, key);
   if (!full.startsWith(LOCAL_ROOT + path.sep)) throw new Error("Invalid storage key");
@@ -37,7 +40,7 @@ export function contentTypeFor(key: string) {
 export async function readFile(key: string): Promise<StoredFile | null> {
   if (storageMode === "blob") {
     try {
-      const result = await get(key, { access: "private", useCache: false });
+      const result = await get(SPACE + key, { access: "private", useCache: false });
       if (!result || !result.stream) return null;
       return {
         stream: result.stream as ReadableStream<Uint8Array>,
@@ -75,7 +78,7 @@ export async function writeFile(key: string, body: Uint8Array | string, contentT
     throw new Error("Storage isn't connected. Connect a Blob store to this project in Vercel, then redeploy.");
   }
   if (storageMode === "blob") {
-    await put(key, typeof body === "string" ? body : Buffer.from(body), {
+    await put(SPACE + key, typeof body === "string" ? body : Buffer.from(body), {
       access: "private",
       addRandomSuffix: false,
       allowOverwrite: true,
@@ -98,9 +101,9 @@ export async function listFiles(prefix: string): Promise<StoredItem[]> {
     const items: StoredItem[] = [];
     let cursor: string | undefined;
     do {
-      const page = await list({ prefix, cursor, limit: 1000 });
+      const page = await list({ prefix: SPACE + prefix, cursor, limit: 1000 });
       for (const b of page.blobs) {
-        items.push({ key: b.pathname, size: b.size, uploadedAt: new Date(b.uploadedAt).toISOString() });
+        items.push({ key: b.pathname.slice(SPACE.length), size: b.size, uploadedAt: new Date(b.uploadedAt).toISOString() });
       }
       cursor = page.hasMore ? page.cursor : undefined;
     } while (cursor);
@@ -124,6 +127,6 @@ export async function listFiles(prefix: string): Promise<StoredItem[]> {
 }
 
 export async function deleteFile(key: string) {
-  if (storageMode === "blob") await del(key);
+  if (storageMode === "blob") await del(SPACE + key);
   else if (storageMode === "local") await fs.rm(localPath(key), { force: true });
 }
