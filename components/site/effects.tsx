@@ -74,11 +74,12 @@ export function Effects() {
     let seenY = scrollY;
     const drift = () => {
       push *= 0.92;
-      // Rows lean into the movement while the page is moving fast.
-      root.style.setProperty("--lean", (push * lean).toFixed(2));
-      document.querySelectorAll("[data-drift]").forEach((el) => el.getAnimations().forEach((a) => (a.playbackRate = 1 + push)));
       settling = push > 0.02 ? requestAnimationFrame(drift) : 0;
-      if (!settling) root.style.removeProperty("--lean");
+      // Rows lean into the movement while the page is moving fast. Set only on what
+      // tilts, and not inherited, or everything inside would be restyled each frame.
+      const slant = settling ? (push * lean).toFixed(2) : "0";
+      document.querySelectorAll<HTMLElement>(".marquee-track > *, .reel-item").forEach((el) => el.style.setProperty("--lean", slant));
+      document.querySelectorAll("[data-drift]").forEach((el) => el.getAnimations().forEach((a) => (a.playbackRate = 1 + push)));
     };
     const progress = () => {
       const room = root.scrollHeight - innerHeight;

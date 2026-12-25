@@ -839,12 +839,13 @@ html[data-motion] .portrait-mini {
 .marquee {
   overflow: clip;
 }
-.marquee-track,
-.reel-item {
-  /* Set while the page is moving fast. */
-  rotate: 0deg;
+/* How far the moving rows tilt. Set while the page is scrolling fast. */
+@property --lean {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
 }
-.marquee > * > * {
+.marquee-track > * {
   transform: skewX(calc(var(--lean, 0) * -1.6deg));
 }
 .marquee-track {
