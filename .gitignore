@@ -11,3 +11,6 @@ next-env.d.ts
 
 # Projects that must not be public. They live as drafts in the CMS.
 .private
+
+# Pictures and texts of the projects for Fiverr, Upwork and the like. Made from the site, so not kept here.
+/portfolio-kit
