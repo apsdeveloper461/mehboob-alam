@@ -3,7 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { endSession, passwordIsSet, requireAdmin, startSession, verifyPassword } from "@/lib/auth";
+import { endSession, passwordIsSet, requireAdmin, startSession, verifyLogin } from "@/lib/auth";
 import { assertUnchanged, ConflictError, CONTENT_TAG, fingerprint, readContentFresh, readVersion, saveContent } from "@/lib/content";
 import { projectSchema, sectionSchemas, type Content, type LayerKey, type Project, type SectionKey } from "@/lib/content/schema";
 import { storageMode } from "@/lib/content/storage";
@@ -38,9 +38,9 @@ export async function login(_: LoginState, form: FormData): Promise<LoginState> 
   if (storageMode === "none") return { error: "Storage isn't connected. Connect a Blob store to this project in Vercel, then redeploy." };
   const wait = await minutesBlocked("login", 8);
   if (wait > 0) return { error: `Too many tries. Wait ${wait} ${wait === 1 ? "minute" : "minutes"} and try again.` };
-  if (!verifyPassword(String(form.get("password") ?? "").slice(0, 200))) {
+  if (!verifyLogin(String(form.get("email") ?? "").slice(0, 200), String(form.get("password") ?? "").slice(0, 200))) {
     await countAttempt("login", 15);
-    return { error: "That password isn't right." };
+    return { error: "That email and password don't match." };
   }
   await clearAttempts("login");
   await startSession();
@@ -74,7 +74,7 @@ export async function saveSection(key: SectionKey, base: string, value: unknown)
 export async function saveProject(original: string | null, base: string, value: unknown): Promise<SaveResult> {
   await requireAdmin();
   try {
-    const project = projectSchema.parse(value);
+    const project = { ...projectSchema.parse(value), changed: new Date().toISOString() };
     await saveContent((current) => {
       const existing = current.projects.find((p) => p.slug === original);
       if (original !== null) {
@@ -118,7 +118,7 @@ const flags = z.object({ published: z.boolean(), featured: z.boolean(), inHero: 
 export async function setProjectFlags(slug: string, value: z.infer<typeof flags>) {
   const parsed = flags.safeParse(value);
   if (!parsed.success) return { ok: false as const, message: "Unknown setting." };
-  return change((c) => ({ ...c, projects: c.projects.map((p) => (p.slug === slug ? { ...p, ...parsed.data } : p)) }));
+  return change((c) => ({ ...c, projects: c.projects.map((p) => (p.slug === slug ? { ...p, ...parsed.data, ...(parsed.data.published && { changed: new Date().toISOString() }) } : p)) }));
 }
 
 /** Projects that aren't in the list (added meanwhile in another tab) keep their place at the end. */
@@ -187,6 +187,7 @@ function draftFrom(repo: Repo, taken: Set<string>): Project {
     repos: [{ label: "Code", url: repo.html_url }],
     video: "",
     docs: "",
+    changed: "",
   };
 }
 

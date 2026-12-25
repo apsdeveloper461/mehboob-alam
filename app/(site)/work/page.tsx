@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Heading } from "@/components/site/heading";
 import { JsonLd } from "@/components/site/json-ld";
+import { ToolLinks } from "@/components/site/tool-links";
 import { WorkBrowser } from "@/components/site/work-browser";
 import { WorkCard } from "@/components/site/work-card";
 import { getContent, getPublishedProjects } from "@/lib/content";
 import { toCard } from "@/lib/projects";
 import { SITE_URL } from "@/lib/site";
+import { toolPages } from "@/lib/tools";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { profile } = await getContent();
@@ -45,7 +47,7 @@ export default async function WorkPage() {
           },
         }}
       />
-      <Heading as="h1" className="display text-6xl md:text-9xl">
+      <Heading as="h1" className="display text-[clamp(2.8rem,14vw,4rem)] md:text-9xl">
         {copy.allWorkHeading}
       </Heading>
       {copy.allWorkIntro && <p className="mt-5 max-w-[56ch] text-xl">{copy.allWorkIntro}</p>}
@@ -58,6 +60,10 @@ export default async function WorkPage() {
           };
         })}
       />
+      <section className="mt-24 border-t border-line pt-10">
+        <h2 className="display-sm mb-5 text-2xl md:text-3xl">Projects by tool</h2>
+        <ToolLinks tools={toolPages(projects)} label="Projects by tool" />
+      </section>
     </div>
   );
 }

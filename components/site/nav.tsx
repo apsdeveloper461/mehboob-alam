@@ -4,6 +4,7 @@ import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Roll } from "./roll";
 import { StarMark } from "./star-mark";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -65,7 +66,7 @@ export function Nav({ name }: { name: string }) {
   return (
     <header
       ref={header}
-      className={`sticky top-0 z-50 bg-glaze/90 backdrop-blur-md transition-transform duration-500 ease-glide focus-within:translate-y-0 ${away && !open ? "-translate-y-full" : ""}`}
+      className={`site-header sticky top-0 z-50 bg-glaze/90 backdrop-blur-md transition-transform duration-500 ease-glide focus-within:translate-y-0 ${away && !open ? "-translate-y-full" : ""}`}
     >
       <a
         href="#main"
@@ -73,20 +74,20 @@ export function Nav({ name }: { name: string }) {
       >
         Skip to content
       </a>
-      <div className="shell flex h-18 items-center justify-between gap-6">
-        <Link href="/" className="group flex items-center gap-2.5 text-lg font-bold" onClick={() => setOpen(false)}>
+      <div className="shell flex h-16 items-center justify-between gap-4 lg:h-18 lg:gap-6">
+        <Link href="/" className="group flex min-h-11 items-center gap-2.5 whitespace-nowrap text-lg font-bold" onClick={() => setOpen(false)}>
           <StarMark className="size-7 text-cobalt transition-transform duration-700 ease-glide group-hover:rotate-180" />
           {name}
         </Link>
         <div className="flex items-center gap-1.5">
-          <nav aria-label="Main" className="hidden items-center md:flex" onPointerLeave={() => setHovered(null)}>
+          <nav aria-label="Main" className="hidden items-center lg:flex" onPointerLeave={() => setHovered(null)}>
             {LINKS.map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
                 aria-current={here === l.href ? (l.href.includes("#") ? "location" : "page") : undefined}
                 onPointerEnter={() => setHovered(l.href)}
-                className="relative px-3.5 py-2 font-medium lg:px-4"
+                className="roll-host relative px-3.5 py-2 font-medium xl:px-4"
               >
                 {marked === l.href && (
                   <motion.span
@@ -95,17 +96,17 @@ export function Nav({ name }: { name: string }) {
                     transition={{ type: "spring", stiffness: 420, damping: 34 }}
                   />
                 )}
-                {l.label}
+                <Roll>{l.label}</Roll>
               </Link>
             ))}
           </nav>
           <ThemeToggle />
-          <Link href="/#contact" data-magnet className="btn btn-solid ml-2 hidden min-h-11 py-2 md:inline-flex">
-            Contact me
+          <Link href="/#contact" data-magnet className="btn btn-solid ml-2 hidden min-h-11 py-2 lg:inline-flex">
+            <Roll>Contact me</Roll>
           </Link>
           <button
             type="button"
-            className="-mr-2 flex size-11 items-center justify-center md:hidden"
+            className="-mr-2 flex size-11 items-center justify-center lg:hidden"
             aria-expanded={open}
             aria-controls="mobile-menu"
             onClick={() => setOpen((v) => !v)}
@@ -118,13 +119,13 @@ export function Nav({ name }: { name: string }) {
           </button>
         </div>
       </div>
-      <nav id="mobile-menu" aria-label="Main" hidden={!open} className="shell h-[calc(100dvh-4.5rem)] bg-glaze pt-4 md:hidden">
+      <nav id="mobile-menu" aria-label="Main" hidden={!open} className="shell h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain bg-glaze pb-8 pt-2 lg:hidden">
         {[...LINKS, { href: "/#contact", label: "Contact me" }].map((l, i) => (
           <Link
             key={l.href}
             href={l.href}
             onClick={() => setOpen(false)}
-            className="menu-link display block border-b border-line py-4 text-4xl"
+            className="menu-link display block border-b border-line py-[clamp(0.7rem,2.2vh,1.1rem)] text-[clamp(1.6rem,5vh,2.4rem)]"
             style={{ "--i": i } as React.CSSProperties}
           >
             {l.label}

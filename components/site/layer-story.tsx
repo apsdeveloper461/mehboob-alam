@@ -2,7 +2,7 @@
 
 import { useMotionValueEvent, useScroll, useSpring, useTransform } from "motion/react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { LAYER_LABELS, LAYERS, type Content, type LayerKey } from "@/lib/content/schema";
 import { LayerStack } from "./layer-stack";
 import type { StackItem } from "./stack-explorer";
@@ -28,11 +28,11 @@ export function LayerStory({ items, skills, lines }: Props) {
   return (
     <div ref={wrap} className={`shell grid grid-cols-[minmax(0,1fr)] gap-x-14 ${item ? "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]" : ""}`}>
       {item && (
-        <div className="sticky top-16 z-10 -mx-5 self-start bg-glaze px-5 pb-3 before:absolute before:inset-x-0 before:-top-16 before:h-16 before:bg-glaze lg:top-24 lg:before:hidden lg:mx-0 lg:bg-transparent lg:px-0">
-          <div className="mx-auto max-w-[14rem] sm:max-w-xs lg:max-w-none">
+        <div className="min-w-0 self-start pb-10 lg:sticky lg:top-24 lg:pb-3">
+          <div className="mx-auto max-w-sm sm:max-w-md lg:max-w-none">
             <LayerStack layers={item.layers} screen={item.screen} active={active} onSelect={setActive} spread={spread} pulseKey={item.slug} />
           </div>
-          <div role="group" aria-label="Choose a product to take apart" className="relative z-10 mt-2 flex justify-start gap-x-5 overflow-x-auto [scrollbar-width:none] lg:mt-10 lg:flex-wrap lg:justify-center lg:overflow-visible">
+          <div role="group" aria-label="Choose a product to take apart" className="relative z-10 mt-6 flex flex-wrap justify-center gap-x-5 gap-y-1 lg:mt-10">
             {items.map((it, i) => (
               <button
                 key={it.slug}
@@ -45,25 +45,26 @@ export function LayerStory({ items, skills, lines }: Props) {
               </button>
             ))}
           </div>
-          <p className="mt-3 hidden text-center text-base text-ink-soft lg:block">
+          <p className="mt-3 text-center text-base text-ink-soft">
             <Link href={`/work/${item.slug}`} className="link font-semibold text-ink">
               Read about {item.title}
             </Link>
           </p>
         </div>
       )}
-      <ol ref={list}>
+      <ol ref={list} className="space-y-6 lg:space-y-0">
         {steps.map((l) => (
-          <li key={l} className="flex min-h-[62vh] items-center py-6 lg:min-h-[78vh]">
+          <li key={l} className="flex items-center lg:min-h-[78vh] lg:py-6">
             <div className="w-full" data-reveal="tip" data-tilt>
-              <div data-layer={l} className="on-colour tilt sheen relative rounded-3xl bg-(--c) p-7 md:p-11">
-                <h3 className="display text-5xl md:text-7xl">{LAYER_LABELS[l]}</h3>
-                <p className="mt-4 text-xl md:text-2xl">{lines[l]}</p>
-                <ul className="mt-8 flex flex-wrap gap-2.5">
-                  {skills[l].map((name) => (
+              <div data-layer={l} className="on-colour tilt sheen relative rounded-3xl bg-(--c) p-6 sm:p-9 lg:p-11">
+                <h3 className="display text-4xl sm:text-5xl lg:text-7xl">{LAYER_LABELS[l]}</h3>
+                <p className="mt-3 text-lg sm:text-xl lg:text-2xl">{lines[l]}</p>
+                <ul className="chips mt-6 flex flex-wrap gap-2 sm:gap-2.5 lg:mt-8">
+                  {skills[l].map((name, i) => (
                     <li
                       key={name}
-                      className={`rounded-lg px-3.5 py-1.5 text-lg font-semibold transition-transform duration-300 ease-glide hover:-translate-y-1 hover:rotate-[-2deg] ${
+                      style={{ "--i": i } as CSSProperties}
+                      className={`rounded-lg px-3 py-1 text-base font-semibold sm:px-3.5 sm:py-1.5 sm:text-lg transition-transform duration-300 ease-glide hover:-translate-y-1 hover:rotate-[-2deg] ${
                         l === "data" ? "bg-night/12" : "bg-white/18"
                       }`}
                     >

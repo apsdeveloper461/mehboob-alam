@@ -16,9 +16,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const project = await find((await params).slug);
   if (!project) return {};
   const { profile } = await getContent();
-  const title = `${project.title} by ${profile.name}`;
-  const tools = toolsOf(project).slice(0, 5).join(", ");
-  const description = `${project.tagline}${tools ? ` Built with ${tools}.` : ""}`;
+  const main = toolsOf(project).slice(0, 2).join(" and ");
+  const long = `${project.title}: ${main} project by ${profile.name}`;
+  // Search results cut a title off after about 65 letters.
+  const title = main && long.length <= 68 ? long : `${project.title} by ${profile.name}`;
+  const opening = project.description.split(/(?<=[.!?])\s/)[0];
+  const built = (n: number) => (n ? ` Built with ${toolsOf(project).slice(0, n).join(", ")}.` : "");
+  // The fullest version that search results show without cutting it off.
+  const options = [`${project.tagline} ${opening}${built(5)}`, `${project.tagline}${built(5)}`, `${project.tagline}${built(3)}`, project.tagline];
+  const description = options.find((o) => o.length <= 165) ?? project.tagline;
   return {
     title: { absolute: title },
     description,

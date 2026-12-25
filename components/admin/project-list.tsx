@@ -21,14 +21,23 @@ export type Row = {
   inHero: boolean;
 };
 type Flag = "published" | "featured" | "inHero";
-type Show = "all" | "drafts" | "no-cover" | "featured";
+type Show = "all" | "live" | "drafts" | "no-cover" | "featured";
 
 const SHOWS: [Show, string][] = [
   ["all", "All"],
-  ["featured", "Selected work"],
+  ["live", "Live"],
   ["drafts", "Drafts"],
+  ["featured", "Selected work"],
   ["no-cover", "Without a cover"],
 ];
+
+const fits: Record<Show, (r: Row) => boolean> = {
+  all: () => true,
+  live: (r) => r.published,
+  drafts: (r) => !r.published,
+  featured: (r) => r.featured,
+  "no-cover": (r) => !r.hasCover,
+};
 
 export function ProjectList({ rows: saved, start }: { rows: Row[]; start: Show }) {
   const [order, setOrder] = useState<string[] | null>(null);
@@ -43,10 +52,7 @@ export function ProjectList({ rows: saved, start }: { rows: Row[]; start: Show }
   const filtered = Boolean(query) || show !== "all";
   const visible = slugs.filter((s) => {
     const r = bySlug.get(s)!;
-    if (show === "drafts" && r.published) return false;
-    if (show === "featured" && !r.featured) return false;
-    if (show === "no-cover" && r.hasCover) return false;
-    return `${r.title} ${KIND_LABELS[r.kind]}`.toLowerCase().includes(query.toLowerCase());
+    return fits[show](r) && `${r.title} ${KIND_LABELS[r.kind]}`.toLowerCase().includes(query.toLowerCase());
   });
 
   const saveOrder = (next: string[]) => {
@@ -67,7 +73,8 @@ export function ProjectList({ rows: saved, start }: { rows: Row[]; start: Show }
     run(async () => {
       patch({ slug, [flag]: value });
       const result = await setProjectFlags(slug, { [flag]: value });
-      setStatus(result.ok ? "Saved. The site is updated." : result.message);
+      const { title } = bySlug.get(slug)!;
+      setStatus(!result.ok ? result.message : flag !== "published" ? "Saved. The site is updated." : value ? `${title} is live.` : `${title} is now a draft.`);
     });
 
   return (
@@ -77,7 +84,7 @@ export function ProjectList({ rows: saved, start }: { rows: Row[]; start: Show }
         <div role="group" aria-label="Show" className="flex flex-wrap gap-x-5">
           {SHOWS.map(([key, label]) => (
             <button key={key} type="button" aria-pressed={show === key} onClick={() => setShow(key)} className="border-b-[3px] border-transparent py-1.5 text-base font-semibold text-ink-soft hover:text-ink aria-pressed:border-ink aria-pressed:text-ink">
-              {label}
+              {label} <span className="font-normal">{rows.filter(fits[key]).length}</span>
             </button>
           ))}
         </div>
@@ -136,20 +143,28 @@ function Item({ row, sortable, first, last, onDrop, onMove, onToggle }: { row: R
           </span>
         </div>
       )}
-      <Link href={`/admin/projects/${row.slug}`} className="group flex min-w-56 flex-1 items-center gap-4">
+      <Link href={`/admin/projects/${row.slug}`} className="group flex min-w-0 flex-[1_1_13rem] items-center gap-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={row.picture} alt="" loading="lazy" draggable={false} className="h-14 w-22 shrink-0 bg-line object-cover" />
         <span className="min-w-0">
-          <span className="block truncate font-bold group-hover:text-cobalt">{row.title}</span>
+          <span className="flex items-center gap-2">
+            <span className="truncate font-bold group-hover:text-cobalt">{row.title}</span>
+            {!row.published && <span className="shrink-0 rounded bg-saffron px-1.5 text-sm font-semibold text-night">Draft</span>}
+          </span>
           <span className="block text-sm text-ink-soft">
             {KIND_LABELS[row.kind]}, {formatMonth(row.date)}
           </span>
         </span>
       </Link>
       <div className="flex flex-wrap gap-2">
+        {!row.published && (
+          <button type="button" aria-label={`Publish ${row.title}`} onClick={() => onToggle("published", true)} className="min-h-9 rounded-md bg-night px-4 text-sm font-semibold text-white hover:bg-cobalt">
+            Publish
+          </button>
+        )}
         {(
           [
-            ["published", "Published"],
+            ...(row.published ? ([["published", "Published"]] as const) : []),
             ["featured", "Selected"],
             ["inHero", "3D stack"],
           ] as const

@@ -25,14 +25,14 @@ export function Contact({ profile, services, copy }: Pick<Content, "profile" | "
           </div>
         </div>
         <div className="flex flex-col justify-between gap-12">
-          <TileWall className="w-full max-w-md lg:max-w-xl lg:self-end" />
-          <dl className="grid gap-6 text-lg sm:grid-cols-2" data-reveal>
+          <TileWall className="order-last w-full max-w-72 self-center sm:max-w-sm lg:order-first lg:max-w-xl lg:self-end" />
+          <dl className="grid gap-6 text-lg min-[26rem]:grid-cols-2 [&>div]:min-w-0" data-reveal>
             {ways.map((w) => (
               <div key={w.href}>
                 <dt className="text-white/70">{w.label}</dt>
                 <dd>
                   <a
-                    className="underline-grow font-semibold break-words"
+                    className="underline-grow inline-block max-w-full py-1 font-semibold [overflow-wrap:anywhere]"
                     href={w.href}
                     {...(w.href.startsWith("http") && { target: "_blank", rel: "me noopener" })}
                   >

@@ -30,7 +30,7 @@ const SCALE = 1.5;
  * Colours: base, light at the top left, light at the bottom right.
  */
 const covers = {
-  "mama-and-mini": ["studio", ["#c9304f", "#ff8f8a", "#7c1f55"], { shot: "home", phone: "mobile", url: "mamaandmini-store.vercel.app" }],
+  "mama-and-mini": ["studio", ["#c2185b", "#ff9db8", "#3a0b2b"], { shot: "storefront", phone: "mobile-home", url: "Mama & Mini", out: "cover-raspberry" }],
   "chalkscript-ai": ["studio", ["#8fb51f", "#e3ff7a", "#2f5a1d"], { shot: "home", phone: "mobile", url: "chalkscriptai.vercel.app", side: -1, dark: true }],
   "khata-circle": ["phones", ["#1c4a37", "#5f9a78", "#0b2a24"], { phones: ["mobile-person", "mobile", "mobile-cash"] }],
   lingualatvia: ["duo", ["#1d5795", "#58b0e8", "#0f2c63"], { shots: ["chatbot", "home"], url: "lingua-latvia.vercel.app" }],
@@ -38,8 +38,8 @@ const covers = {
   "caption-crafter": ["studio", ["#6d55e0", "#8fe0ee", "#3b2aa6"], { shot: "home", phone: "mobile", url: "captions-crafter.vercel.app", side: -1 }],
   prodexa: ["studio", ["#4b5163", "#aab4ca", "#1c1f29"], { shot: "home", phone: "mobile", url: "pro-dexa.vercel.app" }],
   "fyp-flow": ["studio", ["#2359db", "#7fb4ff", "#152f8f"], { shot: "home", phone: "mobile", url: "fyp-flow.vercel.app", side: -1 }],
+  rasulsa: ["studio", ["#3b3f46", "#b9bec7", "#0d0f13"], { shot: "basics", phone: "mobile-home", url: "rasulsa.vercel.app", side: -1, dark: true }],
   azro: ["studio", ["#a3178f", "#f58ad0", "#4d0a6b"], { shot: "home", phone: "mobile", url: "azro.vercel.app" }],
-  "engro-tbt": ["front", ["#4d8010", "#b7d94c", "#1f4a13"], { shot: "login", url: "engro-tbt.vercel.app", zoom: 1.5 }],
   "email-verifier": ["duo", ["#4457c4", "#74dcbf", "#26307f"], { shots: ["pricing", "home"], url: "email-verifier-xavinex.vercel.app" }],
   "tm-intergratix": ["pages", ["#0f3b2b", "#2f9e63", "#071d1f"], { shots: ["home", "projects", "assessments", "sign-up"] }],
   philometric: ["studio", ["#d6551c", "#ffc08f", "#7d2410"], { shot: "home", phone: "mobile", url: "philometric.com", side: -1 }],
@@ -214,7 +214,7 @@ await Promise.all(
       const folder = path.join(root, "public/projects", slug);
       mkdirSync(folder, { recursive: true });
       const png = await page.screenshot({ type: "png" });
-      await sharp(png).webp({ quality: 88, smartSubsample: true }).toFile(path.join(folder, "cover.webp"));
+      await sharp(png).webp({ quality: 88, smartSubsample: true }).toFile(path.join(folder, `${options.out ?? "cover"}.webp`));
       done++;
     }
   }),

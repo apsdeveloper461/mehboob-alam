@@ -16,7 +16,7 @@ const index = (month: string) => {
 
 type Dot = { slug: string; title: string; date: string; main: boolean };
 
-/** Jobs, study and every project on one time axis. Shown from tablet size up; the list below covers phones. */
+/** Jobs, study and every project on one time axis. Shown from laptop size up; the list below covers phones and tablets. */
 export function CareerChart({ experience, projects, now }: { experience: Experience[]; projects: Dot[]; now: string }) {
   const from = Math.min(...projects.map((p) => index(p.date)), index(now) - 24);
   const to = index(now) + 1;
@@ -25,7 +25,8 @@ export function CareerChart({ experience, projects, now }: { experience: Experie
   const wait = (i: number, extra: number) => ({ "--wait": `${(((i - from) / span) * 0.9 + extra).toFixed(2)}s` }) as CSSProperties;
   const at = (i: number) => `${((i - from) / span) * 100}%`;
   const years = Array.from({ length: Math.floor(to / 12) - Math.floor(from / 12) + 1 }, (_, i) => Math.floor(from / 12) + i).filter(
-    (y) => y * 12 >= from,
+    // A year that has only just begun has no room for its label.
+    (y) => y * 12 >= from && to - y * 12 >= 3,
   );
 
   const lanes = LANES.map((lane) => {
@@ -58,7 +59,7 @@ export function CareerChart({ experience, projects, now }: { experience: Experie
   const tallest = Math.max(1, ...[...stacks.values()].map((s) => s.length));
 
   return (
-    <div data-reveal="chart" className="chart hidden md:grid md:grid-cols-[6.5rem_1fr]">
+    <div data-reveal="chart" className="chart hidden lg:grid lg:grid-cols-[6.5rem_1fr]">
       <div aria-hidden="true" />
       <div className="relative h-8" aria-hidden="true">
         {years.map((y) => (

@@ -2,10 +2,11 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { isPhoneShot } from "@/lib/projects";
 
 type Shot = { src: string; alt: string };
 
-const isPhone = (s: Shot) => /(^|[/-])mobile[^/]*$/.test(s.src);
+const isPhone = (s: Shot) => isPhoneShot(s.src);
 
 /** Screenshots, with a full-screen viewer that works by click, arrow keys or swipe. */
 export function Gallery({ shots, lead = true }: { shots: Shot[]; /** Let the first picture run the full width. */ lead?: boolean }) {
@@ -36,6 +37,7 @@ export function Gallery({ shots, lead = true }: { shots: Shot[]; /** Let the fir
               <li key={s.src} className={full && lead ? "sm:col-span-2" : ""} data-reveal={full ? "tip" : i % 2 ? "right" : "left"}>
                 <button type="button" onClick={() => setOpen(shots.indexOf(s))} className="group block w-full text-left" data-cursor="View larger">
                   <span className="relative block aspect-[16/10] overflow-hidden rounded-2xl bg-line shadow-[0_0_0_1px_var(--color-line)]">
+                    <span className="settle absolute inset-0">
                     <Image
                       src={s.src}
                       alt={s.alt}
@@ -44,6 +46,7 @@ export function Gallery({ shots, lead = true }: { shots: Shot[]; /** Let the fir
                       sizes={full && lead ? "(max-width: 1376px) 92vw, 1264px" : "(max-width: 640px) 92vw, 44vw"}
                       className="pan object-cover object-top"
                     />
+                    </span>
                   </span>
                   <span aria-hidden="true" className="mt-3.5 block text-base text-ink-soft">{s.alt}</span>
                 </button>

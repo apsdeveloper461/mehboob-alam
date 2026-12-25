@@ -6,7 +6,7 @@ export function Headline({ name, line }: { name: string; line: string }) {
   const lines = [name, ...(words.length > 2 ? [words.slice(0, -1).join(" "), words.at(-1)!] : [line])];
   const before = lines.map((_, i) => lines.slice(0, i).join("").length);
   return (
-    <h1 aria-label={`${name} ${line}`} data-letters className="display text-[clamp(2.6rem,11.6vw,4.6rem)] lg:text-[clamp(3.2rem,6.1vw,6.2rem)]">
+    <h1 aria-label={`${name} ${line}`} data-letters className="display text-[clamp(1.8rem,11.3vw,4.6rem)] md:text-[clamp(2.4rem,6vw,6.2rem)]">
       {lines.map((text, l) => (
         <span key={l} aria-hidden="true" className="headline-line">
           {[...text].map((letter, i) =>

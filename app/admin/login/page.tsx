@@ -16,11 +16,11 @@ export default async function LoginPage() {
           <LoginForm />
         ) : (
           <div className="mt-6 space-y-3 text-lg">
-            <p>No password has been set yet. In the project folder, run:</p>
+            <p>No sign-in has been set up yet. In the project folder, run:</p>
             <p>
               <code className="block bg-white/10 px-4 py-3">npm run admin:password</code>
             </p>
-            <p>It saves the password for this computer and for the live site.</p>
+            <p>It asks for your email and a password, and saves them for this computer and the live site.</p>
           </div>
         )}
       </div>

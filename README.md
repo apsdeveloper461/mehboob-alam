@@ -11,13 +11,13 @@ npm run dev
 
 The site opens on http://localhost:3000 and the CMS on http://localhost:3000/admin. On your own computer the CMS saves to the git-ignored `.data` folder, so nothing you try there touches the live site.
 
-## Set or change the CMS password
+## Set or change the CMS sign-in
 
 ```bash
 npm run admin:password
 ```
 
-This saves a hash of the password for this computer and for the live site, then redeploys. Changing it signs out every device. Add `-- --local` to change it only here.
+It asks for your email and a password, saves one hash of the two for this computer and for the live site, then redeploys. Changing it signs out every device. Add `-- --local` to change it only here.
 
 ## Where things are
 

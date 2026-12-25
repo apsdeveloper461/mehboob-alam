@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { DraftList } from "@/components/admin/draft-list";
 import { PageTitle, Panel } from "@/components/admin/panel";
 import { requireAdmin } from "@/lib/auth";
 import { readContentFresh } from "@/lib/content";
 import { countUnread } from "@/lib/messages";
+import { tileFor } from "@/lib/projects";
 import { formatStamp } from "@/lib/site";
 
 export const metadata = { title: "Overview" };
@@ -20,7 +22,6 @@ export default async function Overview() {
   const todo = [
     unread > 0 && { href: "/admin/messages", text: unread === 1 ? "1 unread message" : `${unread} unread messages` },
     !profile.cv && { href: "/admin/profile", text: "Upload your CV to add a download button" },
-    drafts.length > 0 && { href: "/admin/projects?show=drafts", text: drafts.length === 1 ? `1 draft to finish: ${drafts[0].title}` : `${drafts.length} drafts to finish` },
     plain.length > 0 && { href: "/admin/projects?show=no-cover", text: `${plain.length} projects could use a cover picture` },
     silent.length > 0 && { href: `/admin/projects/${silent[0].slug}`, text: `${silent[0].title} has a screenshot without a description` },
     featured < 4 && { href: "/admin/projects", text: "Mark at least four projects as selected work" },
@@ -37,7 +38,7 @@ export default async function Overview() {
           </Link>
         }
       >
-        {live.length} projects are live.{" "}
+        {live.length} projects are live and {drafts.length} {drafts.length === 1 ? "is a draft" : "are drafts"}.{" "}
         {content.version === 0
           ? "Nothing has been changed since the site was built."
           : `Last change on ${formatStamp(content.updatedAt)}.`}
@@ -55,6 +56,11 @@ export default async function Overview() {
           </ul>
         )}
       </Panel>
+      {drafts.length > 0 && (
+        <Panel title="Drafts" hint="Only you can see these. Publish puts a project on the live site straight away.">
+          <DraftList drafts={drafts.map((p) => ({ slug: p.slug, title: p.title, tagline: p.tagline, picture: p.cover || tileFor(p) }))} />
+        </Panel>
+      )}
       <Panel title="Backup" hint="A file with all the text and settings. Uploaded pictures aren't inside it.">
         <a href="/admin/export" className="btn btn-line">
           Download a backup

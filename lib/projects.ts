@@ -5,6 +5,9 @@ export const layersOf = (p: Project): LayerKey[] => LAYERS.filter((l) => p.layer
 
 export const toolsOf = (p: Project): string[] => [...new Set(LAYERS.flatMap((l) => p.layers[l].tools))];
 
+/** Phone screenshots are named "mobile", and are shown in a phone frame. */
+export const isPhoneShot = (src: string) => /(^|[/-])mobile[^/]*$/.test(src);
+
 export const tileFor = (p: Project) => tileUrl(/^[a-z0-9-]+$/.test(p.slug) ? p.slug : "new", layersOf(p));
 
 /** The slim version of a project that listings need, so pages don't ship every description. */
@@ -22,6 +25,8 @@ export type ProjectCard = {
   stack: { layer: LayerKey; tool: string }[];
   live: boolean;
   isFork: boolean;
+  /** Up to three wide screens, for the preview on hover. */
+  shots: string[];
 };
 
 export const toCard = (p: Project): ProjectCard => ({
@@ -37,4 +42,8 @@ export const toCard = (p: Project): ProjectCard => ({
   stack: layersOf(p).map((layer) => ({ layer, tool: p.layers[layer].tools[0] })),
   live: Boolean(p.live),
   isFork: p.isFork,
+  shots: p.gallery
+    .map((g) => g.src)
+    .filter((src) => !isPhoneShot(src))
+    .slice(0, 3),
 });

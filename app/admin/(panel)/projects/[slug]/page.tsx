@@ -27,7 +27,7 @@ const blank = (): Project => ({
   live: "",
   repos: [],
   video: "",
-  docs: "",
+  docs: "", changed: "",
 });
 
 export default async function EditProject({ params }: { params: Promise<{ slug: string }> }) {

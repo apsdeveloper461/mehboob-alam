@@ -22,8 +22,8 @@ type ProjectInput = {
   featured?: boolean;
   inHero?: boolean;
   isFork?: boolean;
-  /** Set to false when public/projects/<slug>/cover.webp doesn't exist. */
-  cover?: boolean;
+  /** The cover's file name when it isn't "cover", or false when there is none. */
+  cover?: string | false;
   shots?: [file: string, alt: string][];
   layers?: LayerInput;
   features?: string[];
@@ -50,7 +50,7 @@ function project(p: ProjectInput): Project {
     featured: p.featured ?? false,
     inHero: p.inHero ?? false,
     isFork: p.isFork ?? false,
-    cover: p.cover === false ? "" : `/projects/${p.slug}/cover.webp`,
+    cover: p.cover === false ? "" : `/projects/${p.slug}/${p.cover ?? "cover"}.webp`,
     gallery: (p.shots ?? []).map(([file, alt]) => ({ src: `/projects/${p.slug}/${file}.webp`, alt })),
     layers: {
       interface: layer("interface"),
@@ -63,6 +63,7 @@ function project(p: ProjectInput): Project {
     repos: (p.repos ?? []).map(([label, repo]) => ({ label, url: repo.startsWith("http") ? repo : GH + repo })),
     video: p.video ?? "",
     docs: p.docs ?? "",
+    changed: "",
   };
 }
 
@@ -156,22 +157,68 @@ const projects: Project[] = [
     },
   }),
   project({
-    slug: "engro-tbt",
-    title: "Engro TBT",
-    tagline: "Shows an engineering department where its people are working each day.",
+    slug: "rasulsa",
+    title: "Rasulsa",
+    tagline: "A fashion store with a members-only collection.",
     description:
-      "A workforce app for Engro's civil and structural department. Supervisors record how manpower is split across jobs each day, and managers read the totals as charts, tables and PDF reports.",
+      "Rasulsa sells two lines: Basics, open to everyone, and the Vault Edition, for approved members. Shoppers apply for access, the owner reviews each application, and approved members can see the limited pieces.\n\nThe shop has its own admin for products, categories, customers and vault collections, and an API that handles sign-in, carts, favourites and email.",
+    kind: "client",
+    date: "2025-11",
+    role: "Full-stack development, from the storefront to the admin and API.",
+    live: "https://rasulsa.vercel.app",
+    shots: [
+      ["basics", "Rasulsa Basics collection with product filters"],
+      ["heritage", "Rasulsa home page section about how the clothes are made"],
+      ["vanguard-access", "Vanguard Access page, where shoppers apply for membership"],
+      ["mobile-home", "Rasulsa home page on a phone"],
+      ["mobile-basics", "Rasulsa products on a phone"],
+    ],
+    layers: {
+      interface: [["Next.js", "Tailwind CSS", "Framer Motion"], "Storefront, member area and admin."],
+      api: [["Node.js", "Express"], "Products, carts, favourites and membership applications."],
+      data: [["PostgreSQL", "Prisma"], "Catalogue, stock variants, members and orders."],
+      services: [["Nodemailer"], "Emails for sign-up, approval and password resets."],
+    },
+    features: [
+      "Members-only collection with an approval step",
+      "Admin for products, categories and customers",
+      "Cart and favourites saved to the account",
+      "Product picture uploads",
+    ],
+  }),
+  project({
+    slug: "the-adorners-website",
+    title: "The Adorners",
+    tagline: "Website for a balloon décor and event styling company in Pakistan.",
+    description:
+      "A one-page site that introduces the company, its services and past events, and sends booking requests by email.",
     kind: "client",
     date: "2025-07",
-    role: "I contributed to manpower reporting and analytics at Xavinex.",
-    live: "https://engro-tbt.vercel.app",
-    shots: [["login", "Engro TBT login for the C&SE department"]],
+    role: "Website development, with a teammate.",
+    live: "https://theadorners-test-deploy.vercel.app",
+    shots: [
+      ["home", "The Adorners home page with a balloon-decorated store"],
+      ["mobile", "The Adorners on a phone"],
+    ],
     layers: {
-      interface: [["Next.js", "Recharts", "TanStack Table"], "Daily entry, charts and PDF export."],
-      api: [["Node.js", "Express"], "Manpower records and reports."],
-      data: [["MongoDB", "Cloudinary"], "Daily distribution by job, plus photos."],
+      interface: [["Next.js", "Tailwind CSS", "Framer Motion"], "Services, portfolio and contact form."],
+      api: [["Next.js API", "Zod"], "Checks and sends booking requests."],
+      services: [["Nodemailer"], "Delivers requests by email."],
     },
-    features: ["Day-by-day manpower distribution", "Analytics dashboards", "PDF reports"],
+  }),
+  project({
+    slug: "email-verifier-api",
+    title: "Email Validation API",
+    tagline: "Tells whether an address can receive mail, for one or up to 100 at a time.",
+    description:
+      "A Python API that checks an address step by step: its form, the domain's mail records, the mail server's answer, the age of the domain, and lists of blocked and disposable providers.",
+    kind: "client",
+    date: "2025-07",
+    layers: {
+      api: [["Python", "FastAPI", "Pydantic"], "Single and bulk checks, with a limit on how many run at once."],
+      services: [["SMTP", "DNS", "WHOIS"], "Asks the mail server, the domain records and the registry."],
+    },
+    features: ["Single and bulk checks", "Catch-all and disposable address detection", "Rate limit on mail server checks"],
   }),
   project({
     slug: "email-verifier",
@@ -211,20 +258,22 @@ const projects: Project[] = [
     title: "Mama & Mini",
     tagline: "A family store for Pakistan, with its own admin and API.",
     description:
-      "Mama & Mini sells baby care, toys, home and kitchen goods. It is one codebase with three apps: the storefront, an admin dashboard and the API behind both.\n\nStaff import products from CSV, track stock, manage promo codes and moderate reviews. The three apps share design tokens, types and a generated API client, so a change in one place reaches all of them.",
+      "Mama & Mini sells baby care, toys, home and kitchen goods, with cash on delivery across Pakistan. It is one codebase with three apps: the storefront, an admin dashboard and the API behind both.\n\nStaff import products from CSV, track stock, manage promo codes and moderate reviews. The three apps share design tokens, types and a generated API client, so a change in one place reaches all of them.",
     kind: "product",
     date: "2026-11",
     role: "Design and full-stack development.",
     featured: true,
     inHero: true,
-    live: "https://mama-and-mini-ten.vercel.app",
+    live: "https://mama-and-mini-git-feat-retheme-ma-d2df9c-mehboob-alams-projects.vercel.app",
+    cover: "cover-raspberry",
     repos: [["Source code", "mama-and-mini"]],
     shots: [
-      ["home", "Mama & Mini home page with an illustrated mother and child"],
-      ["categories", "Shop by category row and the Mini World section"],
-      ["mama-care", "Mama Care section"],
-      ["admin", "Admin sign-in"],
-      ["mobile", "Mama & Mini home page on a phone"],
+      ["storefront", "Mama & Mini home page in raspberry and yellow, with products sliding past"],
+      ["departments", "Departments: Mini World, Mama Care, home, kitchen, gadgets and gifts"],
+      ["product", "Product page for a plush bunny with colours, quantity and delivery"],
+      ["mama-care-page", "Mama Care department with filters"],
+      ["mobile-home", "Mama & Mini home page on a phone"],
+      ["mobile-category", "Mini World products on a phone"],
     ],
     layers: {
       interface: [["Next.js", "TypeScript"], "A storefront and a separate admin, sharing one design system."],
@@ -1063,12 +1112,13 @@ export const seed: Content = {
   profile: {
     name: "Mehboob Alam",
     nameUrdu: "محبوب عالم",
-    role: "Full-stack AI engineer",
+    role: "Full-Stack AI Engineer",
     headline: "builds every layer.",
     intro:
-      "Full-stack AI engineer in Lahore. I build the screens people use, the APIs behind them, the data underneath, and the AI and payments that plug in.",
+      "Full-stack AI engineer in Lahore. I build web applications, MVPs and AI-powered products, from the first idea to software that runs in production.",
     about:
-      "I started with C++ assignments and a car rental system that ran in a terminal. Since then I've shipped a family store with its own admin, a Latvian tutor you can chat with, a food-event marketplace and a tool that turns whiteboard sketches into web pages.\n\nMost of my work is Next.js and Node.js with MongoDB or PostgreSQL. I like the parts where systems meet: billing that has to match usage, permissions that have to hold, and AI output that has to be checked before anyone sees it.\n\nI'm finishing a Software Engineering degree at UET Lahore, where I also run technical operations for the ACM chapter.",
+      "I'm a full-stack AI engineer who builds web applications, MVPs and AI-powered products, from the first idea to a working, production-ready solution.\n\nI enjoy working where technology meets real business problems: understanding what needs to be built, designing the right solution, and turning it into software that people can actually use.\n\nI work across the full stack with Next.js, React, Node.js, TypeScript, PostgreSQL, MongoDB, React Native, REST APIs, AWS, Docker and CI/CD. I've also integrated payment systems, KYC, accounting platforms, third-party APIs and AI workflows into production applications.\n\nOn the product side, I'm interested in MVPs, SaaS, business applications and workflow automation, especially when technology can simplify a process or help a business move faster.\n\nI bring more than code. I work out what needs to be built and why it matters, and turn it into a reliable product.",
+    focus: ["Full-stack engineering", "AI engineering", "MVP development", "Product development", "Web and mobile applications", "Business automation"],
     location: "Lahore, Pakistan",
     email: "07m.alam@gmail.com",
     phone: "+92 319 3799699",
@@ -1083,18 +1133,22 @@ export const seed: Content = {
     ],
   },
   seo: {
-    title: "Mehboob Alam, Full-Stack AI Engineer in Lahore",
+    title: "Mehboob Alam | Full-Stack AI Engineer in Lahore, Pakistan",
     description:
-      "Mehboob Alam is a full-stack AI engineer in Lahore, Pakistan, building SaaS products with Next.js, Node.js, PostgreSQL and MongoDB. See client work, own products and open-source projects.",
+      "Full-stack AI engineer in Lahore, Pakistan. I build web applications, SaaS products and MVPs with Next.js, React, Node.js, PostgreSQL and AI. See my projects.",
     keywords: [
       "Mehboob Alam",
+      "full-stack AI engineer",
       "full-stack developer Lahore",
       "Next.js developer Pakistan",
       "MERN stack developer",
-      "AI integration engineer",
+      "MVP development",
       "SaaS developer",
-      "React developer Lahore",
+      "React Native developer",
+      "AI integration engineer",
+      "freelance web developer Pakistan",
     ],
+    googleCode: "",
   },
   services: [
     {
@@ -1118,7 +1172,7 @@ export const seed: Content = {
     interface: ["React", "Next.js", "React Native", "TypeScript", "JavaScript", "Tailwind CSS", "Konva", "Framer Motion"],
     api: ["Node.js", "Express", "NestJS", "REST", "Socket.io", "Swagger", "Python", "Flask"],
     data: ["PostgreSQL", "MongoDB", "MySQL", "Firebase", "Supabase"],
-    services: ["OpenAI", "Gemini", "Stripe", "Braintree", "QuickBooks", "Checkbook", "Persona", "HubSpot", "AWS", "CI/CD", "PM2"],
+    services: ["OpenAI", "Gemini", "Stripe", "Braintree", "QuickBooks", "Checkbook", "Persona", "HubSpot", "AWS", "Docker", "CI/CD", "PM2"],
   },
   experience: [
     {

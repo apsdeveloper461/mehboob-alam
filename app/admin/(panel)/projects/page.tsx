@@ -39,7 +39,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
       >
         The order here is the order on the site. Drag to rearrange.
       </PageTitle>
-      <ProjectList rows={rows} start={show === "drafts" || show === "no-cover" ? show : "all"} />
+      <ProjectList rows={rows} start={show === "drafts" || show === "no-cover" || show === "live" ? show : "all"} />
     </>
   );
 }

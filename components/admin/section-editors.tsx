@@ -24,6 +24,7 @@ export function ProfileEditor({ initial, base }: Props<"profile">) {
       </Panel>
       <Panel title="About">
         <TextArea path="about" label="About text" rows={8} hint="Leave an empty line to start a new paragraph." />
+        <TagsField path="focus" label="Main areas of work" />
         <FileField path="photo" label="Photo" preview="aspect-[10/11] w-40" />
         <TextField path="photoAlt" label="Photo description" hint="Read out to people who can't see the photo." />
         <FileField path="cv" label="CV" kind="pdf" hint="Adds a Download CV button. PDF, up to 4 MB." />
@@ -191,6 +192,9 @@ export function SeoEditor({ initial, base, site }: Props<"seo"> & { site: string
         <TextField path="title" label="Page title" counter={60} />
         <TextArea path="description" label="Description" rows={3} counter={155} />
         <TagsField path="keywords" label="Keywords" />
+      </Panel>
+      <Panel title="Google Search Console" hint="Shows which searches bring people here, and lets you ask Google to read the site again. Add the site at search.google.com/search-console, choose the HTML tag method, and paste the tag or its code here.">
+        <TextField path="googleCode" label="Verification code" />
       </Panel>
     </Editor>
   );

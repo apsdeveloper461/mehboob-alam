@@ -6,16 +6,22 @@ import { redirect } from "next/navigation";
 const COOKIE = "portfolio_admin";
 const SESSION_DAYS = 14;
 
-/** Set with `npm run admin:password`. Format: scrypt:<salt hex>:<hash hex> */
+/**
+ * Set with `npm run admin:password`. Format: scrypt-login:<salt hex>:<hash hex>
+ * The hash covers the email and the password together, so neither can be read
+ * from the setting. "scrypt" on its own is the older kind, made from a password only.
+ */
 const passwordHash = () => process.env.ADMIN_PASSWORD_HASH ?? "";
 
-export const passwordIsSet = () => /^scrypt:[0-9a-f]{32}:[0-9a-f]{128}$/.test(passwordHash());
+export const passwordIsSet = () => /^scrypt(-login)?:[0-9a-f]{32}:[0-9a-f]{128}$/.test(passwordHash());
 
-export function verifyPassword(password: string): boolean {
+export function verifyLogin(email: string, password: string): boolean {
   if (!passwordIsSet()) return false;
-  const [, salt, hash] = passwordHash().split(":");
+  const [kind, salt, hash] = passwordHash().split(":");
   const expected = Buffer.from(hash, "hex");
-  const actual = scryptSync(password.normalize("NFKC"), Buffer.from(salt, "hex"), 64);
+  const typed = password.normalize("NFKC");
+  const secret = kind === "scrypt-login" ? `${email.trim().toLowerCase()}\n${typed}` : typed;
+  const actual = scryptSync(secret, Buffer.from(salt, "hex"), 64);
   return timingSafeEqual(actual, expected);
 }
 

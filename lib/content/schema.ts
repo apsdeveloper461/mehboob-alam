@@ -61,6 +61,8 @@ export const projectSchema = z.object({
   repos: z.array(z.object({ label: text(60), url: link })).max(8),
   video: link,
   docs: link,
+  /** When it was last saved in the CMS. Search engines are told, so they know what to read again. */
+  changed: z.string().default(""),
 });
 export type Project = z.infer<typeof projectSchema>;
 
@@ -83,6 +85,8 @@ export const profileSchema = z.object({
   headline: text(120),
   intro: text(500),
   about: text(3000),
+  /** Short labels under the about text. */
+  focus: z.array(text(60)).max(12).default([]),
   location: text(120),
   email: z.union([z.email("Enter a valid email address"), z.literal("")]),
   phone: text(40),
@@ -99,6 +103,10 @@ export const seoSchema = z.object({
   title: text(70).min(1, "Add a page title"),
   description: text(200),
   keywords: z.array(text(60)).max(30),
+  /** The code Google Search Console gives you to prove the site is yours. */
+  googleCode: text(300)
+    .default("")
+    .transform((v) => v.match(/content=["']([^"']+)["']/)?.[1] ?? v),
 });
 
 export const servicesSchema = z.array(z.object({ title: text(100).min(1), body: text(500) })).max(12);

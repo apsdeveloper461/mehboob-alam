@@ -4,17 +4,22 @@ import type { CSSProperties } from "react";
 import { CareerChart } from "@/components/site/career-chart";
 import { Heading } from "@/components/site/heading";
 import { Headline } from "@/components/site/headline";
+import { JsonLd } from "@/components/site/json-ld";
 import { LayerStory } from "@/components/site/layer-story";
 import { LitText } from "@/components/site/lit-text";
 import { Marquee } from "@/components/site/marquee";
+import { Odometer } from "@/components/site/odometer";
 import { Portrait } from "@/components/site/portrait";
+import { ProjectReel } from "@/components/site/project-reel";
+import { Roll } from "@/components/site/roll";
+import { StarField } from "@/components/site/star-field";
 import { StackedWork } from "@/components/site/stacked-work";
 import { StarMark } from "@/components/site/star-mark";
-import { WorkCard, WorkPanel } from "@/components/site/work-card";
+import { WorkPanel } from "@/components/site/work-card";
 import { getContent } from "@/lib/content";
 import { LAYERS, type Experience } from "@/lib/content/schema";
 import { toCard } from "@/lib/projects";
-import { formatRange } from "@/lib/site";
+import { formatRange, SITE_URL } from "@/lib/site";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { seo, profile } = await getContent();
@@ -60,19 +65,29 @@ function Timeline({ title, items }: { title: string; items: Experience[] }) {
   );
 }
 
-/** How many projects get a full panel. The rest of the featured ones follow as cards. */
+/** How many projects get a full panel. */
 const PANELS = 5;
+/** How many of the others slide past in the two rows under them. */
+const REEL = 20;
 
 export default async function Home() {
-  const { copy, profile, projects, experience, skills, services } = await getContent();
+  const { copy, profile, projects, experience, skills, services, updatedAt } = await getContent();
   const published = projects.filter((p) => p.published);
-  const featured = published.filter((p) => p.featured).slice(0, PANELS + 3);
-  const cards = featured.slice(PANELS).map(toCard);
+  const featured = published.filter((p) => p.featured);
+  const panels = featured.slice(0, PANELS);
+  // Other selected work first, then client work and products, then the rest.
+  const rank = (p: (typeof published)[number]) => (p.featured ? 0 : p.kind === "client" || p.kind === "product" ? 1 : p.kind === "university" ? 2 : 3);
+  const reel = published
+    .filter((p) => p.cover && !panels.includes(p))
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, REEL)
+    .map((p) => ({ slug: p.slug, title: p.title, cover: p.cover }));
   const stacks = published
     .filter((p) => p.inHero && (p.gallery.length > 0 || p.cover))
     .slice(0, 6)
     .map((p) => ({ slug: p.slug, title: p.title, layers: p.layers, screen: p.gallery[0] ?? { src: p.cover, alt: p.title } }));
   const jobs = (type: Experience["type"]) => experience.filter((e) => e.type === type);
+  const repositories = new Set(published.flatMap((p) => p.repos.map((r) => r.url))).size;
   const facts = [
     { n: published.length, label: "projects on this site" },
     { n: published.filter((p) => p.kind === "client").length, label: "built for clients" },
@@ -81,16 +96,28 @@ export default async function Home() {
 
   return (
     <>
-      <section className="shell grid items-center gap-x-10 gap-y-14 pb-16 pt-8 md:pt-12 lg:min-h-[calc(100dvh-10rem)] lg:grid-cols-[1.25fr_1fr] lg:pb-20 lg:pt-4">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "ProfilePage",
+          url: SITE_URL,
+          dateModified: updatedAt,
+          isPartOf: { "@id": `${SITE_URL}/#website` },
+          mainEntity: { "@id": `${SITE_URL}/#person` },
+        }}
+      />
+      <div className="relative overflow-clip">
+      <StarField className="star-field" />
+      <section className="shell relative grid items-center gap-x-10 gap-y-12 pb-14 pt-6 md:grid-cols-[1.25fr_1fr] md:pt-10 lg:min-h-[calc(100dvh-10rem)] lg:pb-20 lg:pt-4">
         <div className="hero-copy relative z-10">
           <Headline name={profile.name} line={profile.headline} />
-          <p className="mt-7 max-w-[34rem] text-xl leading-relaxed">{profile.intro}</p>
-          <div className="mt-9 flex flex-wrap gap-4">
+          <p className="mt-6 max-w-[34rem] text-lg leading-relaxed sm:text-xl sm:leading-relaxed md:text-lg lg:mt-7 lg:text-xl lg:leading-relaxed">{profile.intro}</p>
+          <div className="mt-8 flex flex-wrap gap-x-4 gap-y-5 lg:mt-9">
             <Link href="/work" data-magnet className="btn btn-solid">
-              See the work
+              <Roll>See the work</Roll>
             </Link>
             <Link href="/#contact" data-magnet className="btn btn-line">
-              Contact me
+              <Roll>Contact me</Roll>
             </Link>
           </div>
         </div>
@@ -98,50 +125,55 @@ export default async function Home() {
           <Portrait photo={profile.photo} alt={profile.photoAlt || profile.name} work={featured.filter((p) => p.cover).map(toCard)} />
         )}
       </section>
+      </div>
 
       <Marquee skills={skills} />
 
-      <section id="work" className="shell py-20 md:py-28">
-        <Heading className="display mb-12 text-5xl md:mb-16 md:text-8xl">{copy.workHeading}</Heading>
+      <section id="work" className="pt-16 md:pt-28">
+        <div className="shell">
+        <Heading className="display mb-9 text-[clamp(2.6rem,12.5vw,3.4rem)] md:mb-16 md:text-8xl">{copy.workHeading}</Heading>
         <StackedWork>
-          {featured.slice(0, PANELS).map((p) => (
+          {panels.map((p) => (
             <WorkPanel key={p.slug} project={toCard(p)} role={p.role} />
           ))}
         </StackedWork>
-        {cards.length > 0 && (
-          <ul className="mt-20 grid gap-x-10 gap-y-14 md:mt-28 md:grid-cols-3">
-            {cards.map((p, i) => (
-              <li key={p.slug} data-reveal="tip" style={{ "--i": i } as CSSProperties}>
-                <WorkCard project={p} sizes="(max-width: 768px) 92vw, 30vw" />
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="mt-16 md:mt-20" data-reveal>
-          <Link href="/work" data-magnet className="btn btn-solid text-lg">
-            Browse all {published.length} projects
+        </div>
+        <div className="shell mt-20 flex flex-wrap items-end justify-between gap-x-10 gap-y-7 md:mt-32">
+          <h3 className="flex flex-wrap items-end gap-x-6 gap-y-2">
+            <Odometer value={published.length} className="display text-[clamp(6rem,30vw,8rem)] md:text-[13rem]" />
+            <span className="display-sm max-w-[15ch] pb-[0.4em] text-2xl md:text-4xl">
+              projects{repositories > published.length && `, with code from ${repositories} repositories`}
+            </span>
+          </h3>
+          <Link href="/work" data-magnet className="btn btn-solid text-lg md:mb-8">
+            <Roll>Browse all projects</Roll>
           </Link>
         </div>
+        {reel.length > 5 && (
+          <div className="mt-8 md:mt-10">
+            <ProjectReel items={reel} />
+          </div>
+        )}
       </section>
 
-      <section id="skills" className="border-t border-line pt-20 md:pt-28">
-        <div className="shell pb-10">
-          <Heading className="display text-5xl md:text-8xl">{copy.skillsHeading}</Heading>
+      <section id="skills" className="pt-20 md:pt-32">
+        <div className="shell pb-6 md:pb-10">
+          <Heading className="display text-[clamp(2.6rem,12.5vw,3.4rem)] md:text-8xl">{copy.skillsHeading}</Heading>
         </div>
         <LayerStory items={stacks} skills={skills} lines={copy.layerLines} />
       </section>
 
-      <section id="experience" className="mt-16 bg-paper py-20 md:py-28">
+      <section id="experience" className="open-up mt-16 bg-paper py-16 md:py-28">
         <div className="shell">
-          <Heading className="display text-5xl md:text-8xl">{copy.experienceHeading}</Heading>
-          <div className="mt-14">
+          <Heading className="display text-[clamp(2.6rem,12.5vw,3.4rem)] md:text-8xl">{copy.experienceHeading}</Heading>
+          <div className="lg:mt-14">
             <CareerChart
               experience={experience}
               projects={published.map((p) => ({ slug: p.slug, title: p.title, date: p.date, main: p.kind === "client" || p.kind === "product" }))}
               now={new Date().toISOString().slice(0, 7)}
             />
           </div>
-          <div className="mt-16 grid gap-x-16 gap-y-16 md:mt-24 lg:grid-cols-[1.35fr_1fr]">
+          <div className="mt-10 grid gap-x-16 gap-y-14 md:mt-14 lg:mt-24 lg:grid-cols-[1.35fr_1fr]">
             <Timeline title="Work" items={jobs("work")} />
             <div className="space-y-16">
               <Timeline title="Leadership" items={jobs("leadership")} />
@@ -152,11 +184,11 @@ export default async function Home() {
       </section>
 
       {services.length > 0 && (
-        <section id="services" className="py-20 md:py-28">
+        <section id="services" className="py-16 md:py-28">
           <div className="shell">
-            <Heading className="display max-w-[14ch] text-5xl md:text-8xl">{copy.servicesHeading}</Heading>
+            <Heading className="display max-w-[14ch] text-[clamp(2.6rem,12.5vw,3.4rem)] md:text-8xl">{copy.servicesHeading}</Heading>
           </div>
-          <ul className="mt-14 border-b border-line">
+          <ul className="mt-9 border-b border-line md:mt-14">
             {services.map((s, i) => (
               <li key={s.title} data-layer={LAYERS[i % LAYERS.length]} className="fill-row group border-t border-line">
                 <div className="shell grid items-center gap-x-12 gap-y-3 py-9 md:grid-cols-[1.2fr_1fr_3.5rem] md:py-12" data-reveal>
@@ -170,16 +202,25 @@ export default async function Home() {
         </section>
       )}
 
-      <section id="about" className="bg-paper py-20 md:py-28">
+      <section id="about" className="open-up bg-paper py-16 md:py-28">
         <div className="shell grid gap-x-16 gap-y-10 lg:grid-cols-[1fr_1.9fr]">
-          <Heading className="display h-fit text-5xl md:text-7xl lg:sticky lg:top-28">{copy.aboutHeading}</Heading>
+          <Heading className="display h-fit text-[clamp(2.6rem,12.5vw,3.4rem)] md:text-7xl lg:sticky lg:top-28">{copy.aboutHeading}</Heading>
           <div>
-            <LitText text={profile.about} className="space-y-6 text-2xl font-medium leading-snug md:text-[2.1rem] md:leading-[1.32]" />
-            <dl className="mt-14 grid gap-8 border-t border-line pt-8 sm:grid-cols-3" data-reveal>
+            <LitText text={profile.about} className="space-y-5 text-[1.3rem] font-medium leading-normal md:space-y-7 md:text-[1.8rem] md:leading-[1.38]" />
+            {profile.focus.length > 0 && (
+              <ul className="chips mt-10 flex flex-wrap gap-2.5" aria-label="Main areas of work" data-reveal>
+                {profile.focus.map((f, i) => (
+                  <li key={f} data-layer={LAYERS[i % LAYERS.length]} style={{ "--i": i } as CSSProperties} className="focus-chip">
+                    {f}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <dl className="mt-12 grid grid-cols-3 gap-x-4 gap-y-8 border-t border-line pt-8 sm:gap-x-8" data-reveal>
               {facts.map((f) => (
                 <div key={f.label} className="flex flex-col-reverse justify-end">
-                  <dt className="mt-1 text-ink-soft">{f.label}</dt>
-                  <dd className="display text-6xl tabular-nums md:text-7xl" data-count={f.n}>
+                  <dt className="mt-1 text-sm leading-snug text-ink-soft sm:text-base">{f.label}</dt>
+                  <dd className="display text-5xl tabular-nums sm:text-6xl md:text-7xl" data-count={f.n}>
                     {f.n}
                   </dd>
                 </div>
@@ -188,12 +229,12 @@ export default async function Home() {
             <div className="mt-12 flex flex-wrap gap-4" data-reveal>
               {profile.cv && (
                 <a href={profile.cv} data-magnet className="btn btn-solid">
-                  Download CV
+                  <Roll>Download CV</Roll>
                 </a>
               )}
               {profile.socials.map((s) => (
                 <a key={s.url} href={s.url} target="_blank" rel="me noopener" data-magnet className="btn btn-line">
-                  {s.label}
+                  <Roll>{s.label}</Roll>
                 </a>
               ))}
             </div>

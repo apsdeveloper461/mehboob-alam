@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { StarMark } from "./star-mark";
 
 const LAYERS = ["interface", "api", "data", "services"];
 /** How far a letter in the headline can be from the pointer and still lift. */
@@ -9,10 +10,10 @@ const REACH = 150;
 /**
  * Everything that moves with the scroll or the pointer, driven from one place.
  * Server components only add attributes:
- *   data-reveal  comes in when scrolled into view ("left", "right", "tip", "open", "words", "chart")
+ *   data-reveal  comes in when scrolled into view ("left", "right", "tip", "open", "words", "chart", "digits")
  *   data-count   counts up to its own number
  *   data-tilt    leans towards the pointer (with class "tilt" or "sheen")
- *   data-magnet  is drawn to the pointer
+ *   data-magnet  is drawn to the pointer, and throws off a few tiles when pressed
  *   data-cursor  shows its text in a round label at the pointer
  *   data-letters holds the headline letters
  *   data-drift   a marquee that speeds up with the scroll
@@ -20,6 +21,7 @@ const REACH = 150;
 export function Effects() {
   const bar = useRef<HTMLDivElement>(null);
   const label = useRef<HTMLDivElement>(null);
+  const up = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -68,15 +70,31 @@ export function Effects() {
     let lastY = scrollY;
     let push = 0;
     let settling = 0;
+    let lean = 1;
+    let seenY = scrollY;
     const drift = () => {
       push *= 0.92;
+      // Rows lean into the movement while the page is moving fast.
+      root.style.setProperty("--lean", (push * lean).toFixed(2));
       document.querySelectorAll("[data-drift]").forEach((el) => el.getAnimations().forEach((a) => (a.playbackRate = 1 + push)));
       settling = push > 0.02 ? requestAnimationFrame(drift) : 0;
+      if (!settling) root.style.removeProperty("--lean");
     };
     const progress = () => {
       const room = root.scrollHeight - innerHeight;
-      if (bar.current) bar.current.style.clipPath = `inset(0 ${100 - (room > 0 ? scrollY / room : 0) * 100}% 0 0)`;
+      const done = room > 0 ? scrollY / room : 0;
+      if (bar.current) bar.current.style.clipPath = `inset(0 ${100 - done * 100}% 0 0)`;
+      if (up.current) {
+        up.current.style.setProperty("--done", done.toFixed(3));
+        // Out of the way of the contact form, which ends the page. Small screens only get it on the way up.
+        const wanted = innerWidth >= 1024 || scrollY < seenY;
+        if (Math.abs(scrollY - seenY) > 6 || innerWidth >= 1024) {
+          up.current.toggleAttribute("data-on", wanted && scrollY > innerHeight * 1.2 && room - scrollY > innerHeight * 1.1);
+          seenY = scrollY;
+        }
+      }
       if (!still) {
+        if (scrollY !== lastY) lean = scrollY > lastY ? 1 : -1;
         push = Math.min(7, push + Math.abs(scrollY - lastY) / 60);
         settling ||= requestAnimationFrame(drift);
       }
@@ -85,6 +103,38 @@ export function Effects() {
     progress();
     addEventListener("scroll", progress, on);
     addEventListener("resize", progress, on);
+
+    /* Tiles thrown off by a pressed button */
+    if (!still) {
+      addEventListener(
+        "click",
+        (e) => {
+          const from = e.target instanceof Element ? e.target.closest("[data-magnet]") : null;
+          if (!from || !e.clientX) return;
+          for (let i = 0; i < 10; i++) {
+            const tile = document.createElement("span");
+            tile.className = "spark";
+            tile.dataset.layer = LAYERS[i % 4];
+            tile.style.left = `${e.clientX}px`;
+            tile.style.top = `${e.clientY}px`;
+            document.body.append(tile);
+            const angle = (i / 10) * Math.PI * 2 + Math.random() * 0.5;
+            const far = 50 + Math.random() * 60;
+            tile
+              .animate(
+                [
+                  { transform: "translate(-50%, -50%) scale(0.2)", opacity: 1 },
+                  { transform: `translate(calc(-50% + ${Math.cos(angle) * far}px), calc(-50% + ${Math.sin(angle) * far}px)) rotate(200deg) scale(1)`, opacity: 1, offset: 0.55 },
+                  { transform: `translate(calc(-50% + ${Math.cos(angle) * far * 1.2}px), calc(-50% + ${Math.sin(angle) * far * 1.2 + 46}px)) rotate(320deg) scale(0)`, opacity: 0 },
+                ],
+                { duration: 720 + Math.random() * 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+              )
+              .finished.finally(() => tile.remove());
+          }
+        },
+        on,
+      );
+    }
 
     /* Pointer */
     let tilted: HTMLElement | null = null;
@@ -189,6 +239,10 @@ export function Effects() {
         ))}
       </div>
       <div ref={label} aria-hidden="true" className="cursor-label" />
+      <button ref={up} type="button" className="to-top" onClick={() => scrollTo({ top: 0 })}>
+        <span className="sr-only">Back to the top</span>
+        <StarMark className="size-5" />
+      </button>
     </>
   );
 }

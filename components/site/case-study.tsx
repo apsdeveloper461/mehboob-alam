@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { KIND_LABELS, type Project } from "@/lib/content/schema";
 import { layersOf, toCard, toolsOf } from "@/lib/projects";
 import { absolute, formatMonth, SITE_URL } from "@/lib/site";
+import { toolPages, toolSlug } from "@/lib/tools";
 import { Gallery } from "./gallery";
 import { Heading } from "./heading";
 import { JsonLd } from "./json-ld";
@@ -22,6 +23,7 @@ export function CaseStudy({ project, projects }: { project: Project; projects: P
   const related = others.filter((p) => p.kind === project.kind && p !== next).slice(0, 3);
   const canExplode = layers.length >= 3 && project.gallery.length > 0;
   const url = `${SITE_URL}/work/${project.slug}`;
+  const pages = new Map(toolPages(projects).flatMap((t) => toolsOf(project).filter((name) => toolSlug(name) === t.slug).map((name) => [name, `/work/with/${t.slug}`] as const)));
 
   return (
     <article>
@@ -54,14 +56,14 @@ export function CaseStudy({ project, projects }: { project: Project; projects: P
         }}
       />
       <header className="shell pb-10 pt-8 md:pt-12">
-        <Link href="/work" className="underline-grow text-ink-soft">
+        <Link href="/work" className="underline-grow inline-block py-2 text-ink-soft">
           All work
         </Link>
         <Heading as="h1" className="display mt-6 max-w-[14ch] text-[clamp(2.6rem,9vw,7.5rem)]">
           {project.title}
         </Heading>
         <div className="mt-7 grid items-end gap-x-16 gap-y-8 lg:grid-cols-[1.4fr_1fr]">
-          <p className="max-w-[34ch] text-2xl leading-snug md:text-3xl md:leading-snug">{project.tagline}</p>
+          <p className="max-w-[34ch] text-xl leading-snug sm:text-2xl md:text-3xl md:leading-snug">{project.tagline}</p>
           <div className="flex flex-wrap gap-4 lg:justify-end">
             {project.live && (
               <a href={project.live} target="_blank" rel="noopener" data-magnet className="btn btn-solid">
@@ -114,7 +116,7 @@ export function CaseStudy({ project, projects }: { project: Project; projects: P
           )}
         </dl>
         <div className="max-w-[62ch]">
-          <div className="space-y-5 text-xl leading-relaxed md:text-2xl md:leading-relaxed" data-reveal>
+          <div className="space-y-5 text-lg leading-relaxed sm:text-xl md:text-2xl md:leading-relaxed" data-reveal>
             {(project.description || project.tagline).split(/\n{2,}/).map((p) => (
               <p key={p}>{p}</p>
             ))}
@@ -141,7 +143,7 @@ export function CaseStudy({ project, projects }: { project: Project; projects: P
             <div>
               <Heading className="display text-4xl md:text-7xl">How it’s built</Heading>
               <div className="mt-10">
-                <LayerList layers={project.layers} />
+                <LayerList layers={project.layers} pages={pages} />
               </div>
             </div>
             {canExplode && <StackExplorer item={{ slug: project.slug, title: project.title, layers: project.layers, screen: project.gallery[0] }} />}

@@ -36,7 +36,7 @@
   --color-line: #c8d4e6;
   --color-cobalt: #2347c9;
   --color-invert: #ffffff;
-  --unlit: #8b97bf;
+  --unlit: #66739f;
   --shade: 18 32 90;
 }
 [data-theme="dark"] {
@@ -48,7 +48,7 @@
   --color-line: #2b376f;
   --color-cobalt: #7d97ff;
   --color-invert: #0a1033;
-  --unlit: #66739f;
+  --unlit: #7f8cba;
   --shade: 2 5 24;
 }
 
@@ -486,9 +486,45 @@ html:not([data-motion]) :is(.chart-bar, .chart-dot) {
   animation-duration: 0.55s;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.28s;
+::view-transition {
+  pointer-events: none;
+}
+@keyframes page-out {
+  to {
+    transform: scale(0.95);
+    filter: brightness(0.7);
+  }
+}
+@keyframes page-in {
+  from {
+    clip-path: inset(100% 0 0 0 round 2.5rem 2.5rem 0 0);
+    transform: translateY(9vh);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0 0 0 0);
+  }
+}
+html:not([data-switching])::view-transition-old(root) {
+  animation: page-out 0.55s var(--ease-glide) both;
+  mix-blend-mode: normal;
+}
+html:not([data-switching])::view-transition-new(root) {
+  animation: page-in 0.6s var(--ease-glide) both;
+  mix-blend-mode: normal;
+}
+/* The menu bar stays where it is while pages change under it. */
+html:not([data-switching]) .site-header {
+  view-transition-name: site-header;
+}
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 20;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
 }
 
 @media (max-width: 640px) {
@@ -586,7 +622,7 @@ html[data-motion] [data-fx] [data-reveal="open"]:not([data-in]) {
 [data-fx] [data-reveal="open"] {
   clip-path: inset(0 0 0 0 round 0.9rem);
 }
-html[data-motion] [data-fx] :is([data-reveal="words"], [data-reveal="chart"]):not([data-in]) {
+html[data-motion] [data-fx] :is([data-reveal="words"], [data-reveal="chart"], [data-reveal="digits"]):not([data-in]) {
   opacity: 1;
   transform: none;
 }
@@ -803,6 +839,14 @@ html[data-motion] .portrait-mini {
 .marquee {
   overflow: clip;
 }
+.marquee-track,
+.reel-item {
+  /* Set while the page is moving fast. */
+  rotate: 0deg;
+}
+.marquee > * > * {
+  transform: skewX(calc(var(--lean, 0) * -1.6deg));
+}
 .marquee-track {
   display: flex;
   width: max-content;
@@ -816,14 +860,10 @@ html:not([data-motion]) .marquee-track {
 }
 
 /* ------------------------------------------------------------ Work panels */
-.panel-slot {
-  position: sticky;
-  top: calc(5.5rem + var(--i) * 0.85rem);
-}
 .panel {
   position: relative;
   transform-origin: 50% 0;
-  border-radius: 1.5rem;
+  border-radius: 1.25rem;
   background: var(--color-paper);
   box-shadow:
     0 0 0 1px var(--color-line),
@@ -834,13 +874,27 @@ html:not([data-motion]) .marquee-track {
   inset: 0;
   border-radius: inherit;
   background: var(--color-glaze);
+  opacity: 0;
   pointer-events: none;
+}
+@media (min-width: 64rem) and (min-height: 43rem), (min-width: 48rem) and (min-height: 58rem) {
+  .panel-slot {
+    position: sticky;
+    top: calc(5.5rem + var(--i) * 0.85rem);
+  }
+  .panel {
+    border-radius: 1.5rem;
+    scale: var(--scale, 1);
+  }
+  .panel-dim {
+    opacity: var(--dim, 0);
+  }
 }
 
 /* ---------------------------------------------------------------- Timeline */
 .timeline {
   position: relative;
-  padding-left: 2.25rem;
+  padding-left: 2.1rem;
 }
 .timeline::before,
 .timeline::after {
@@ -859,7 +913,7 @@ html:not([data-motion]) .marquee-track {
 }
 .timeline-dot {
   position: absolute;
-  left: -2.25rem;
+  left: -2.1rem;
   top: 0.35rem;
   z-index: 1;
   width: 1.2rem;
@@ -914,6 +968,68 @@ html:not([data-motion]) .marquee-track {
     animation: name-in linear both;
     animation-timeline: view();
     animation-range: entry 0% entry 100%;
+  }
+  html[data-motion] .open-up {
+    animation: open-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 55vh;
+  }
+  html[data-motion] .settle {
+    animation: settle linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 55%;
+  }
+  html[data-motion] .timeline-dot {
+    animation: turn linear both;
+    animation-timeline: view();
+  }
+  html[data-motion] .portrait-photo img {
+    animation: drift-down linear both;
+    animation-timeline: view();
+    animation-range: exit -10% exit 100%;
+  }
+  /* On small screens the panels aren't piled up, so each one tips up into place. */
+  @media (max-width: 47.99rem), (max-width: 63.99rem) and (max-height: 57.99rem) {
+    html[data-motion] .panel {
+      animation: tip-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+  }
+}
+@keyframes open-up {
+  from {
+    clip-path: inset(0 5% 0 5% round 3.5rem 3.5rem 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0 0 0 0);
+  }
+}
+@keyframes settle {
+  from {
+    transform: scale(1.22);
+  }
+}
+@keyframes turn {
+  from {
+    transform: rotate(-180deg) scale(0.6);
+  }
+  40%,
+  60% {
+    transform: none;
+  }
+  to {
+    transform: rotate(180deg) scale(0.6);
+  }
+}
+@keyframes drift-down {
+  to {
+    transform: translateY(9%) scale(1.06);
+  }
+}
+@keyframes tip-up {
+  from {
+    transform: perspective(1000px) translateY(3rem) rotateX(-14deg) scale(0.93);
   }
 }
 .lit-word {
@@ -996,5 +1112,242 @@ html[data-motion] #mobile-menu:not([hidden]) .menu-link {
   .group:hover .pan {
     object-position: 50% 100%;
     scale: 1.025;
+  }
+}
+
+/* --------------------------------------------------------- Opening curtain */
+@keyframes curtain {
+  to {
+    transform: translateY(-101%);
+    visibility: hidden;
+  }
+}
+.curtain {
+  display: none;
+}
+html[data-opening] .curtain {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+}
+.curtain span {
+  position: absolute;
+  inset: 0;
+  background: var(--c);
+  border-radius: 0 0 2rem 2rem;
+  animation: curtain 0.75s cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+.curtain span:nth-child(1) {
+  animation-delay: 0.3s;
+}
+.curtain span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.curtain span:nth-child(3) {
+  animation-delay: 0.1s;
+}
+
+/* -------------------------------------------------------------- Star field */
+.star-field {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--color-line);
+  mask: linear-gradient(#000 60%, transparent);
+}
+
+/* ------------------------------------------------------------ Rolling text */
+.roll {
+  display: inline-block;
+  overflow: clip;
+  overflow-clip-margin: 0.1em;
+  line-height: 1.3;
+}
+.roll-text {
+  display: block;
+  position: relative;
+  transition: transform 0.5s var(--ease-glide);
+}
+.roll-text::after {
+  content: attr(data-text);
+  content: attr(data-text) / "";
+  position: absolute;
+  left: 0;
+  top: 120%;
+}
+@media (hover: hover) {
+  :is(.btn, .roll-host):hover .roll-text {
+    transform: translateY(-120%);
+  }
+}
+
+/* ---------------------------------------------------------------- Odometer */
+.odometer {
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+}
+.odometer-slot {
+  display: block;
+  height: 1em;
+  overflow: clip;
+}
+.odometer-strip {
+  display: block;
+  /* Ends on the digit's second appearance. */
+  transform: translateY(calc((var(--digit) + 10) * -1em));
+  transition: transform calc(1.7s + var(--i) * 0.35s) cubic-bezier(0.16, 1, 0.3, 1);
+}
+.odometer-strip > span {
+  display: block;
+  height: 1em;
+  line-height: 1em;
+}
+html[data-motion] [data-fx] .odometer:not([data-in]) .odometer-strip {
+  transform: none;
+}
+
+/* ------------------------------------------------------------ Project reel */
+.reel-item {
+  transform: skewX(calc(var(--lean, 0) * -0.9deg));
+}
+.reel-name {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 2.6rem 1.1rem 0.85rem;
+  color: #fff;
+  font-weight: 700;
+  background: linear-gradient(transparent, rgb(8 14 48 / 0.82));
+}
+@media (hover: hover) {
+  .reel-name {
+    transform: translateY(101%);
+    transition: transform 0.45s var(--ease-glide);
+  }
+  .reel-item:is(:hover, :focus-visible) .reel-name {
+    transform: none;
+  }
+}
+
+/* ------------------------------------------------- Screens inside a cover */
+.flip-shot {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 0 100%);
+  transition: clip-path 0.65s var(--ease-glide);
+}
+.flip-shot[data-on] {
+  clip-path: inset(0);
+}
+.flip-pips {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.7rem;
+  display: flex;
+  justify-content: center;
+  gap: 0.35rem;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.flip-pips > span {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.65);
+  box-shadow: 0 0 0 1px rgb(8 14 48 / 0.35);
+  transition:
+    width 0.35s var(--ease-glide),
+    background-color 0.35s;
+}
+.flip-pips > span[data-on] {
+  width: 1.5rem;
+  background: var(--color-saffron);
+}
+@media (hover: hover) {
+  html[data-motion] .lift:hover .flip-pips {
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------------- Chips */
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) scale(0.8);
+  }
+}
+html[data-motion] [data-in] .chips > li,
+html[data-motion] .chips[data-in] > li {
+  animation: chip-in 0.55s var(--ease-glide) calc(var(--i) * 45ms + 0.15s) backwards;
+}
+.focus-chip {
+  border-radius: 0.5rem;
+  padding: 0.45rem 0.9rem;
+  font-weight: 640;
+  background: linear-gradient(var(--c), var(--c)) 0 100% / 100% 4px no-repeat var(--color-glaze);
+  transition:
+    background-size 0.4s var(--ease-glide),
+    color 0.3s;
+}
+.focus-chip[data-layer="api"] {
+  --c: #0b8280;
+}
+@media (hover: hover) {
+  .focus-chip:hover {
+    background-size: 100% 100%;
+    color: #fff;
+  }
+  .focus-chip[data-layer="data"]:hover {
+    color: var(--color-night);
+  }
+}
+
+/* ------------------------------------------------ Sparks and back to top */
+.spark {
+  position: fixed;
+  z-index: 95;
+  width: 0.9rem;
+  height: 0.9rem;
+  background: var(--c);
+  pointer-events: none;
+  clip-path: polygon(100% 50%, 85.4% 64.6%, 85.4% 85.4%, 64.6% 85.4%, 50% 100%, 35.4% 85.4%, 14.6% 85.4%, 14.6% 64.6%, 0% 50%, 14.6% 35.4%, 14.6% 14.6%, 35.4% 14.6%, 50% 0%, 64.6% 14.6%, 85.4% 14.6%, 85.4% 35.4%);
+}
+.to-top {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  color: var(--color-ink);
+  background:
+    radial-gradient(circle closest-side, var(--color-paper) 86%, transparent 88%),
+    conic-gradient(var(--color-cobalt) calc(var(--done, 0) * 1turn), var(--color-line) 0);
+  visibility: hidden;
+  opacity: 0;
+  scale: 0.5;
+  transition:
+    opacity 0.3s,
+    scale 0.45s var(--ease-glide),
+    visibility 0.3s;
+}
+.to-top[data-on] {
+  visibility: visible;
+  opacity: 1;
+  scale: 1;
+}
+.to-top svg {
+  rotate: calc(var(--done, 0) * 720deg);
+  transition: scale 0.4s var(--ease-glide);
+}
+@media (hover: hover) {
+  .to-top:hover svg {
+    scale: 1.35;
   }
 }

@@ -69,7 +69,7 @@ export function WorkBrowser({ items }: { items: Item[] }) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Next.js, Stripe, C++"
+            placeholder="Next.js, OpenAI, C++"
             className="mt-1.5 w-full rounded-md border-2 border-line bg-paper px-4 py-2.5 font-normal placeholder:text-ink-soft/80 focus:border-cobalt focus:outline-none"
           />
         </label>
