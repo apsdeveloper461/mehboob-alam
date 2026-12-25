@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Heading } from "@/components/site/heading";
 import { JsonLd } from "@/components/site/json-ld";
 import { WorkBrowser } from "@/components/site/work-browser";
 import { WorkCard } from "@/components/site/work-card";
@@ -44,14 +45,16 @@ export default async function WorkPage() {
           },
         }}
       />
-      <h1 className="display text-5xl md:text-8xl">{copy.allWorkHeading}</h1>
+      <Heading as="h1" className="display text-6xl md:text-9xl">
+        {copy.allWorkHeading}
+      </Heading>
       {copy.allWorkIntro && <p className="mt-5 max-w-[56ch] text-xl">{copy.allWorkIntro}</p>}
       <WorkBrowser
         items={projects.map((p, i) => {
           const card = toCard(p);
           return {
             card,
-            node: <WorkCard project={card} size="sm" sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 30vw" priority={i < 3} />,
+            node: <WorkCard as="h2" project={card} size="sm" sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 30vw" priority={i < 3} />,
           };
         })}
       />

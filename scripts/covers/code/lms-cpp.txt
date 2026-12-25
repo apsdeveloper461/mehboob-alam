@@ -1,0 +1,18 @@
+            <<< ----------------- ( sTuDenT PaGe )----------------- >>>
+
+                  --------( Courses Related Details )-----------
+  1. Enroll in Course --(enter 1)--
+  2. Display Register Courses --(enter 2)--
+  3. Display Attendence Status --(enter 3)--
+  4. Submit Assignment --(enter 4)--
+  0. <<-- (For go Back)--(enter 0)
+                         --( ENTER YOUR CHIOCE HERE (0 -- 4) >> > 1
++============+==================================+===========+
+| Course_id  |      Name                        |  Credits  |
++------------+----------------------------------+-----------+
+|  3         | Web Development                  |  3        |
+|  7         | Data Structures and Algorithms   |  3        |
++============+==================================+===========+
+Enter the id of the course to enroll: 3
+
+              <------------- Course Enrolled Successfully ------------->

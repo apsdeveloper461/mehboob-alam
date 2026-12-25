@@ -2,12 +2,11 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { Experience } from "@/lib/content/schema";
 import { formatMonth, formatRange } from "@/lib/site";
-import { InView } from "./in-view";
 
 const LANES = [
-  { type: "work", label: "Work", bar: "bg-ink text-white" },
-  { type: "leadership", label: "Leading", bar: "bg-ink-soft text-white" },
-  { type: "education", label: "Studying", bar: "bg-line text-ink" },
+  { type: "work", label: "Work", bar: "bg-ink" },
+  { type: "leadership", label: "Leading", bar: "bg-ink-soft" },
+  { type: "education", label: "Studying", bar: "bg-line" },
 ] as const;
 
 const index = (month: string) => {
@@ -59,7 +58,7 @@ export function CareerChart({ experience, projects, now }: { experience: Experie
   const tallest = Math.max(1, ...[...stacks.values()].map((s) => s.length));
 
   return (
-    <InView className="chart hidden md:grid md:grid-cols-[6.5rem_1fr]">
+    <div data-reveal="chart" className="chart hidden md:grid md:grid-cols-[6.5rem_1fr]">
       <div aria-hidden="true" />
       <div className="relative h-8" aria-hidden="true">
         {years.map((y) => (
@@ -83,10 +82,10 @@ export function CareerChart({ experience, projects, now }: { experience: Experie
                   style={{ left: at(b.start), width: `${((b.end - b.start) / span) * 100}%`, top: `${b.row * 2.75}rem` }}
                   title={`${b.e.role}, ${b.e.org}. ${formatRange(b.e.start, b.e.end, b.e.type === "education")}`}
                 >
-                  <span className={`chart-bar absolute inset-y-0 left-0 right-0.5 ${lane.bar}`} style={wait(b.start, i * 0.03)} />
+                  <span className={`chart-bar absolute inset-y-0 left-0 right-0.5 rounded-md ${lane.bar}`} style={wait(b.start, i * 0.03)} />
                   <span
                     className={`absolute inset-y-0 flex items-center whitespace-nowrap px-3 text-base font-semibold ${
-                      b.inside ? (lane.type === "education" ? "left-0 text-ink" : "left-0 text-white") : b.before ? "right-full pr-2 text-ink" : "left-full pl-2 text-ink"
+                      b.inside ? (lane.type === "education" ? "left-0 text-ink" : "left-0 text-invert") : b.before ? "right-full pr-2 text-ink" : "left-full pl-2 text-ink"
                     }`}
                   >
                     {b.label}
@@ -117,7 +116,7 @@ export function CareerChart({ experience, projects, now }: { experience: Experie
                   className="group/dot relative block size-5 p-0.5"
                 >
                   <span
-                    className={`block size-full transition-transform duration-300 group-hover/dot:scale-125 ${
+                    className={`block size-full rounded-[3px] transition-transform duration-300 group-hover/dot:scale-150 ${
                       p.main ? "bg-cobalt" : "shadow-[inset_0_0_0_2px_var(--color-ink-soft)]"
                     }`}
                   />
@@ -130,12 +129,12 @@ export function CareerChart({ experience, projects, now }: { experience: Experie
       <div aria-hidden="true" />
       <p className="mt-3 flex flex-wrap gap-x-6 text-base text-ink-soft">
         <span className="inline-flex items-center gap-2">
-          <span className="size-3.5 bg-cobalt" aria-hidden="true" /> Client work or own product
+          <span className="size-3.5 rounded-[3px] bg-cobalt" aria-hidden="true" /> Client work or own product
         </span>
         <span className="inline-flex items-center gap-2">
-          <span className="size-3.5 shadow-[inset_0_0_0_2px_var(--color-ink-soft)]" aria-hidden="true" /> University or practice
+          <span className="size-3.5 rounded-[3px] shadow-[inset_0_0_0_2px_var(--color-ink-soft)]" aria-hidden="true" /> University or practice
         </span>
       </p>
-    </InView>
+    </div>
   );
 }

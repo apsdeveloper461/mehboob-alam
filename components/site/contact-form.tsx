@@ -34,7 +34,7 @@ function notify(values: NonNullable<ContactState["values"]>) {
 }
 
 const field =
-  "mt-1.5 w-full rounded-md border-2 border-transparent bg-white px-4 py-3 text-ink placeholder:text-ink-soft/70 focus:border-saffron focus:outline-none aria-[invalid=true]:border-pomegranate";
+  "mt-1.5 w-full rounded-md border-2 border-transparent bg-white px-4 py-3 text-night transition-[border-color,box-shadow] duration-300 [color-scheme:light] placeholder:text-night/60 focus:border-saffron focus:shadow-[0_0_0_4px_rgb(244_178_35/0.3)] focus:outline-none aria-[invalid=true]:border-pomegranate";
 
 export function ContactForm({ services, email, thanks }: { services: string[]; email: string; thanks: string }) {
   const [state, action, pending] = useActionState<ContactState, FormData>(sendMessage, { status: "idle" });
@@ -50,7 +50,7 @@ export function ContactForm({ services, email, thanks }: { services: string[]; e
 
   if (state.status === "sent") {
     return (
-      <div ref={done} tabIndex={-1} role="status" className="bg-white/10 p-8 outline-none">
+      <div ref={done} tabIndex={-1} role="status" className="rounded-xl bg-white/10 p-8 outline-none">
         <p className="display-sm text-2xl">Message sent</p>
         <p className="mt-2 text-white/85">{thanks}</p>
       </div>
@@ -99,7 +99,7 @@ export function ContactForm({ services, email, thanks }: { services: string[]; e
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 sm:col-span-2">
-        <button disabled={pending} className="btn btn-light disabled:opacity-70">
+        <button disabled={pending} data-magnet className="btn btn-light disabled:opacity-70">
           {pending ? "Sending" : "Send message"}
         </button>
         {state.status === "error" && (

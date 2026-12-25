@@ -22,6 +22,7 @@ type ProjectInput = {
   featured?: boolean;
   inHero?: boolean;
   isFork?: boolean;
+  /** Set to false when public/projects/<slug>/cover.webp doesn't exist. */
   cover?: boolean;
   shots?: [file: string, alt: string][];
   layers?: LayerInput;
@@ -49,8 +50,8 @@ function project(p: ProjectInput): Project {
     featured: p.featured ?? false,
     inHero: p.inHero ?? false,
     isFork: p.isFork ?? false,
-    cover: p.cover === false || !p.shots ? "" : `/covers/${p.slug}.webp`,
-    gallery: (p.shots ?? []).map(([file, alt]) => ({ src: `/shots/${p.slug}/${file}.webp`, alt })),
+    cover: p.cover === false ? "" : `/projects/${p.slug}/cover.webp`,
+    gallery: (p.shots ?? []).map(([file, alt]) => ({ src: `/projects/${p.slug}/${file}.webp`, alt })),
     layers: {
       interface: layer("interface"),
       api: layer("api"),
@@ -182,6 +183,7 @@ const projects: Project[] = [
     shots: [
       ["home", "Email Verifier home page with sample results"],
       ["pricing", "Email Verifier pricing plans"],
+      ["mobile", "Email Verifier on a phone"],
     ],
     layers: { interface: [["React", "Vite", "Tailwind CSS"], "Single checks, CSV upload and plans."] },
     features: ["Single address check", "Bulk check from a CSV file", "Pricing plans"],
@@ -254,6 +256,7 @@ const projects: Project[] = [
     shots: [
       ["home", "ChalkScript AI home page: Your whiteboard is closer to software than you think"],
       ["demo", "Demo of a sketch being compiled into a working checklist"],
+      ["how-it-works", "How a photo of a whiteboard becomes a page, in four steps"],
       ["workspace", "Workspace for uploading a sketch"],
       ["mobile", "ChalkScript AI on a phone"],
     ],
@@ -285,7 +288,11 @@ const projects: Project[] = [
     live: "https://khatacircleweb.philometric.com",
     shots: [
       ["home", "Khata Circle ledger showing what you will get and give"],
-      ["mobile", "Khata Circle on a phone"],
+      ["person", "One person's page with their balance and entries"],
+      ["cash-book", "Cash book with today's money in and out"],
+      ["mobile", "The ledger on a phone"],
+      ["mobile-person", "A person's balance on a phone"],
+      ["mobile-cash", "The cash book on a phone"],
     ],
     layers: {
       interface: [["Expo", "React Native", "Reanimated"], "One app for Android and the web."],
@@ -314,9 +321,9 @@ const projects: Project[] = [
     video: "https://www.youtube.com/watch?v=N1JTC3zveLI",
     shots: [
       ["home", "Caption Crafter landing page"],
+      ["steps", "How it works, from an idea to a finished caption"],
       ["dashboard", "Dashboard with credits used and recent captions"],
       ["generate", "Caption form with platform, tone and hashtags"],
-      ["saved", "Saved captions with copy, edit and delete"],
       ["mobile", "Caption Crafter on a phone"],
     ],
     layers: {
@@ -347,6 +354,7 @@ const projects: Project[] = [
     repos: [["Source code", "prodexa"]],
     shots: [
       ["home", "Prodexa home page: Automate your freelance workflow"],
+      ["features", "What Prodexa takes care of between a commit and an invoice"],
       ["login", "Prodexa sign-in with GitHub and Google"],
       ["mobile", "Prodexa on a phone"],
     ],
@@ -367,7 +375,6 @@ const projects: Project[] = [
     shots: [
       ["home", "PhiloMetric home page: The standard of digital precision"],
       ["services", "PhiloMetric services page"],
-      ["work", "PhiloMetric work page"],
       ["mobile", "PhiloMetric on a phone"],
     ],
     layers: {
@@ -389,6 +396,11 @@ const projects: Project[] = [
       ["Dashboard", "ZirahStudio-dashboard"],
       ["API", "ZirahStudio-backend"],
     ],
+    shots: [
+      ["home", "Zirah Studio storefront"],
+      ["login", "Customer sign-in"],
+      ["mobile", "The storefront on a phone"],
+    ],
     layers: {
       interface: [["Next.js", "TypeScript"], "Storefront and owner dashboard."],
       api: [["Node.js", "Express"], "Orders, coupons, reviews and reports."],
@@ -402,6 +414,12 @@ const projects: Project[] = [
     kind: "product",
     date: "2026-01",
     repos: [["Source code", "savr"]],
+    shots: [
+      ["home", "Savr home page: Master your money with simplistic clarity"],
+      ["register", "Creating an account"],
+      ["login", "Savr sign-in"],
+      ["mobile", "Savr on a phone"],
+    ],
     layers: {
       interface: [["Next.js", "Recharts", "Framer Motion"], "Dashboard, reports and goals."],
       api: [["Next.js API", "Zod"], "Accounts, categories and transactions."],
@@ -428,6 +446,7 @@ const projects: Project[] = [
     kind: "product",
     date: "2025-06",
     repos: [["Source code", "spend-savvy"]],
+    shots: [["dashboard", "SpendSavvy dashboard with totals and a sortable table"]],
     layers: { interface: [["Next.js", "TanStack Table", "Recharts", "dnd kit"]] },
   }),
   project({
@@ -476,6 +495,7 @@ const projects: Project[] = [
     shots: [
       ["home", "ApS CodeNotes welcome page"],
       ["library", "Cheat sheets for React, MySQL, MongoDB and Git"],
+      ["mobile", "ApS CodeNotes on a phone"],
     ],
     layers: { interface: [["React", "Vite"], "Search, filters and downloads."] },
     features: ["Search and filter by topic", "Read online or download", "Light and dark themes"],
@@ -498,6 +518,7 @@ const projects: Project[] = [
     kind: "product",
     date: "2025-05",
     repos: [["Source code", "cosmic-cursor-glow"]],
+    shots: [["projects", "Projects section with glowing cards"]],
     layers: { interface: [["React", "Vite", "shadcn/ui"]] },
   }),
 
@@ -517,7 +538,10 @@ const projects: Project[] = [
       ["API", "UET_ROUTES_MANAGENMENT_BACKEND"],
     ],
     video: "https://www.youtube.com/watch?v=NXba6-kYukI",
-    shots: [["login", "UET Routes Management System login with the bus emblem"]],
+    shots: [
+      ["login", "UET Routes Management System login with the bus emblem"],
+      ["mobile", "UET Routes on a phone"],
+    ],
     layers: {
       interface: [["React", "Leaflet", "Tailwind CSS"], "A live map with separate screens for each role."],
       api: [["Node.js", "Express", "Socket.io"], "Streams bus positions and chat as they change."],
@@ -646,6 +670,7 @@ const projects: Project[] = [
     kind: "university",
     date: "2025-04",
     repos: [["Source code", "Smart-Card-Auth-and-Access-Control"]],
+    shots: [["login", "Smart card sign-in"]],
     layers: { interface: [["React", "Tailwind CSS"]], api: [["Python", "Flask", "RSA"]], data: [["MySQL"]] },
   }),
   project({
@@ -784,6 +809,7 @@ const projects: Project[] = [
     tagline: "Real-time messages, rooms and file sharing over sockets.",
     kind: "practice",
     date: "2024-08",
+    cover: false,
     layers: { interface: [["React"]], api: [["Node.js", "Express", "Socket.io"]], data: [["MongoDB"]] },
     features: ["Instant messages", "Chat rooms", "File sharing", "Accounts"],
   }),
@@ -805,6 +831,11 @@ const projects: Project[] = [
     kind: "practice",
     date: "2025-06",
     repos: [["Source code", "AI_lab-practice"]],
+    shots: [
+      ["knn-accuracy", "Nearest-neighbour accuracy for different values of k"],
+      ["search-graph", "Graph used for the search exercises"],
+      ["k-vs-accuracy", "A second accuracy run"],
+    ],
     layers: { services: [["Python", "Jupyter"]] },
   }),
   project({
@@ -815,6 +846,14 @@ const projects: Project[] = [
     date: "2025-04",
     isFork: true,
     repos: [["Source code", "Macine-Learning"]],
+    shots: [
+      ["clusters", "Handwritten digits grouped into ten clusters"],
+      ["diabetes-clusters", "Diabetes data in two clusters"],
+      ["knn-accuracy", "Nearest-neighbour accuracy by number of neighbours"],
+      ["svc-accuracy", "Support vector accuracy by degree"],
+      ["precision", "Precision of the five models compared"],
+      ["first-digits", "The first ten digits in the dataset"],
+    ],
     layers: { services: [["Python", "Jupyter"]] },
   }),
   project({
@@ -853,7 +892,10 @@ const projects: Project[] = [
     isFork: true,
     live: "https://belto-doc.vercel.app",
     repos: [["Source code", "Belto-Doc"]],
-    shots: [["home", "Belto Doc chat start screen"]],
+    shots: [
+      ["home", "Belto Doc chat start screen"],
+      ["mobile", "Belto Doc on a phone"],
+    ],
     layers: {
       interface: [["Next.js", "ProseMirror"], "Chat beside a rich text document."],
       api: [["Vercel AI SDK", "Auth.js"], "Streams answers and saves history."],
@@ -869,6 +911,7 @@ const projects: Project[] = [
     date: "2026-06",
     isFork: true,
     repos: [["Fork", "AgenticOCR"]],
+    shots: [["home", "Document Intelligence workspace"]],
     layers: { services: [["Python"]] },
   }),
   project({
@@ -906,6 +949,7 @@ const projects: Project[] = [
     kind: "practice",
     date: "2024-02",
     repos: [["Source code", "password_genrator-React-App"]],
+    shots: [["home", "Password generator with length, numbers and symbols"]],
     layers: { interface: [["React"]] },
   }),
   project({
@@ -915,6 +959,7 @@ const projects: Project[] = [
     kind: "practice",
     date: "2024-02",
     repos: [["Source code", "bg-changer-React-Project"]],
+    shots: [["home", "Buttons that change the page background"]],
     layers: { interface: [["React"]] },
   }),
   project({
@@ -924,6 +969,7 @@ const projects: Project[] = [
     kind: "practice",
     date: "2024-02",
     repos: [["Source code", "text_manipulator"]],
+    shots: [["home", "Text manipulator with word and letter counts"]],
     layers: { interface: [["HTML", "JavaScript"]] },
   }),
   project({
@@ -933,6 +979,7 @@ const projects: Project[] = [
     kind: "practice",
     date: "2024-03",
     repos: [["Source code", "CodeAlpha_Task_1_Todo-List-Project-For"]],
+    shots: [["home", "To-do list with open and finished tasks"]],
     layers: { interface: [["HTML", "CSS", "JavaScript"]] },
   }),
   project({
@@ -945,6 +992,10 @@ const projects: Project[] = [
       ["Projects", "Js-Project-with-aps-developer"],
       ["Exercises", "js_Practice"],
     ],
+    shots: [
+      ["tic-tac-toe", "Tic-tac-toe in the browser"],
+      ["todo", "To-do list"],
+    ],
     layers: { interface: [["JavaScript", "CSS"]] },
   }),
   project({
@@ -956,6 +1007,10 @@ const projects: Project[] = [
     repos: [
       ["Web project", "Web-project-as-Practice"],
       ["Practice project", "practiceProject.alam"],
+    ],
+    shots: [
+      ["home", "Practice home page"],
+      ["colours", "Colour switcher"],
     ],
     layers: { interface: [["HTML", "CSS"]] },
   }),
@@ -984,6 +1039,7 @@ const projects: Project[] = [
       ["2024 version", "mehboob-alam"],
       ["First website", "alam-s_Porfolio.com"],
     ],
+    shots: [["version-2025", "The 2025 version of this site"]],
     layers: { interface: [["HTML", "CSS", "Next.js"]] },
   }),
 ];
@@ -1018,8 +1074,8 @@ export const seed: Content = {
     phone: "+92 319 3799699",
     available: true,
     availability: "Open to full-time roles and freelance projects",
-    photo: "/mehboob-alam.webp",
-    photoAlt: "Mehboob Alam in a light suit and red tie",
+    photo: "/mehboob-alam-portrait.webp",
+    photoAlt: "Mehboob Alam in a charcoal blazer and white T-shirt",
     cv: "",
     socials: [
       { label: "GitHub", url: "https://github.com/apsdeveloper461" },

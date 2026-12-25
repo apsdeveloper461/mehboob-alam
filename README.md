@@ -27,7 +27,9 @@ This saves a hash of the password for this computer and for the live site, then 
 | `app/admin` | The CMS |
 | `content/seed.ts` | The content the site started with. Once you save in the CMS, Blob storage takes over. |
 | `lib/content` | Content shape, storage, versions |
-| `public/shots`, `public/covers` | Screenshots, and the covers made from them |
+| `components/site/effects.tsx` | Scroll and pointer motion. Its header lists the attributes that switch each effect on. |
+| `app/globals.css`, `lib/theme.ts` | Colours for the light and dark themes, and the script that picks one |
+| `public/projects/<slug>` | A project's cover and screenshots |
 | `scripts/covers/build.mjs` | Makes the covers: `npm run covers -- <slug>` |
 
 ## Settings on Vercel

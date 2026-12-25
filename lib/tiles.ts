@@ -35,59 +35,41 @@ export const LAYER_HEX: Record<LayerKey, [base: string, deep: string]> = {
   services: ["#d23c5b", "#8f2039"],
 };
 
-export type TileShape = { d: string; fill: string };
-export type TileArt = { width: number; height: number; background: string; shapes: TileShape[] };
+/** Brighter versions of the layer colours, for the light that falls on the top of each sheet. */
+const LIT: Record<LayerKey, string> = { interface: "#5b7cff", api: "#2cc4bd", data: "#ffcf5c", services: "#f0647f" };
 
-/** A panel of star-and-cross tiles in the colours of a project's own layers. */
-export function tileArt(seed: string, layers: LayerKey[], width = 640, height = 400): TileArt {
+/** A project's layers as a stack of sheets. Stands in as the cover until it has a picture. */
+export function tileSvg(seed: string, layers: LayerKey[], width = 1280, height = 800) {
   const next = random(seed);
-  const pick = <T,>(items: T[]) => items[Math.floor(next() * items.length)];
   const used = layers.length ? layers : (["interface"] as LayerKey[]);
-  const ground = LAYER_HEX[used[0]];
-  const accents = [...used.slice(1).map((l) => LAYER_HEX[l][0]), "#ffffff", ground[1]];
-  const size = pick([80, 100, 133.34]);
-  const motif = Math.floor(next() * 4);
-  const mirror = next() > 0.5;
-  const cols = Math.ceil(width / size) + 1;
-  const rows = Math.ceil(height / size) + 1;
-  // Colours repeat in a small block and mirror outward, the way a tiled wall is laid.
-  const block = Array.from({ length: 9 }, () => [pick(accents), pick(accents), next()] as const);
-  // Each pass sits on top of the one before. Within a pass nothing overlaps, so
-  // everything of one colour can share a single path.
-  const passes = [new Map<string, string>(), new Map<string, string>(), new Map<string, string>()];
-  const add = (pass: number, fill: string, d: string) => passes[pass].set(fill, (passes[pass].get(fill) ?? "") + d);
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < cols; x++) {
-      const cx = x * size;
-      const cy = y * size;
-      const bx = mirror ? Math.abs((x % 4) - 2) : x % 3;
-      const by = mirror ? Math.abs((y % 4) - 2) : y % 3;
-      const [outer, core, chance] = block[by * 3 + bx];
-      add(0, outer, star(cx, cy, size / 2));
-      add(0, ground[1], star(cx + size / 2, cy + size / 2, size * 0.12, 0.5));
-      if (motif !== 0) {
-        const inner = outer === core ? ground[0] : core;
-        add(1, inner, star(cx, cy, size * (motif === 1 ? 0.3 : 0.34), motif === 2 ? 0.45 : 0.7654, motif === 3 ? Math.PI / 8 : 0));
-      }
-      if (chance > 0.35) add(2, ground[0], star(cx, cy, size * 0.13));
-    }
-  }
-  const shapes = passes.flatMap((pass) => [...pass].map(([fill, d]) => ({ fill, d })));
-  return { width, height, background: ground[0], shapes };
-}
-
-export function tileSvg(seed: string, layers: LayerKey[], width?: number, height?: number) {
-  const art = tileArt(seed, layers, width, height);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${art.width} ${art.height}" preserveAspectRatio="xMidYMid slice"><rect width="100%" height="100%" fill="${art.background}"/>${art.shapes
-    .map((s) => `<path d="${s.d}" fill="${s.fill}"/>`)
-    .join("")}</svg>`;
+  const glow = [used[Math.floor(next() * used.length)], used[used.length - 1]];
+  const cx = 640 + (next() - 0.5) * 120;
+  const w = 330 + next() * 40;
+  const h = w * (0.4 + next() * 0.08);
+  const gap = 96 + next() * 26;
+  const thick = 24;
+  const top = 400 - ((used.length - 1) * gap) / 2 - 10;
+  const sheets = [...used].reverse().map((layer, i) => {
+    const y = top + (used.length - 1 - i) * gap;
+    const [base, deep] = LAYER_HEX[layer];
+    const p = (x: number, dy: number) => `${f(cx + x)} ${f(y + dy)}`;
+    return `<path d="M${p(-w, 0)}L${p(0, h)}L${p(0, h + thick)}L${p(-w, thick)}Z" fill="${deep}"/>
+      <path d="M${p(w, 0)}L${p(0, h)}L${p(0, h + thick)}L${p(w, thick)}Z" fill="${deep}" opacity=".82"/>
+      <path d="M${p(-w, 0)}L${p(0, -h)}L${p(w, 0)}L${p(0, h)}Z" fill="url(#${layer})"/>
+      <g transform="translate(${f(cx)} ${f(y)}) scale(1 ${f(h / w)}) rotate(45)"><path d="${star(0, 0, w * 0.36)}" fill="${base}" opacity=".55"/><path d="${star(0, 0, w * 0.2)}" fill="#fff" opacity=".2"/></g>`;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice"><defs>${used
+    .map((l) => `<linearGradient id="${l}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${LIT[l]}"/><stop offset="1" stop-color="${LAYER_HEX[l][0]}"/></linearGradient>`)
+    .join("")}${glow
+    .map((l, i) => `<radialGradient id="g${i}"><stop stop-color="${LAYER_HEX[l][0]}" stop-opacity=".75"/><stop offset="1" stop-color="${LAYER_HEX[l][0]}" stop-opacity="0"/></radialGradient>`)
+    .join("")}</defs><rect width="1280" height="800" fill="#111c55"/><ellipse cx="180" cy="60" rx="760" ry="560" fill="url(#g0)"/><ellipse cx="1180" cy="800" rx="720" ry="560" fill="url(#g1)"/>${sheets.join("")}</svg>`;
 }
 
 const LETTERS: Record<LayerKey, string> = { interface: "i", api: "a", data: "d", services: "s" };
 
 /** Address of the tile image for a project. */
 export function tileUrl(seed: string, layers: LayerKey[]) {
-  return `/tiles/${seed}.${layers.map((l) => LETTERS[l]).join("") || "i"}.svg`;
+  return `/art/${seed}.${layers.map((l) => LETTERS[l]).join("") || "i"}.svg`;
 }
 
 export function layersFromLetters(letters: string): LayerKey[] {

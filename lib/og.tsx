@@ -17,8 +17,8 @@ async function bytesOf(src: string): Promise<Uint8Array | null> {
       const file = await readStored(`uploads/${src.slice(7)}`);
       return file ? new Uint8Array(await new Response(file.stream).arrayBuffer()) : null;
     }
-    const tile = src.match(/^\/tiles\/([a-z0-9-]+)\.([iads]+)\.svg$/);
-    if (tile) return Buffer.from(tileSvg(tile[1], layersFromLetters(tile[2]), 760, 475).replace("<svg ", '<svg width="760" height="475" '));
+    const tile = src.match(/^\/art\/([a-z0-9-]+)\.([iads]+)\.svg$/);
+    if (tile) return Buffer.from(tileSvg(tile[1], layersFromLetters(tile[2]), 760, 475));
     if (src.startsWith("/") && !src.includes("..")) {
       try {
         return await readLocal(path.join(process.cwd(), "public", src));

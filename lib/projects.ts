@@ -18,6 +18,8 @@ export type ProjectCard = {
   tile: string;
   layers: LayerKey[];
   tools: string[];
+  /** The main tool in each layer. */
+  stack: { layer: LayerKey; tool: string }[];
   live: boolean;
   isFork: boolean;
 };
@@ -32,6 +34,7 @@ export const toCard = (p: Project): ProjectCard => ({
   tile: tileFor(p),
   layers: layersOf(p),
   tools: toolsOf(p),
+  stack: layersOf(p).map((layer) => ({ layer, tool: p.layers[layer].tools[0] })),
   live: Boolean(p.live),
   isFork: p.isFork,
 });

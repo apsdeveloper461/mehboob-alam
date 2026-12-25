@@ -18,6 +18,18 @@ export function TileWall({ className }: { className?: string }) {
     const turns = new Array(stars.length).fill(0);
     let last = -1;
 
+    // A wave crosses the wall from the bottom corner when it first comes into view.
+    const watcher = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      watcher.disconnect();
+      stars.forEach((s, i) => {
+        turns[i] += 180;
+        s.style.transitionDelay = `${Math.hypot(i % COLS, ROWS - 1 - Math.floor(i / COLS)) * 85}ms`;
+        s.style.setProperty("--turn", `${turns[i]}deg`);
+      });
+    }, { threshold: 0.35 });
+    watcher.observe(el);
+
     const turnAt = (col: number, row: number) => {
       const centre = row * COLS + col;
       if (centre === last) return;
@@ -41,6 +53,7 @@ export function TileWall({ className }: { className?: string }) {
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerdown", move);
     return () => {
+      watcher.disconnect();
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerdown", move);
     };

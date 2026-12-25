@@ -11,20 +11,18 @@ const ORDER: LayerKey[] = [...LAYERS].reverse();
 type Props = {
   layers: Project["layers"];
   screen: { src: string; alt: string };
-  tile: string;
   active: LayerKey | null;
   onSelect: (layer: LayerKey | null) => void;
   /** 0 is closed into one block, 1 is fully apart. */
   spread: MotionValue<number>;
   /** Change this to send a request down through the layers. */
   pulseKey?: string;
-  priority?: boolean;
   /** Skip image optimisation. Used in the CMS, where the address may be half typed. */
   plain?: boolean;
 };
 
 /** A product taken apart into its layers. Click a sheet to pull it out. */
-export function LayerStack({ layers, screen, tile, active, onSelect, spread, pulseKey, priority, plain }: Props) {
+export function LayerStack({ layers, screen, active, onSelect, spread, pulseKey, plain }: Props) {
   const reduced = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
   const tiltX = useSpring(0, { stiffness: 60, damping: 18 });
@@ -37,14 +35,23 @@ export function LayerStack({ layers, screen, tile, active, onSelect, spread, pul
   const present = ORDER.filter((l) => l === "interface" || layers[l].tools.length > 0);
 
   useEffect(() => {
-    if (reduced || !pulseKey) return;
+    if (reduced || !pulseKey || !box.current) return;
     const top = present.length - 1;
-    at.set(top);
-    const travel = animate(at, [top, top, 0, 0, top], { duration: 2.6, times: [0, 0.12, 0.5, 0.62, 1], ease: "easeInOut", delay: 1.1 });
-    const show = animate(pulseOpacity, [0, 1, 1, 1, 0], { duration: 2.6, times: [0, 0.1, 0.5, 0.92, 1], delay: 1.1 });
+    let running: { stop: () => void }[] = [];
+    // Wait until the stack can be seen, or nobody watches the request go by.
+    const watcher = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      watcher.disconnect();
+      at.set(top);
+      running = [
+        animate(at, [top, top, 0, 0, top], { duration: 2.6, times: [0, 0.12, 0.5, 0.62, 1], ease: "easeInOut", delay: 0.6 }),
+        animate(pulseOpacity, [0, 1, 1, 1, 0], { duration: 2.6, times: [0, 0.1, 0.5, 0.92, 1], delay: 0.6 }),
+      ];
+    }, { threshold: 0.6 });
+    watcher.observe(box.current);
     return () => {
-      travel.stop();
-      show.stop();
+      watcher.disconnect();
+      running.forEach((a) => a.stop());
       pulseOpacity.set(0);
     };
     // present.length follows pulseKey, so the key alone decides when to run.
@@ -85,15 +92,14 @@ export function LayerStack({ layers, screen, tile, active, onSelect, spread, pul
                   src={screen.src}
                   alt={screen.alt}
                   fill
-                  priority={priority}
+                  quality={90}
                   unoptimized={plain}
-                  sizes="(max-width: 1024px) 80vw, 45vw"
+                  sizes="(max-width: 1024px) 70vw, 40vw"
                   className="object-cover object-top"
                 />
               ) : (
                 <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={tile} alt="" className="absolute inset-0 size-full object-cover opacity-30 mix-blend-luminosity" />
+                  <span className="plate-grid" />
                   <div className="plate-label [container-type:normal]">
                     <span className="display-sm">{LAYER_LABELS[layer]}</span>
                     <span className="truncate text-right font-semibold">{layers[layer].tools.slice(0, 3).join(", ")}</span>

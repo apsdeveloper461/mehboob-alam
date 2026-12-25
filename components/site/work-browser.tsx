@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { KIND_LABELS, KINDS, LAYER_LABELS, LAYERS, type Kind, type LayerKey } from "@/lib/content/schema";
 import type { ProjectCard } from "@/lib/projects";
 
@@ -38,8 +38,11 @@ export function WorkBrowser({ items }: { items: Item[] }) {
                 type="button"
                 aria-pressed={kind === k}
                 onClick={() => setKind(k)}
-                className="border-b-[3px] border-transparent py-1.5 text-lg font-semibold text-ink-soft transition-colors hover:text-ink aria-pressed:border-ink aria-pressed:text-ink"
+                className="relative py-1.5 text-lg font-semibold text-ink-soft transition-colors hover:text-ink aria-pressed:text-ink"
               >
+                {kind === k && (
+                  <motion.span layoutId="kind-mark" className="absolute inset-x-0 -bottom-0.5 h-[3px] rounded-full bg-ink" transition={{ type: "spring", stiffness: 420, damping: 34 }} />
+                )}
                 {k === "all" ? "Everything" : KIND_LABELS[k]} <span className="font-normal">{count(k)}</span>
               </button>
             ))}
@@ -52,9 +55,9 @@ export function WorkBrowser({ items }: { items: Item[] }) {
                 data-layer={l}
                 aria-pressed={layer === l}
                 onClick={() => setLayer(layer === l ? null : l)}
-                className="inline-flex min-h-10 items-center gap-2 rounded-md bg-paper px-3 text-sm font-semibold transition-shadow aria-pressed:shadow-[inset_0_0_0_2px_var(--c)]"
+                className="inline-flex min-h-10 items-center gap-2 rounded-md bg-paper px-3 text-sm font-semibold transition-shadow hover:shadow-[inset_0_0_0_2px_var(--color-line)] aria-pressed:shadow-[inset_0_0_0_2px_var(--c)]"
               >
-                <span className="size-3 bg-(--c)" />
+                <span className="size-3 rounded-sm bg-(--c)" />
                 {LAYER_LABELS[l]}
               </button>
             ))}
@@ -77,7 +80,7 @@ export function WorkBrowser({ items }: { items: Item[] }) {
       <LayoutGroup>
         <ul className="mt-6 grid gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
           <AnimatePresence mode="popLayout" initial={false}>
-            {matches.map(({ card, node }) => (
+            {matches.map(({ card, node }, i) => (
               <motion.li
                 key={card.slug}
                 layout="position"
@@ -86,7 +89,9 @@ export function WorkBrowser({ items }: { items: Item[] }) {
                 exit={{ opacity: 0, scale: 0.94 }}
                 transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
               >
-                {node}
+                <div data-reveal="tip" style={{ "--i": i % 3 } as CSSProperties}>
+                  {node}
+                </div>
               </motion.li>
             ))}
           </AnimatePresence>

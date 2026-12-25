@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Contact } from "@/components/site/contact";
+import { Effects } from "@/components/site/effects";
 import { JsonLd } from "@/components/site/json-ld";
 import { Nav } from "@/components/site/nav";
 import { getContent } from "@/lib/content";
@@ -49,24 +50,37 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           ],
         }}
       />
-      <Nav name={profile.name} />
-      <main id="main">{children}</main>
-      <Contact profile={profile} services={services} copy={copy} />
-      <footer className="bg-night text-white">
-        <div className="shell flex flex-wrap items-end justify-between gap-x-10 gap-y-6 border-t border-white/20 py-10">
-          {profile.nameUrdu && (
-            <p lang="ur" dir="rtl" className="font-urdu text-4xl leading-[2.2] md:text-5xl md:leading-[2.2]">
-              {profile.nameUrdu}
-            </p>
-          )}
-          <nav aria-label="Footer" className="flex flex-wrap gap-x-7 gap-y-2 text-white/85">
-            <Link className="link" href="/">Home</Link>
-            <Link className="link" href="/work">All work</Link>
-            {profile.cv && <a className="link" href={profile.cv}>Download CV</a>}
-            <span>&copy; {new Date().getFullYear()} {profile.name}</span>
-          </nav>
-        </div>
-      </footer>
+      <Effects />
+      <div data-fx>
+        <Nav name={profile.name} />
+        <main id="main">{children}</main>
+        <Contact profile={profile} services={services} copy={copy} />
+        <footer className="overflow-hidden bg-night text-white">
+          <div className="shell border-t border-white/20 pt-8">
+            <nav aria-label="Footer" className="flex flex-wrap gap-x-7 gap-y-2 text-white/85">
+              <Link className="underline-grow" href="/">
+                Home
+              </Link>
+              <Link className="underline-grow" href="/work">
+                All work
+              </Link>
+              {profile.cv && (
+                <a className="underline-grow" href={profile.cv}>
+                  Download CV
+                </a>
+              )}
+              <span className="sm:ml-auto">
+                &copy; {new Date().getFullYear()} {profile.name}
+              </span>
+            </nav>
+            {profile.nameUrdu && (
+              <p lang="ur" dir="rtl" className="name-in urdu-name font-urdu">
+                {profile.nameUrdu}
+              </p>
+            )}
+          </div>
+        </footer>
+      </div>
     </>
   );
 }

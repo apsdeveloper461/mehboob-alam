@@ -1,0 +1,19 @@
+                 <<<  WeLcoMe aS Admin | LogIn pAgE  >>>
+         ------------------------------------------------------
+
+==> Enter your User ID here >>> mehboob985
+==> Enter your password here >>> ****
+
+ ***********************************************************
+ *                                                        **
+ 1. Want to "change Password "...                         **
+ 2. View current " Register Car & Customer "...           **
+ 3. Add or Remove " Customer "...                         **
+ 4. Update " Customer Data "...                           **
+ 5. Add or Remove " Car "...                              **
+ 6. Check " Report " related to Customer and Car...       **
+ 7. Want to " Log Out "...                                **
+ *                                                        **
+ ***********************************************************
+
+>>> Enter Choice >>  : _

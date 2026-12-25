@@ -18,7 +18,7 @@ export function Video({ url, title, poster }: { url: string; title: string; post
     );
   }
   return (
-    <div className="relative aspect-video overflow-hidden bg-night">
+    <div className="relative aspect-video overflow-hidden rounded-2xl bg-night">
       {playing ? (
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`}

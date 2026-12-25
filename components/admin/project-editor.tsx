@@ -36,7 +36,7 @@ export function ProjectEditor({ project, base, isNew }: { project: Project; base
             <div className="grid gap-4 sm:grid-cols-2">
               <SwitchField path="published" label="Published" hint="Visible on the site." />
               <SwitchField path="featured" label="Selected work" hint="The first eight show on the home page." />
-              <SwitchField path="inHero" label="In the 3D stack" hint="The first six can be taken apart at the top of the home page." />
+              <SwitchField path="inHero" label="In the 3D stack" hint="The first six can be taken apart in the skills section of the home page." />
               <SwitchField path="isFork" label="Forked repository" hint="Says so on the project page." />
             </div>
           </Panel>
@@ -153,7 +153,7 @@ function LivePreview() {
         <h2 className="text-xl font-bold">Live preview</h2>
         <div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={picture} alt="" className="aspect-[16/10] w-full bg-line object-cover" />
+          <img src={picture} alt="" className="aspect-[16/10] w-full rounded-xl bg-line object-cover" />
           <p className="display-sm mt-4 text-2xl">{project.title || "Title"}</p>
           <p className="mt-1 text-base text-ink-soft">{project.tagline || "One-line summary"}</p>
         </div>
@@ -161,7 +161,6 @@ function LivePreview() {
           <LayerStack
             layers={project.layers}
             screen={{ src: project.gallery[0]?.src || project.cover || tile, alt: "" }}
-            tile={tile}
             active={active}
             onSelect={setActive}
             spread={spread}

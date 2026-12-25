@@ -1,11 +1,14 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { KIND_LABELS, type Project } from "@/lib/content/schema";
 import { layersOf, toCard, toolsOf } from "@/lib/projects";
 import { absolute, formatMonth, SITE_URL } from "@/lib/site";
 import { Gallery } from "./gallery";
+import { Heading } from "./heading";
 import { JsonLd } from "./json-ld";
 import { LayerList } from "./layer-key";
 import { StackExplorer } from "./stack-explorer";
+import { StarMark } from "./star-mark";
 import { Video } from "./video";
 import { Cover, WorkCard } from "./work-card";
 
@@ -14,7 +17,9 @@ export function CaseStudy({ project, projects }: { project: Project; projects: P
   const card = toCard(project);
   const layers = layersOf(project);
   const at = projects.findIndex((p) => p.slug === project.slug);
-  const related = [...projects.slice(at + 1), ...projects.slice(0, Math.max(0, at))].filter((p) => p.kind === project.kind).slice(0, 2);
+  const others = [...projects.slice(at + 1), ...projects.slice(0, Math.max(0, at))];
+  const next = others[0];
+  const related = others.filter((p) => p.kind === project.kind && p !== next).slice(0, 3);
   const canExplode = layers.length >= 3 && project.gallery.length > 0;
   const url = `${SITE_URL}/work/${project.slug}`;
 
@@ -48,21 +53,23 @@ export function CaseStudy({ project, projects }: { project: Project; projects: P
           ],
         }}
       />
-      <header className="shell pb-12 pt-8 md:pt-12">
-        <Link href="/work" className="link text-ink-soft">
+      <header className="shell pb-10 pt-8 md:pt-12">
+        <Link href="/work" className="underline-grow text-ink-soft">
           All work
         </Link>
-        <h1 className="display mt-6 max-w-[14ch] text-[clamp(2.6rem,8vw,6.5rem)]">{project.title}</h1>
-        <div className="mt-6 grid items-end gap-x-16 gap-y-8 lg:grid-cols-[1.4fr_1fr]">
+        <Heading as="h1" className="display mt-6 max-w-[14ch] text-[clamp(2.6rem,9vw,7.5rem)]">
+          {project.title}
+        </Heading>
+        <div className="mt-7 grid items-end gap-x-16 gap-y-8 lg:grid-cols-[1.4fr_1fr]">
           <p className="max-w-[34ch] text-2xl leading-snug md:text-3xl md:leading-snug">{project.tagline}</p>
           <div className="flex flex-wrap gap-4 lg:justify-end">
             {project.live && (
-              <a href={project.live} target="_blank" rel="noopener" className="btn btn-solid">
+              <a href={project.live} target="_blank" rel="noopener" data-magnet className="btn btn-solid">
                 Open the live site
               </a>
             )}
             {project.repos.map((r) => (
-              <a key={r.url} href={r.url} target="_blank" rel="noopener" className="btn btn-line">
+              <a key={r.url} href={r.url} target="_blank" rel="noopener" data-magnet className="btn btn-line">
                 {project.repos.length > 1 ? `${r.label} on GitHub` : "Code on GitHub"}
               </a>
             ))}
@@ -71,41 +78,26 @@ export function CaseStudy({ project, projects }: { project: Project; projects: P
       </header>
 
       <div className="shell">
-        <Cover project={card} sizes="(max-width: 1376px) 92vw, 1264px" priority />
+        <div className="arrive" data-tilt style={{ "--round": "1.5rem" } as CSSProperties}>
+          <Cover project={card} sizes="(max-width: 1376px) 92vw, 1264px" priority />
+        </div>
       </div>
 
-      <div className="shell grid gap-x-16 gap-y-12 py-16 md:py-24 lg:grid-cols-[1.4fr_1fr]">
-        <div className="max-w-[62ch] space-y-5 text-xl leading-relaxed">
-          {(project.description || project.tagline).split(/\n{2,}/).map((p) => (
-            <p key={p}>{p}</p>
-          ))}
-          {project.features.length > 0 && (
-            <>
-              <h2 className="display-sm pt-6 text-3xl">What it does</h2>
-              <ul className="border-b border-line text-lg">
-                {project.features.map((feature) => (
-                  <li key={feature} className="border-t border-line py-3">
-                    {feature}
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </div>
-        <dl className="h-fit space-y-6">
+      <div className="shell grid gap-x-16 gap-y-12 py-16 md:py-24 lg:grid-cols-[1fr_1.9fr]">
+        <dl className="grid h-fit grid-cols-2 gap-6 lg:sticky lg:top-28 lg:grid-cols-1" data-reveal>
           {project.role && (
-            <div>
+            <div className="col-span-2 lg:col-span-1">
               <dt className="font-bold">My part</dt>
-              <dd className="mt-1">{project.role}</dd>
+              <dd className="mt-1 text-ink-soft">{project.role}</dd>
             </div>
           )}
           <div>
             <dt className="font-bold">Started</dt>
-            <dd className="mt-1">{formatMonth(project.date)}</dd>
+            <dd className="mt-1 text-ink-soft">{formatMonth(project.date)}</dd>
           </div>
           <div>
             <dt className="font-bold">Type</dt>
-            <dd className="mt-1">
+            <dd className="mt-1 text-ink-soft">
               {KIND_LABELS[project.kind]}
               {project.isFork && ", forked from another repository"}
             </dd>
@@ -121,45 +113,75 @@ export function CaseStudy({ project, projects }: { project: Project; projects: P
             </div>
           )}
         </dl>
+        <div className="max-w-[62ch]">
+          <div className="space-y-5 text-xl leading-relaxed md:text-2xl md:leading-relaxed" data-reveal>
+            {(project.description || project.tagline).split(/\n{2,}/).map((p) => (
+              <p key={p}>{p}</p>
+            ))}
+          </div>
+          {project.features.length > 0 && (
+            <>
+              <Heading className="display-sm mt-14 text-3xl md:text-4xl">What it does</Heading>
+              <ul className="mt-6 border-b border-line text-lg">
+                {project.features.map((feature, i) => (
+                  <li key={feature} data-reveal="left" className="group flex items-center gap-4 border-t border-line py-4" style={{ "--i": i } as CSSProperties}>
+                    <StarMark className="size-4 shrink-0 text-cobalt transition-transform duration-700 ease-glide group-hover:rotate-180" />
+                    {feature}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
       </div>
 
       {layers.length > 0 && (
         <section className="bg-paper py-16 md:py-24">
           <div className={`shell ${canExplode ? "grid items-center gap-x-10 gap-y-10 lg:grid-cols-2" : ""}`}>
             <div>
-              <h2 className="display text-4xl md:text-6xl">How it&rsquo;s built</h2>
+              <Heading className="display text-4xl md:text-7xl">How it’s built</Heading>
               <div className="mt-10">
                 <LayerList layers={project.layers} />
               </div>
             </div>
-            {canExplode && (
-              <StackExplorer
-                items={[{ slug: project.slug, title: project.title, layers: project.layers, screen: project.gallery[0], tile: card.tile }]}
-              />
-            )}
+            {canExplode && <StackExplorer item={{ slug: project.slug, title: project.title, layers: project.layers, screen: project.gallery[0] }} />}
           </div>
         </section>
       )}
 
       {(project.gallery.length > 0 || project.video) && (
-        <section className="shell space-y-8 py-16 md:py-24">
-          <h2 className="display text-4xl md:text-6xl">{project.gallery.length > 0 ? "Screens" : "Demo"}</h2>
+        <section className="shell space-y-10 py-16 md:py-24">
+          <Heading className="display text-4xl md:text-7xl">{project.gallery.length > 0 ? "Screens" : "Demo"}</Heading>
           {project.video && <Video url={project.video} title={project.title} poster={project.cover || card.tile} />}
-          {project.gallery.length > 0 && <Gallery shots={project.gallery} />}
+          {project.gallery.length > 0 && <Gallery shots={project.gallery} lead={project.kind !== "practice"} />}
         </section>
       )}
 
       {related.length > 0 && (
         <section className="border-t border-line">
           <div className="shell py-16 md:py-24">
-            <h2 className="display text-4xl md:text-6xl">More {KIND_LABELS[project.kind].toLowerCase()}</h2>
-            <div className="mt-12 grid gap-x-12 gap-y-14 md:grid-cols-2">
-              {related.map((p) => (
-                <WorkCard key={p.slug} project={toCard(p)} sizes="(max-width: 768px) 92vw, 44vw" />
+            <Heading className="display text-4xl md:text-6xl">{project.kind === "product" ? "More of my own products" : `More ${KIND_LABELS[project.kind].toLowerCase()}`}</Heading>
+            <ul className="mt-12 grid gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+              {related.map((p, i) => (
+                <li key={p.slug} data-reveal="tip" style={{ "--i": i } as CSSProperties}>
+                  <WorkCard project={toCard(p)} size="sm" sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 30vw" />
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         </section>
+      )}
+
+      {next && (
+        <Link href={`/work/${next.slug}`} data-layer={layersOf(next)[0] ?? "interface"} className="fill-row group block border-t border-line">
+          <div className="shell flex items-center justify-between gap-8 py-14 md:py-20">
+            <div>
+              <p className="fill-soft text-lg text-ink-soft">Next project</p>
+              <p className="display mt-2 text-4xl transition-transform duration-500 ease-glide md:text-7xl md:group-hover:translate-x-4">{next.title}</p>
+            </div>
+            <StarMark className="size-12 shrink-0 transition-transform duration-700 ease-glide group-hover:rotate-180 md:size-20" />
+          </div>
+        </Link>
       )}
     </article>
   );

@@ -5,10 +5,12 @@ const config: NextConfig = {
   // CMS uploads go through a server action. Vercel itself stops at 4.5 MB.
   experimental: { serverActions: { bodySizeLimit: "4.5mb" } },
   // Share images read the fonts and covers from disk.
-  outputFileTracingIncludes: { "/**": ["./assets/*.woff", "./public/og/stack.png", "./public/covers/*.webp"] },
+  outputFileTracingIncludes: { "/**": ["./assets/*.woff", "./public/og/stack.png", "./public/projects/*/cover.webp"] },
   images: {
     formats: ["image/avif", "image/webp"],
-    localPatterns: [{ pathname: "/covers/**" }, { pathname: "/shots/**" }, { pathname: "/media/**" }, { pathname: "/mehboob-alam.webp" }],
+    // 90 is for covers and screenshots, where small interface text has to stay sharp.
+    qualities: [75, 90],
+    localPatterns: [{ pathname: "/projects/**" }, { pathname: "/media/**" }, { pathname: "/mehboob-alam-portrait.webp" }],
     minimumCacheTTL: 2_678_400,
   },
   async headers() {
