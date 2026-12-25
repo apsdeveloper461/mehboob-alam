@@ -8,3 +8,6 @@ out
 next-env.d.ts
 .DS_Store
 .data
+
+# Projects that must not be public. They live as drafts in the CMS.
+.private

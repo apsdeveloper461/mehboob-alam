@@ -1,6 +1,6 @@
 /**
  * Builds public/covers/<slug>.webp from the screenshots in public/shots.
- * Run `npm run covers` for all of them, or `npm run covers -- myo-tees vln` for some.
+ * Run `npm run covers` for all of them, or `npm run covers -- mama-and-mini khata-circle` for some.
  */
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -20,16 +20,11 @@ const H = 1000;
  * stairs: screens stepping down from left to right
  */
 const covers = {
-  "myo-tees": ["floor", "#2c2a72", "#5fd1c0", ["editor", "home", "ai-chat", "credits", "dashboard", "home"]],
   "mama-and-mini": ["window", "#d83a5e", "#f9c04d", ["home"], "mobile"],
-  snap2sketch: ["stairs", "#7c5cc4", "#f7c948", ["login", "styles", "home"]],
   "chalkscript-ai": ["window", "#c8f04a", "#1a1b17", ["home"], "mobile"],
   lingualatvia: ["floor", "#17497f", "#f5e04a", ["home", "matching", "chatbot", "fill-in-the-blanks", "home", "matching"]],
-  vln: ["window", "#04955f", "#bdf0d8", ["home"], "mobile"],
   feastpop: ["floor", "#57002f", "#ff7a45", ["explore", "home", "partners", "messages", "connections", "home"]],
   "caption-crafter": ["stairs", "#6f5ce7", "#b9f3ee", ["dashboard", "generate", "home"]],
-  "hid-content-app": ["window", "#f36a10", "#e52b8a", ["login"], "mobile"],
-  "xavinex-devlog": ["card", "#0ea2dc", "#0b4a6b", ["login"], 1.55],
   azro: ["stairs", "#b3129f", "#f3a6e6", ["community", "categories", "home"]],
   "engro-tbt": ["card", "#5b9a07", "#f4b223", ["login"], 1.4],
   "email-verifier": ["stairs", "#4658c9", "#8ff0c2", ["home", "pricing"]],

@@ -68,75 +68,6 @@ function project(p: ProjectInput): Project {
 const projects: Project[] = [
   /* ------------------------------------------------------------ Client work */
   project({
-    slug: "myo-tees",
-    title: "Myo-Tees",
-    tagline: "A print shop where you describe a T-shirt, edit it on a canvas and order it.",
-    description:
-      "Myo-Tees is a custom apparel store built around a design editor. Customers write what they want, get artwork back from an AI model, then place it on the front, back or either sleeve of a garment.\n\nGenerating artwork costs credits. Free and paid plans come with a monthly allowance, extra packs can be bought on their own, and the shop owner sets the prices from an admin panel.",
-    kind: "client",
-    date: "2025-10",
-    role: "I designed and built the platform at Xavinex: the canvas, accounts, the credit system, subscriptions and payments.",
-    featured: true,
-    inHero: true,
-    live: "https://myo-tees.com",
-    shots: [
-      ["home", "Myo-Tees home page with the headline Design your dream apparel with AI magic"],
-      ["editor", "The Myo-Tees design editor with text styles, print positions and a layers panel"],
-      ["ai-chat", "AI chat screen where customers describe a design"],
-      ["credits", "Credit packs on sale from 4.99 to 59.99 dollars"],
-      ["dashboard", "Customer dashboard with products, orders and credits left"],
-      ["mobile", "Myo-Tees home page on a phone"],
-    ],
-    layers: {
-      interface: [["Next.js", "React Konva", "Zustand"], "The design canvas: front, back and sleeve views, layers, fonts and live preview."],
-      api: [["Node.js", "Express", "Swagger"], "Accounts, orders, plans and the rules for spending credits."],
-      data: [["MongoDB", "Mongoose"], "Products, saved designs, orders and every customer's credit balance."],
-      services: [["Gemini", "Stripe"], "Gemini draws the artwork. Stripe bills subscriptions and credit packs."],
-    },
-    features: [
-      "Canvas editor with separate front, back and sleeve prints",
-      "Artwork generated from a text description",
-      "Subscriptions, one-off credit packs and storage limits",
-      "Admin controls for pricing and allowances",
-      "Order history and customer profiles",
-    ],
-  }),
-  project({
-    slug: "snap2sketch",
-    title: "Snap2Sketch",
-    tagline: "Turns family photos into line art, cartoons and printed colouring books.",
-    description:
-      "Upload a photo, pick a style, and Snap2Sketch redraws it. The results can be downloaded, or laid out page by page in a book editor and sent to print through Lulu.\n\nPlans decide how many transformations and which styles a customer can use each month.",
-    kind: "client",
-    date: "2025-08",
-    role: "I contributed to the platform at Xavinex, including the multi-layer canvas editor, style allowances and the customer-facing screens.",
-    featured: true,
-    inHero: true,
-    live: "https://snap2sketch.vercel.app",
-    shots: [
-      ["home", "Snap2Sketch home page showing a photo turning into a line drawing"],
-      ["styles", "Choosing a style: line art, cartoon, paint by number or cubism"],
-      ["canvas", "Book cover editor with a stock photo panel"],
-      ["book-layouts", "Two-page book layout with layout presets"],
-      ["plans", "Gold and Platinum subscription plans with a comparison table"],
-      ["login", "Login screen beside an illustrated photographer"],
-      ["mobile", "Snap2Sketch home page on a phone"],
-    ],
-    layers: {
-      interface: [["Next.js", "React Konva", "Motion"], "A four-step photo flow and a book editor with image, text and background layers."],
-      api: [["Node.js", "Express", "Passport"], "Sign-in with Google, Facebook or Apple, uploads and plan limits."],
-      data: [["MongoDB", "Mongoose"], "Galleries, book projects and what each plan has left this month."],
-      services: [["OpenAI", "Stripe", "Lulu"], "OpenAI restyles photos, Stripe handles plans, Lulu prints the books."],
-    },
-    features: [
-      "Four-step flow from photo to finished drawing",
-      "Book editor with print margins and layout presets",
-      "Styles unlocked by plan",
-      "PDF export and print-on-demand",
-      "Sign-in with Google, Facebook or Apple",
-    ],
-  }),
-  project({
     slug: "lingualatvia",
     title: "LinguaLatvia",
     tagline: "Learn Latvian through word games and a tutor you can chat with.",
@@ -170,66 +101,6 @@ const projects: Project[] = [
     ],
   }),
   project({
-    slug: "vln",
-    title: "VLN",
-    tagline: "Reads Dutch invoices and shows a household what it owes, and when.",
-    description:
-      "VLN is short for Vaste Lasten Nederland, or fixed costs Netherlands. Upload an invoice, bill or bank document and the app pulls out the amounts, dates and terms, then adds them to a dashboard.\n\nA workspace can be shared, with roles that decide who may view, edit or ask for a change.",
-    kind: "client",
-    date: "2026-04",
-    role: "I contributed to the invoice extraction and expense management features at Xavinex.",
-    featured: true,
-    inHero: true,
-    live: "https://vaste-lasten-nederland.vercel.app",
-    shots: [
-      ["home", "VLN home page with an invoice being read"],
-      ["problem", "The problems VLN solves, from hidden due dates to scattered files"],
-      ["features", "Core features: upload, extraction, dashboard and results"],
-      ["mobile", "VLN home page on a phone"],
-    ],
-    layers: {
-      interface: [["Next.js", "Recharts", "Zustand"], "Upload, review and a dashboard of upcoming payments."],
-      api: [["Next.js API", "JWT"], "Shared workspaces, roles and requests to edit a document."],
-      data: [["MongoDB", "Amazon S3"], "Extracted figures in MongoDB, original documents in S3."],
-      services: [["OpenAI", "PDF.js"], "PDF.js opens the document and OpenAI turns it into fields."],
-    },
-    features: [
-      "Invoice scanning into structured data",
-      "Shared workspaces with invited members",
-      "Role-based permissions and edit requests",
-      "Dashboard of recurring costs and due dates",
-    ],
-  }),
-  project({
-    slug: "hid-content-app",
-    title: "HID Content App",
-    tagline: "A Dutch organisation's library for making and sharing on-brand content.",
-    description:
-      "The HID Content App keeps an organisation's templates, folders and media in one place, and lets staff edit and export them without leaving the browser.\n\nPeople sign in with their Microsoft work account, and support questions go straight from the app into HubSpot.",
-    kind: "client",
-    date: "2025-02",
-    role: "I handled authentication, role-based access and the dashboard on my own, plus the HubSpot ticketing and live chat.",
-    featured: true,
-    live: "https://hid-content-app.vercel.app",
-    shots: [
-      ["login", "HID Content App sign-in in Dutch with a Microsoft button"],
-      ["mobile", "HID Content App sign-in on a phone"],
-    ],
-    layers: {
-      interface: [["React", "React Konva", "Tailwind CSS"], "Folders, a content editor and exports to PDF, images and slides."],
-      api: [["Node.js", "Socket.io"], "Permissions for each role and live chat."],
-      data: [["Firebase"], "Accounts, folders and content."],
-      services: [["Microsoft sign-in", "HubSpot"], "Work accounts for login, HubSpot for support tickets."],
-    },
-    features: [
-      "Microsoft and email sign-in",
-      "Role-based access across several levels",
-      "Nested folders for content",
-      "Support tickets created in HubSpot",
-      "Live chat",
-    ],
-  }),
-  project({
     slug: "feastpop",
     title: "FeastPop",
     tagline: "Finds food trucks, pop-ups and farmers markets, and signs up the people who run them.",
@@ -237,8 +108,9 @@ const projects: Project[] = [
       "FeastPop connects food lovers with local vendors. Visitors search events on a map, follow groups and message each other. Vendors apply through a step-by-step form and get their own profile once approved.",
     kind: "client",
     date: "2025-07",
-    role: "I built authentication, the vendor application flow, vendor profiles and the admin tools, and designed the database schema.",
     featured: true,
+    inHero: true,
+    role: "I built authentication, the vendor application flow, vendor profiles and the admin tools, and designed the database schema.",
     live: "https://feastpop-taupe.vercel.app",
     shots: [
       ["home", "FeastPop home page with an event search bar"],
@@ -258,31 +130,6 @@ const projects: Project[] = [
       "Event search with map and list views",
       "Messages, groups and connections",
       "Admin tools for vendors and users",
-    ],
-  }),
-  project({
-    slug: "xavinex-devlog",
-    title: "Xavinex DevLog",
-    tagline: "The tool a software house runs on: projects, hours, daily reports and leave.",
-    description:
-      "DevLog tracks what every developer at Xavinex is working on. Work is organised as project, module and feature, and progress rolls up from one to the next.\n\nScheduled jobs collect commits and working hours, so end-of-day reports and the leaderboard need little typing.",
-    kind: "client",
-    date: "2025-06",
-    role: "I led full-stack development of the platform.",
-    featured: true,
-    live: "https://dev.xavinex.com",
-    shots: [["login", "Xavinex DevLog login screen"]],
-    layers: {
-      interface: [["Next.js", "Recharts", "TanStack Table"], "Boards, reports and a leaderboard for each role."],
-      api: [["Node.js", "Socket.io", "Cron jobs"], "Collects activity on a schedule and pushes updates live."],
-      data: [["MongoDB"], "Projects, modules, features, hours and leave."],
-    },
-    features: [
-      "Three levels: project, module, feature",
-      "Commit and working-hour tracking",
-      "End-of-day reports and leave requests",
-      "Leaderboard driven by scheduled jobs",
-      "Workflows for each role",
     ],
   }),
   project({
@@ -399,8 +246,9 @@ const projects: Project[] = [
       "Built with Team 404 for Hacktoberfest 2026. ChalkScript reads the boxes, labels and arrows in a hand-drawn wireframe and rebuilds it as a live page.\n\nThe result is structured data rather than a lump of generated code, so every element can still be selected, moved, renamed and exported.",
     kind: "product",
     date: "2026-10",
-    role: "Built with Team 404.",
     featured: true,
+    inHero: true,
+    role: "Built with Team 404.",
     live: "https://chalkscriptai.vercel.app",
     repos: [["Source code", "HacktoberFest2k26-Team-404"]],
     shots: [
@@ -431,6 +279,8 @@ const projects: Project[] = [
       "Khata Circle keeps track of who owes whom, a personal cash book and shared rooms. Entries are stored on the phone first and sync later, so it works on a bad connection.",
     kind: "product",
     date: "2026-11",
+    featured: true,
+    inHero: true,
     role: "Design and development.",
     live: "https://khatacircleweb.philometric.com",
     shots: [
@@ -452,8 +302,9 @@ const projects: Project[] = [
       "Describe a post, choose the platform and tone, and Caption Crafter writes the caption and hashtags. Good ones can be saved, edited and reused.\n\nA daily allowance covers the free plan, with a paid plan for heavier use.",
     kind: "product",
     date: "2025-05",
-    role: "Full-stack development, including the Gemini integration.",
     featured: true,
+    inHero: true,
+    role: "Full-stack development, including the Gemini integration.",
     live: "https://captions-crafter.vercel.app",
     repos: [
       ["App", "caption-crafter"],
@@ -490,6 +341,7 @@ const projects: Project[] = [
       "Prodexa gives a freelancer one workspace for client and personal projects, with kanban boards, time reports and email updates.",
     kind: "product",
     date: "2025-08",
+    featured: true,
     role: "Full-stack development.",
     live: "https://pro-dexa.vercel.app",
     repos: [["Source code", "prodexa"]],
@@ -659,7 +511,6 @@ const projects: Project[] = [
     kind: "university",
     date: "2024-11",
     role: "Backend logic, live location tracking and map integration. Built with Muhammad Abdullah.",
-    featured: true,
     live: "https://uet-rms-final.vercel.app",
     repos: [
       ["App", "uet-rms-final"],
@@ -706,6 +557,7 @@ const projects: Project[] = [
     tagline: "Takes a final year project from first submission to final grade.",
     kind: "university",
     date: "2025-12",
+    featured: true,
     live: "https://fyp-flow.vercel.app",
     repos: [["Front end", "fyp-flow-frontend"]],
     shots: [
@@ -1138,14 +990,14 @@ const projects: Project[] = [
 
 /** Shown first on the home page. Everything else keeps the order above. */
 const lead = [
-  "myo-tees",
   "mama-and-mini",
-  "snap2sketch",
   "chalkscript-ai",
+  "khata-circle",
   "lingualatvia",
-  "vln",
   "feastpop",
   "caption-crafter",
+  "prodexa",
+  "fyp-flow",
 ];
 
 export const seed: Content = {
@@ -1160,7 +1012,7 @@ export const seed: Content = {
     intro:
       "Full-stack AI engineer in Lahore. I build the screens people use, the APIs behind them, the data underneath, and the AI and payments that plug in.",
     about:
-      "I started with C++ assignments and a car rental system that ran in a terminal. Since then I've shipped a custom apparel store, a Latvian tutor, a food-event marketplace and the internal tool a software house runs on.\n\nMost of my work is Next.js and Node.js with MongoDB or PostgreSQL. I like the parts where systems meet: billing that has to match usage, permissions that have to hold, and AI output that has to be checked before anyone sees it.\n\nI'm finishing a Software Engineering degree at UET Lahore, where I also run technical operations for the ACM chapter.",
+      "I started with C++ assignments and a car rental system that ran in a terminal. Since then I've shipped a family store with its own admin, a Latvian tutor you can chat with, a food-event marketplace and a tool that turns whiteboard sketches into web pages.\n\nMost of my work is Next.js and Node.js with MongoDB or PostgreSQL. I like the parts where systems meet: billing that has to match usage, permissions that have to hold, and AI output that has to be checked before anyone sees it.\n\nI'm finishing a Software Engineering degree at UET Lahore, where I also run technical operations for the ACM chapter.",
     location: "Lahore, Pakistan",
     email: "07m.alam@gmail.com",
     phone: "+92 319 3799699",
@@ -1177,7 +1029,7 @@ export const seed: Content = {
   seo: {
     title: "Mehboob Alam, Full-Stack AI Engineer in Lahore",
     description:
-      "Mehboob Alam is a full-stack AI engineer in Lahore, Pakistan, building SaaS products with Next.js, Node.js, PostgreSQL and MongoDB. See 20+ live projects.",
+      "Mehboob Alam is a full-stack AI engineer in Lahore, Pakistan, building SaaS products with Next.js, Node.js, PostgreSQL and MongoDB. See client work, own products and open-source projects.",
     keywords: [
       "Mehboob Alam",
       "full-stack developer Lahore",
@@ -1237,9 +1089,8 @@ export const seed: Content = {
       location: "Lahore, Pakistan",
       points: [
         "Built and maintained web applications across more than eight production projects.",
-        "Led full-stack development of DevLog, the company's own project and activity tracker.",
-        "Built LinguaLatvia alone, and the Myo-Tees store with its design canvas and Stripe subscriptions.",
-        "Contributed to Snap2Sketch, AZRO, Engro TBT and VLN.",
+        "Led full-stack development of the company's internal project and activity tracker.",
+        "Built features end to end, from design canvases and AI image tools to subscriptions and payments.",
       ],
     },
     {
