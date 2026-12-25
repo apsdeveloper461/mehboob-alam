@@ -292,8 +292,8 @@ html[data-motion] .letter {
   initial-value: 0px;
 }
 .plate[data-out="true"] {
-  --px: -17%;
-  --py: 27%;
+  --px: -20%;
+  --py: 21%;
 }
 .plate-face {
   position: absolute;
