@@ -81,7 +81,7 @@ if (added.status !== 0) {
   process.exit(1);
 }
 console.log("Redeploying, because Vercel only reads new settings on a fresh deployment.");
-const redeployed = vercel("redeploy mehboob-alam.vercel.app --target production --no-wait");
+const redeployed = vercel("redeploy mehboob-alam.vercel.app --environment production --no-wait");
 if (redeployed.status !== 0) {
   console.error(`The password is saved, but the redeploy didn't start:\n${redeployed.stderr || redeployed.stdout}\nOpen the project on vercel.com and choose Redeploy.`);
   process.exit(1);
