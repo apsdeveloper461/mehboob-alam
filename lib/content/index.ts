@@ -4,7 +4,7 @@ import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { seed } from "@/content/seed";
 import { contentSchema, type Content, type Project } from "./schema";
-import { deleteFile, listFiles, readJson, writeJson } from "./storage";
+import { ChangedMeanwhileError, deleteFile, listFiles, readJson, readTagged, writeFile, writeJson } from "./storage";
 
 export const CONTENT_TAG = "content";
 const CURRENT = "content/current.json";
@@ -53,19 +53,32 @@ export function assertUnchanged(current: unknown, base: string) {
   if (fingerprint(current) !== base) throw new ConflictError();
 }
 
-/** Saves a change and keeps the previous version, so every save can be undone. */
+/**
+ * Saves a change and keeps the previous version, so every save can be undone.
+ * If another save lands in between, the change is tried again on top of it, so
+ * edits to different parts both survive and edits to the same part conflict.
+ */
 export async function saveContent(change: (current: Content) => Content): Promise<Content> {
-  const current = await readContentFresh();
-  const next = contentSchema.parse({
-    ...change(current),
-    version: current.version + 1,
-    updatedAt: new Date().toISOString(),
-  });
-  await writeJson(`${HISTORY}${String(current.version).padStart(6, "0")}.json`, current);
-  await writeJson(CURRENT, next);
-  const versions = (await listFiles(HISTORY)).sort((a, b) => b.key.localeCompare(a.key));
-  await Promise.all(versions.slice(KEEP_VERSIONS).map((v) => deleteFile(v.key)));
-  return next;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const stored = await readTagged<unknown>(CURRENT);
+    const current = stored ? contentSchema.parse(stored.value) : seed;
+    const next = contentSchema.parse({
+      ...change(current),
+      version: current.version + 1,
+      updatedAt: new Date().toISOString(),
+    });
+    await writeJson(`${HISTORY}${String(current.version).padStart(6, "0")}.json`, current);
+    try {
+      await writeFile(CURRENT, JSON.stringify(next), "application/json", stored?.etag ?? null);
+    } catch (error) {
+      if (error instanceof ChangedMeanwhileError) continue;
+      throw error;
+    }
+    const versions = (await listFiles(HISTORY)).sort((a, b) => b.key.localeCompare(a.key));
+    await Promise.all(versions.slice(KEEP_VERSIONS).map((v) => deleteFile(v.key)));
+    return next;
+  }
+  throw new ConflictError();
 }
 
 export async function listVersions() {

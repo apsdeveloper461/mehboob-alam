@@ -1,7 +1,8 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { BlobNotFoundError, del, get, list, put } from "@vercel/blob";
+import { BlobError, BlobNotFoundError, BlobPreconditionFailedError, del, get, list, put } from "@vercel/blob";
 
 /**
  * Where the CMS keeps things: a private Vercel Blob store when deployed, or the
@@ -22,7 +23,12 @@ function localPath(key: string) {
   return full;
 }
 
-export type StoredFile = { stream: ReadableStream<Uint8Array>; contentType: string; size: number };
+export type StoredFile = { stream: ReadableStream<Uint8Array>; contentType: string; size: number; etag: string };
+
+/** Someone else wrote the file between your read and your write. */
+export class ChangedMeanwhileError extends Error {}
+
+const hashOf = (bytes: Uint8Array | string) => createHash("sha256").update(bytes).digest("hex");
 
 const TYPES: Record<string, string> = {
   webp: "image/webp",
@@ -46,6 +52,8 @@ export async function readFile(key: string): Promise<StoredFile | null> {
         stream: result.stream as ReadableStream<Uint8Array>,
         contentType: result.blob.contentType ?? contentTypeFor(key),
         size: result.blob.size ?? 0,
+        // Compressed downloads carry a weak tag (W/), which conditional writes refuse.
+        etag: result.blob.etag.replace(/^W\//, ""),
       };
     } catch (error) {
       if (error instanceof BlobNotFoundError) return null;
@@ -59,6 +67,7 @@ export async function readFile(key: string): Promise<StoredFile | null> {
         stream: new Blob([new Uint8Array(bytes)]).stream(),
         contentType: contentTypeFor(key),
         size: bytes.length,
+        etag: hashOf(bytes),
       };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
@@ -73,19 +82,37 @@ export async function readJson<T>(key: string): Promise<T | null> {
   return file ? ((await new Response(file.stream).json()) as T) : null;
 }
 
-export async function writeFile(key: string, body: Uint8Array | string, contentType = contentTypeFor(key)) {
+/** Like readJson, plus the tag to pass to writeFile so it only replaces what you read. */
+export async function readTagged<T>(key: string): Promise<{ value: T; etag: string } | null> {
+  const file = await readFile(key);
+  return file ? { value: (await new Response(file.stream).json()) as T, etag: file.etag } : null;
+}
+
+/**
+ * With `expect`, writes only if the stored file still has that tag, or doesn't
+ * exist yet when `expect` is null. Otherwise throws ChangedMeanwhileError.
+ */
+export async function writeFile(key: string, body: Uint8Array | string, contentType = contentTypeFor(key), expect?: string | null) {
   if (storageMode === "none") {
     throw new Error("Storage isn't connected. Connect a Blob store to this project in Vercel, then redeploy.");
   }
   if (storageMode === "blob") {
-    await put(SPACE + key, typeof body === "string" ? body : Buffer.from(body), {
-      access: "private",
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType,
-    });
+    try {
+      await put(SPACE + key, typeof body === "string" ? body : Buffer.from(body), {
+        access: "private",
+        addRandomSuffix: false,
+        allowOverwrite: expect !== null,
+        contentType,
+        ...(expect && { ifMatch: expect }),
+      });
+    } catch (error) {
+      const taken = expect === null && error instanceof BlobError && /already exists/i.test(error.message);
+      if (error instanceof BlobPreconditionFailedError || taken) throw new ChangedMeanwhileError();
+      throw error;
+    }
     return;
   }
+  if (expect !== undefined && ((await readFile(key))?.etag ?? null) !== expect) throw new ChangedMeanwhileError();
   const full = localPath(key);
   await fs.mkdir(path.dirname(full), { recursive: true });
   await fs.writeFile(full, body);
