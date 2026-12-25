@@ -19,7 +19,9 @@ export async function readContentFresh(): Promise<Content> {
   return stored ? contentSchema.parse(stored) : seed;
 }
 
-const readContentCached = unstable_cache(readContentFresh, ["content-v1"], {
+// Vercel keeps this cache between deployments, so the key follows the seed. Without
+// that, projects taken out of the seed would stay reachable at their old address.
+const readContentCached = unstable_cache(readContentFresh, ["content-v2", fingerprint(seed)], {
   tags: [CONTENT_TAG],
   revalidate: 3600,
 });
