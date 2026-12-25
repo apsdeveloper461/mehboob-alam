@@ -1,0 +1,37 @@
+import { LAYERS, type LayerKey, type Project } from "./content/schema";
+import { tileUrl } from "./tiles";
+
+export const layersOf = (p: Project): LayerKey[] => LAYERS.filter((l) => p.layers[l].tools.length > 0);
+
+export const toolsOf = (p: Project): string[] => [...new Set(LAYERS.flatMap((l) => p.layers[l].tools))];
+
+export const tileFor = (p: Project) => tileUrl(/^[a-z0-9-]+$/.test(p.slug) ? p.slug : "new", layersOf(p));
+
+/** The slim version of a project that listings need, so pages don't ship every description. */
+export type ProjectCard = {
+  slug: string;
+  title: string;
+  tagline: string;
+  kind: Project["kind"];
+  date: string;
+  cover: string;
+  tile: string;
+  layers: LayerKey[];
+  tools: string[];
+  live: boolean;
+  isFork: boolean;
+};
+
+export const toCard = (p: Project): ProjectCard => ({
+  slug: p.slug,
+  title: p.title,
+  tagline: p.tagline,
+  kind: p.kind,
+  date: p.date,
+  cover: p.cover,
+  tile: tileFor(p),
+  layers: layersOf(p),
+  tools: toolsOf(p),
+  live: Boolean(p.live),
+  isFork: p.isFork,
+});

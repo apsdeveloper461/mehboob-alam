@@ -1,29 +1,31 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Mona_Sans, Noto_Nastaliq_Urdu } from "next/font/google";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
-import Footer from "@/components/Footer";
 
+const mona = Mona_Sans({ subsets: ["latin"], axes: ["wdth"], variable: "--font-mona", display: "swap" });
+const nastaliq = Noto_Nastaliq_Urdu({
+  subsets: ["arabic"],
+  weight: "500",
+  variable: "--font-nastaliq",
+  display: "swap",
+  preload: false,
+});
 
-export const metadata: Metadata = { 
-  title: "Alam's Potfolio - By Mehboob Alam",
-  description: "My name is Mehboob Alam. I am a Full Stack Developer(MERN) with 2 years of experience & studied at University of Engineering and Technology (UET) Lahore",
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  formatDetection: { telephone: false },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  return (
-    <>
-    <head><link rel="icon" href="/favicon.ico" sizes="any" /></head>
-    <html lang="en">
+export const viewport: Viewport = {
+  themeColor: "#eef3f8",
+  colorScheme: "light",
+};
 
-    <body className="bg-blur bg-custom-background-200  w-screen h-full">
-      {children}
-      <Footer/>
-    </body>
-      
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${mona.variable} ${nastaliq.variable}`}>
+      <body>{children}</body>
     </html>
-    </>
   );
 }

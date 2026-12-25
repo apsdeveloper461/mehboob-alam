@@ -1,0 +1,38 @@
+import type { NextConfig } from "next";
+
+const config: NextConfig = {
+  poweredByHeader: false,
+  // CMS uploads go through a server action. Vercel itself stops at 4.5 MB.
+  experimental: { serverActions: { bodySizeLimit: "4.5mb" } },
+  // Share images read the fonts and covers from disk.
+  outputFileTracingIncludes: { "/**": ["./assets/*.woff", "./public/og/stack.png", "./public/covers/*.webp"] },
+  images: {
+    formats: ["image/avif", "image/webp"],
+    localPatterns: [{ pathname: "/covers/**" }, { pathname: "/shots/**" }, { pathname: "/media/**" }, { pathname: "/mehboob-alam.webp" }],
+    minimumCacheTTL: 2_678_400,
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+      { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+    ];
+  },
+  // Addresses from the 2024 version of this site.
+  async redirects() {
+    const old = ["apscodenotes", "medical-store", "student-database", "mern-chat", "lms-cpp", "car-rental"];
+    return [
+      ...old.map((slug, i) => ({ source: `/project/${i + 1}`, destination: `/work/${slug}`, permanent: true })),
+      { source: "/projects", destination: "/work", permanent: true },
+    ];
+  },
+};
+
+export default config;
