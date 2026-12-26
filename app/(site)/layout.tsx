@@ -73,7 +73,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <Contact profile={profile} services={services} copy={copy} />
         <footer className="overflow-hidden bg-night text-white">
           <div className="shell border-t border-white/20 pt-8">
-            <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-7 gap-y-1 text-white/85">
+            <nav aria-label="Footer" className="relative z-10 flex flex-wrap items-center gap-x-7 gap-y-1 text-white/85">
               <Link className="underline-grow py-2" href="/">
                 Home
               </Link>

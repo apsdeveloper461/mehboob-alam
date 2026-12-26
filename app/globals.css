@@ -1094,7 +1094,11 @@ html[data-motion] #mobile-menu:not([hidden]) .menu-link {
 }
 
 /* The name in Nastaliq, as wide as the page. The script needs tall lines. */
+/* Its line box is far taller than the letters and reaches up over the footer links,
+   so it must never catch a click or a text selection. */
 .urdu-name {
+  pointer-events: none;
+  user-select: none;
   font-size: clamp(4.5rem, 19vw, 17rem);
   line-height: 2.35;
   margin-top: -0.35em;
