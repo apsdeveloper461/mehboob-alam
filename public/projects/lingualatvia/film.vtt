@@ -1,0 +1,22 @@
+WEBVTT
+
+00:00:00.400 --> 00:00:05.670
+LinguaLatvia is a web app I built to teach Latvian to English speakers.
+
+00:00:05.990 --> 00:00:07.838
+You can chat with an AI tutor.
+
+00:00:07.838 --> 00:00:11.350
+It talks like a friend, and gently corrects your grammar.
+
+00:00:11.670 --> 00:00:13.163
+There are three games.
+
+00:00:13.163 --> 00:00:16.760
+You build words, fill in the blanks, and match pairs.
+
+00:00:17.510 --> 00:00:20.070
+It keeps track of your level in every game.
+
+00:00:20.390 --> 00:00:24.230
+I built all of it myself, from the screens to the API.

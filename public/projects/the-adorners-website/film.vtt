@@ -1,0 +1,16 @@
+WEBVTT
+
+00:00:00.400 --> 00:00:05.410
+This is the website for The Adorners, a balloon and event styling company in Pakistan.
+
+00:00:05.730 --> 00:00:09.580
+Visitors can see every service, from birthdays to corporate events.
+
+00:00:09.900 --> 00:00:14.790
+The booking form checks the details, and sends each request straight to their email.
+
+00:00:15.390 --> 00:00:17.920
+It works smoothly on phones and computers.
+
+00:00:18.420 --> 00:00:22.810
+I built it with a teammate, using Next.js and Framer Motion.

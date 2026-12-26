@@ -1,9 +1,11 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { KIND_LABELS, type Project } from "@/lib/content/schema";
+import { FILMS_ADDED } from "@/lib/films";
 import { layersOf, toCard, toolsOf } from "@/lib/projects";
 import { absolute, formatMonth, SITE_URL } from "@/lib/site";
 import { toolPages, toolSlug } from "@/lib/tools";
+import { FilmCover } from "./film";
 import { Gallery } from "./gallery";
 import { Heading } from "./heading";
 import { JsonLd } from "./json-ld";
@@ -11,7 +13,7 @@ import { LayerList } from "./layer-key";
 import { StackExplorer } from "./stack-explorer";
 import { StarMark } from "./star-mark";
 import { Video } from "./video";
-import { Cover, WorkCard } from "./work-card";
+import { Cover, CoverPicture, WorkCard } from "./work-card";
 
 /** The full page for one project. The CMS shows drafts with the same component. */
 export function CaseStudy({ project, projects }: { project: Project; projects: Project[] }) {
@@ -23,6 +25,7 @@ export function CaseStudy({ project, projects }: { project: Project; projects: P
   const related = others.filter((p) => p.kind === project.kind && p !== next).slice(0, 3);
   const canExplode = layers.length >= 3 && project.gallery.length > 0;
   const url = `${SITE_URL}/work/${project.slug}`;
+  const { film } = card;
   const pages = new Map(toolPages(projects).flatMap((t) => toolsOf(project).filter((name) => toolSlug(name) === t.slug).map((name) => [name, `/work/with/${t.slug}`] as const)));
 
   return (
@@ -39,11 +42,28 @@ export function CaseStudy({ project, projects }: { project: Project; projects: P
               image: absolute(project.cover || card.tile),
               dateCreated: project.date,
               author: { "@id": `${SITE_URL}/#person` },
+              ...(film && { video: { "@id": `${url}#film` } }),
               keywords: toolsOf(project).join(", "),
               ...(project.live
                 ? { applicationCategory: "WebApplication", operatingSystem: "Web", sameAs: project.live }
                 : { programmingLanguage: toolsOf(project)[0], codeRepository: project.repos[0]?.url }),
             },
+            ...(film
+              ? [
+                  {
+                    "@type": "VideoObject",
+                    "@id": `${url}#film`,
+                    name: `${project.title}, a short film`,
+                    description: project.tagline,
+                    thumbnailUrl: absolute(project.cover || card.tile),
+                    contentUrl: absolute(film.src),
+                    uploadDate: FILMS_ADDED,
+                    duration: `PT${film.seconds}S`,
+                    inLanguage: "en",
+                    creator: { "@id": `${SITE_URL}/#person` },
+                  },
+                ]
+              : []),
             {
               "@type": "BreadcrumbList",
               itemListElement: [
@@ -81,7 +101,13 @@ export function CaseStudy({ project, projects }: { project: Project; projects: P
 
       <div className="shell">
         <div className="arrive" data-tilt style={{ "--round": "1.5rem" } as CSSProperties}>
-          <Cover project={card} sizes="(max-width: 1376px) 92vw, 1264px" priority />
+          {film ? (
+            <FilmCover slug={project.slug} title={project.title} film={film}>
+              <CoverPicture project={card} sizes="(max-width: 1376px) 92vw, 1264px" priority />
+            </FilmCover>
+          ) : (
+            <Cover project={card} sizes="(max-width: 1376px) 92vw, 1264px" priority />
+          )}
         </div>
       </div>
 

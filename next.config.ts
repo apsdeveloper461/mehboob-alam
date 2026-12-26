@@ -24,6 +24,8 @@ const config: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+      // Films are a few megabytes, so browsers keep them for a week.
+      { source: "/projects/:slug/:file(film.*)", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
       { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];
   },

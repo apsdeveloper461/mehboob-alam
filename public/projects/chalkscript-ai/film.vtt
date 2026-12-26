@@ -1,0 +1,22 @@
+WEBVTT
+
+00:00:00.400 --> 00:00:02.015
+This is ChalkScript AI.
+
+00:00:02.015 --> 00:00:07.000
+Take a photo of a page you drew by hand, and it turns into a real page.
+
+00:00:07.320 --> 00:00:11.730
+It reads the boxes, the labels and the arrows in your sketch.
+
+00:00:12.050 --> 00:00:16.770
+Then you can select anything, move it, rename it, or change its colour.
+
+00:00:17.090 --> 00:00:20.810
+When you're happy, export it as JSON or PNG.
+
+00:00:21.130 --> 00:00:23.729
+My team built it for Hacktoberfest.
+
+00:00:23.729 --> 00:00:27.070
+I planned the product and set up the project.

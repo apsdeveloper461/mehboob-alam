@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ViewTransition, type CSSProperties } from "react";
 import type { ProjectCard } from "@/lib/projects";
+import { FilmPeek } from "./film";
 import { FlipShots } from "./flip-shots";
 
 type CoverProps = {
@@ -11,20 +12,26 @@ type CoverProps = {
   className?: string;
   /** Screens to flip through while the card is hovered. */
   shots?: string[];
+  /** Plays silently while the card is hovered, instead of the screens. */
+  film?: ProjectCard["film"];
 };
 
-export function Cover({ project, sizes, priority, className = "", shots }: CoverProps) {
+export function CoverPicture({ project, sizes, priority }: Pick<CoverProps, "project" | "sizes" | "priority">) {
+  return project.cover ? (
+    <Image src={project.cover} alt={`${project.title} screens`} fill quality={90} sizes={sizes} priority={priority} className="object-cover" />
+  ) : (
+    // Drawn on request and already tiny, so there's nothing for the image optimiser to do.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={project.tile} alt="" loading={priority ? "eager" : "lazy"} className="absolute inset-0 size-full object-cover" />
+  );
+}
+
+export function Cover({ project, sizes, priority, className = "", shots, film }: CoverProps) {
   return (
     <ViewTransition name={`cover-${project.slug}`} share="cover" default="none">
       <div className={`cover sheen relative aspect-[16/10] overflow-hidden bg-line ${className}`}>
-        {project.cover ? (
-          <Image src={project.cover} alt={`${project.title} screens`} fill quality={90} sizes={sizes} priority={priority} className="object-cover" />
-        ) : (
-          // Drawn on request and already tiny, so there's nothing for the image optimiser to do.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={project.tile} alt="" loading={priority ? "eager" : "lazy"} className="absolute inset-0 size-full object-cover" />
-        )}
-        {shots && shots.length > 1 && <FlipShots shots={shots} sizes={sizes} />}
+        <CoverPicture project={project} sizes={sizes} priority={priority} />
+        {film ? <FilmPeek film={film} /> : shots && shots.length > 1 && <FlipShots shots={shots} sizes={sizes} />}
       </div>
     </ViewTransition>
   );
@@ -47,8 +54,8 @@ type CardProps = { project: ProjectCard; size?: "sm" | "md"; sizes: string; prio
 export function WorkCard({ project, size = "md", sizes, priority, as: Title = "h3" }: CardProps) {
   return (
     <Link href={`/work/${project.slug}`} className="lift block" data-tilt>
-      <Sheets layers={project.layers} className="tilt" cursor="View project">
-        <Cover project={project} sizes={sizes} priority={priority} shots={project.shots} />
+      <Sheets layers={project.layers} className="tilt" cursor={project.film ? undefined : "View project"}>
+        <Cover project={project} sizes={sizes} priority={priority} shots={project.shots} film={project.film} />
       </Sheets>
       <Title className={`display-sm mt-7 ${size === "sm" ? "text-xl" : "text-2xl md:text-3xl"}`}>
         <span className="underline-grow">{project.title}</span>
@@ -77,8 +84,8 @@ export function WorkPanel({ project, role, priority }: { project: ProjectCard; r
           ))}
         </ul>
       </div>
-      <Sheets layers={project.layers} className="tilt order-1 lg:order-2" cursor="View project">
-        <Cover project={project} sizes="(max-width: 1024px) 90vw, 56vw" priority={priority} shots={project.shots} />
+      <Sheets layers={project.layers} className="tilt order-1 lg:order-2" cursor={project.film ? undefined : "View project"}>
+        <Cover project={project} sizes="(max-width: 1024px) 90vw, 56vw" priority={priority} shots={project.shots} film={project.film} />
       </Sheets>
     </Link>
   );
