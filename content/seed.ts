@@ -575,7 +575,7 @@ const projects: Project[] = [
   project({
     slug: "uet-routes",
     title: "UET Routes Management System",
-    tagline: "Live bus tracking for students, drivers and admins at UET Lahore.",
+    tagline: "Live bus tracking for students, drivers and admins at UET.",
     description:
       "Students see where their bus is, save routes and raise complaints. Drivers share their location while on a route. Admins manage buses, drivers, routes and stops, and all three can chat.",
     kind: "university",
@@ -610,7 +610,7 @@ const projects: Project[] = [
     title: "NoxVote",
     tagline: "Anonymous voting on a custom blockchain, with no admin who can change the result.",
     description:
-      "An Information Security project at UET Lahore. Anyone can open a poll with an end date. Votes are encrypted and chained, each person votes once, and results can be checked without revealing who voted for what.",
+      "An Information Security project at UET. Anyone can open a poll with an end date. Votes are encrypted and chained, each person votes once, and results can be checked without revealing who voted for what.",
     kind: "university",
     date: "2025-05",
     role: "Front-end development and integration with the Flask API. Built with Muhammad Abdullah Feroz and Muhammad Faseeh Ur Rehman.",
@@ -1115,11 +1115,11 @@ export const seed: Content = {
     role: "Full-Stack AI Engineer",
     headline: "builds every layer.",
     intro:
-      "Full-stack AI engineer in Lahore. I build web applications, MVPs and AI-powered products, from the first idea to software that runs in production.",
+      "Full-stack AI engineer. I build web applications, MVPs and AI-powered products, from the first idea to software that runs in production.",
     about:
       "I'm a full-stack AI engineer who builds web applications, MVPs and AI-powered products, from the first idea to a working, production-ready solution.\n\nI enjoy working where technology meets real business problems: understanding what needs to be built, designing the right solution, and turning it into software that people can actually use.\n\nI work across the full stack with Next.js, React, Node.js, TypeScript, PostgreSQL, MongoDB, React Native, REST APIs, AWS, Docker and CI/CD. I've also integrated payment systems, KYC, accounting platforms, third-party APIs and AI workflows into production applications.\n\nOn the product side, I'm interested in MVPs, SaaS, business applications and workflow automation, especially when technology can simplify a process or help a business move faster.\n\nI bring more than code. I work out what needs to be built and why it matters, and turn it into a reliable product.",
     focus: ["Full-stack engineering", "AI engineering", "MVP development", "Product development", "Web and mobile applications", "Business automation"],
-    location: "Lahore, Pakistan",
+    location: "",
     email: "07m.alam@gmail.com",
     phone: "+92 319 3799699",
     available: true,
@@ -1133,20 +1133,20 @@ export const seed: Content = {
     ],
   },
   seo: {
-    title: "Mehboob Alam | Full-Stack AI Engineer in Lahore, Pakistan",
+    title: "Mehboob Alam | Full-Stack AI Engineer",
     description:
-      "Full-stack AI engineer in Lahore, Pakistan. I build web applications, SaaS products and MVPs with Next.js, React, Node.js, PostgreSQL and AI. See my projects.",
+      "Full-stack AI engineer. I build web applications, SaaS products and MVPs with Next.js, React, Node.js, PostgreSQL and AI. See my projects.",
     keywords: [
       "Mehboob Alam",
       "full-stack AI engineer",
-      "full-stack developer Lahore",
-      "Next.js developer Pakistan",
+      "full-stack developer",
+      "Next.js developer",
       "MERN stack developer",
       "MVP development",
       "SaaS developer",
       "React Native developer",
       "AI integration engineer",
-      "freelance web developer Pakistan",
+      "freelance web developer",
     ],
     googleCode: "",
   },
@@ -1182,7 +1182,7 @@ export const seed: Content = {
       type: "work",
       start: "2026-05",
       end: "",
-      location: "Lahore, Pakistan",
+      location: "",
       points: [
         "Builds full-stack applications with Next.js, Node.js, React Native and PostgreSQL.",
         "Manages AWS deployments and CI/CD pipelines.",
@@ -1196,7 +1196,7 @@ export const seed: Content = {
       type: "work",
       start: "2025-05",
       end: "2026-04",
-      location: "Lahore, Pakistan",
+      location: "",
       points: [
         "Built and maintained web applications across more than eight production projects.",
         "Led full-stack development of the company's internal project and activity tracker.",
@@ -1210,7 +1210,7 @@ export const seed: Content = {
       type: "work",
       start: "2024-12",
       end: "2025-05",
-      location: "Lahore, Pakistan",
+      location: "",
       points: [
         "Built client-facing web applications with React, Node.js and MongoDB.",
         "Worked with senior developers on architecture and API design, and took part in code reviews.",
@@ -1243,7 +1243,7 @@ export const seed: Content = {
       type: "leadership",
       start: "2026-09",
       end: "",
-      location: "Lahore, Pakistan",
+      location: "",
       points: ["Runs technical operations for the university's ACM chapter."],
     },
     {
@@ -1253,17 +1253,17 @@ export const seed: Content = {
       type: "leadership",
       start: "2025-03",
       end: "2026-02",
-      location: "Punjab, Pakistan",
+      location: "",
       points: ["Co-led web development and coordinated the team."],
     },
     {
       id: "uet",
       role: "BS Software Engineering",
-      org: "UET Lahore",
+      org: "UET",
       type: "education",
       start: "2023-09",
       end: "2027-06",
-      location: "Lahore, Pakistan",
+      location: "",
       points: [
         "GPA 3.77 out of 4.0.",
         "Software design and architecture, AI and machine learning, database systems.",
@@ -1276,7 +1276,7 @@ export const seed: Content = {
       type: "education",
       start: "2021-09",
       end: "2023-06",
-      location: "Gojra, Pakistan",
+      location: "",
       points: [],
     },
   ],
