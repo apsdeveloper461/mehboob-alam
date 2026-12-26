@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { CareerChart } from "@/components/site/career-chart";
+import { FilmPlayer, WatchButton } from "@/components/site/film";
 import { Heading } from "@/components/site/heading";
 import { Headline } from "@/components/site/headline";
 import { JsonLd } from "@/components/site/json-ld";
@@ -15,11 +17,12 @@ import { Roll } from "@/components/site/roll";
 import { StarField } from "@/components/site/star-field";
 import { StackedWork } from "@/components/site/stacked-work";
 import { StarMark } from "@/components/site/star-mark";
-import { WorkPanel } from "@/components/site/work-card";
+import { Sheets, WorkPanel } from "@/components/site/work-card";
 import { getContent } from "@/lib/content";
 import { LAYERS, type Experience } from "@/lib/content/schema";
+import { FILMS_ADDED, INTRO } from "@/lib/films";
 import { toCard } from "@/lib/projects";
-import { formatRange, SITE_URL } from "@/lib/site";
+import { absolute, formatRange, SITE_URL } from "@/lib/site";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { seo, profile } = await getContent();
@@ -104,6 +107,18 @@ export default async function Home() {
           dateModified: updatedAt,
           isPartOf: { "@id": `${SITE_URL}/#website` },
           mainEntity: { "@id": `${SITE_URL}/#person` },
+          video: {
+            "@type": "VideoObject",
+            "@id": `${SITE_URL}/#film`,
+            name: INTRO.title,
+            description: INTRO.description,
+            thumbnailUrl: absolute(INTRO.cover),
+            contentUrl: absolute(INTRO.src),
+            uploadDate: FILMS_ADDED,
+            duration: `PT${INTRO.seconds}S`,
+            inLanguage: "en",
+            creator: { "@id": `${SITE_URL}/#person` },
+          },
         }}
       />
       <div className="relative overflow-clip">
@@ -119,6 +134,7 @@ export default async function Home() {
             <Link href="/#contact" data-magnet className="btn btn-line">
               <Roll>Contact me</Roll>
             </Link>
+            <WatchButton length={INTRO.length} look="btn-line" />
           </div>
         </div>
         {profile.photo && (
@@ -128,6 +144,23 @@ export default async function Home() {
       </div>
 
       <Marquee skills={skills} />
+
+      <section className="shell pt-16 md:pt-28">
+        <div className="mb-9 grid items-end gap-x-16 gap-y-5 md:mb-14 xl:grid-cols-[auto_1fr]">
+          <Heading className="display text-[clamp(2.6rem,12.5vw,3.4rem)] md:text-7xl">Meet me in one minute</Heading>
+          <p className="max-w-[46ch] text-xl leading-snug xl:max-w-[30ch]" data-reveal>
+            {INTRO.description}
+          </p>
+        </div>
+        {/* No reveal here: the watch button brings people straight to a film that is already playing. */}
+        <div id="film" className="scroll-mb-10">
+          <Sheets layers={[...LAYERS]} className="sheets-out">
+            <FilmPlayer title={INTRO.title} film={INTRO} className="aspect-video">
+              <Image src={INTRO.cover} alt="Hi, I'm Mehboob. Full-stack AI engineer." fill quality={90} sizes="(max-width: 1376px) 92vw, 1264px" className="object-cover" />
+            </FilmPlayer>
+          </Sheets>
+        </div>
+      </section>
 
       <section id="work" className="pt-16 md:pt-28">
         <div className="shell">

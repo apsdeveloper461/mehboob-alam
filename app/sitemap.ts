@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getContent } from "@/lib/content";
-import { FILMS_ADDED, filmOf } from "@/lib/films";
+import { FILMS_ADDED, filmOf, INTRO } from "@/lib/films";
 import { absolute, SITE_URL } from "@/lib/site";
 import { toolPages } from "@/lib/tools";
 
@@ -9,12 +9,18 @@ export const revalidate = 3600;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { projects, updatedAt } = await getContent();
   const published = projects.filter((p) => p.published);
+  const filmsAdded = new Date(FILMS_ADDED).toISOString();
   return [
-    { url: SITE_URL, lastModified: updatedAt, priority: 1 },
+    {
+      url: SITE_URL,
+      lastModified: [updatedAt, filmsAdded].sort().at(-1),
+      priority: 1,
+      videos: [{ title: INTRO.title, description: INTRO.description, thumbnail_loc: absolute(INTRO.cover), content_loc: absolute(INTRO.src), duration: INTRO.seconds }],
+    },
     { url: `${SITE_URL}/work`, lastModified: updatedAt, priority: 0.9 },
     ...published.map((p) => {
       const film = filmOf(p.slug);
-      const changed = [p.changed, film ? new Date(FILMS_ADDED).toISOString() : ""].sort().at(-1);
+      const changed = [p.changed, film ? filmsAdded : ""].sort().at(-1);
       return {
         url: `${SITE_URL}/work/${p.slug}`,
         // Only given when it is known. Search engines stop trusting dates that change for no reason.

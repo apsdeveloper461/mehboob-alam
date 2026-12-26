@@ -10,7 +10,7 @@ const config: NextConfig = {
     formats: ["image/avif", "image/webp"],
     // 90 is for covers and screenshots, where small interface text has to stay sharp.
     qualities: [75, 90],
-    localPatterns: [{ pathname: "/projects/**" }, { pathname: "/media/**" }, { pathname: "/mehboob-alam-portrait.webp" }],
+    localPatterns: [{ pathname: "/projects/**" }, { pathname: "/intro/**" }, { pathname: "/media/**" }, { pathname: "/mehboob-alam-portrait.webp" }],
     minimumCacheTTL: 2_678_400,
   },
   async headers() {
@@ -26,6 +26,7 @@ const config: NextConfig = {
       },
       // Films are a few megabytes, so browsers keep them for a week.
       { source: "/projects/:slug/:file(film.*)", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
+      { source: "/intro/:file(film.*)", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
       { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];
   },

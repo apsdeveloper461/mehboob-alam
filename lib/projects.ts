@@ -1,5 +1,5 @@
 import { LAYERS, type LayerKey, type Project } from "./content/schema";
-import { filmOf, type Film } from "./films";
+import { filmOf, type ProjectFilm } from "./films";
 import { tileUrl } from "./tiles";
 
 export const layersOf = (p: Project): LayerKey[] => LAYERS.filter((l) => p.layers[l].tools.length > 0);
@@ -28,7 +28,7 @@ export type ProjectCard = {
   isFork: boolean;
   /** Up to three wide screens, for the preview on hover. */
   shots: string[];
-  film: Film | null;
+  film: ProjectFilm | null;
 };
 
 export const toCard = (p: Project): ProjectCard => ({

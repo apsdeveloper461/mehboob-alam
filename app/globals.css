@@ -427,6 +427,26 @@ html[data-motion] .letter {
   position: relative;
   transition: transform 0.6s var(--ease-glide);
 }
+/* The film on the home page lies on all four sheets, already a little apart. */
+.sheets-out {
+  --step: clamp(3px, 0.5vw, 7px);
+}
+/* The film's cover is as light as the page in the light theme, so it gets an edge. */
+.sheets-out .cover {
+  box-shadow: 0 0 0 1px var(--color-line);
+}
+.sheets-out > .sheet:nth-of-type(1) {
+  translate: var(--step) var(--step);
+}
+.sheets-out > .sheet:nth-of-type(2) {
+  translate: calc(var(--step) * 2) calc(var(--step) * 2);
+}
+.sheets-out > .sheet:nth-of-type(3) {
+  translate: calc(var(--step) * 3) calc(var(--step) * 3);
+}
+.sheets-out > .sheet:nth-of-type(4) {
+  translate: calc(var(--step) * 4) calc(var(--step) * 4);
+}
 @media (hover: hover) {
   .lift:hover .cover img {
     scale: 1.045;
