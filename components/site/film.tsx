@@ -78,7 +78,8 @@ export function FilmCover({ slug, title, film, children }: { slug: string; title
 
   return (
     <ViewTransition name={`cover-${slug}`} share="cover" default="none">
-      <div className="cover relative aspect-[16/10] overflow-hidden bg-night">
+      {/* Links from other sites point at #film, below the bar at the top. */}
+      <div id="film" className="cover relative aspect-[16/10] scroll-mt-24 overflow-hidden bg-night">
         {children}
         <video
           ref={ref}
