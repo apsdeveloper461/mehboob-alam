@@ -78,8 +78,7 @@ export function FilmCover({ slug, title, film, children }: { slug: string; title
 
   return (
     <ViewTransition name={`cover-${slug}`} share="cover" default="none">
-      {/* Links from other sites point at #film, below the bar at the top. */}
-      <div id="film" className="cover relative aspect-[16/10] scroll-mt-24 overflow-hidden bg-night">
+      <div id="film" className="cover relative aspect-[16/10] scroll-mb-4 overflow-hidden bg-night">
         {children}
         <video
           ref={ref}
@@ -98,12 +97,33 @@ export function FilmCover({ slug, title, film, children }: { slug: string; title
             {/* The whole picture is the button, so on phones this label can stay small. */}
             <span className="btn btn-light max-md:min-h-0 max-md:gap-2 max-md:px-3 max-md:py-2 max-md:text-sm md:text-lg">
               <PlayMark className="h-3 md:h-3.5" />
-              Watch the film
+              {/* Phones show the button above the picture on the same screen, so here the length is enough. */}
+              <span className="max-md:sr-only">Watch the film</span>
               <span className="font-normal tabular-nums">{film.length}</span>
             </span>
           </button>
         )}
       </div>
     </ViewTransition>
+  );
+}
+
+/** Goes to the film and plays it. Sits at the top of a project page, because LinkedIn drops the #film from links and people land there. */
+export function WatchButton({ length }: { length: string }) {
+  const watch = () => {
+    const cover = document.getElementById("film");
+    if (!cover) return;
+    // On a low screen the film doesn't fit below the bar at the top. Its controls, at the bottom, matter more.
+    cover.scrollIntoView({ block: cover.offsetHeight + 96 > innerHeight ? "end" : "start" });
+    // The picture is a play button until the film runs. After that only the scroll is left to do.
+    cover.querySelector("button")?.click();
+  };
+
+  return (
+    <button type="button" onClick={watch} data-magnet className="btn btn-light">
+      <PlayMark className="h-3" />
+      Watch the film
+      <span className="font-normal tabular-nums">{length}</span>
+    </button>
   );
 }

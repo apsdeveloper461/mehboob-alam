@@ -5,7 +5,7 @@ import { FILMS_ADDED } from "@/lib/films";
 import { layersOf, toCard, toolsOf } from "@/lib/projects";
 import { absolute, formatMonth, SITE_URL } from "@/lib/site";
 import { toolPages, toolSlug } from "@/lib/tools";
-import { FilmCover } from "./film";
+import { FilmCover, WatchButton } from "./film";
 import { Gallery } from "./gallery";
 import { Heading } from "./heading";
 import { JsonLd } from "./json-ld";
@@ -85,6 +85,7 @@ export function CaseStudy({ project, projects }: { project: Project; projects: P
         <div className="mt-7 grid items-end gap-x-16 gap-y-8 lg:grid-cols-[1.4fr_1fr]">
           <p className="max-w-[34ch] text-xl leading-snug sm:text-2xl md:text-3xl md:leading-snug">{project.tagline}</p>
           <div className="flex flex-wrap gap-4 lg:justify-end">
+            {film && <WatchButton length={film.length} />}
             {project.live && (
               <a href={project.live} target="_blank" rel="noopener" data-magnet className="btn btn-solid">
                 Open the live site
