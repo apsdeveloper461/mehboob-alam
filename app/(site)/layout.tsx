@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Contact } from "@/components/site/contact";
@@ -97,6 +98,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           </div>
         </footer>
       </div>
+      {/* Here rather than in the root layout, so work in the CMS never counts as a visit. */}
+      <Analytics />
     </>
   );
 }

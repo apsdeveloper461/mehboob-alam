@@ -19,6 +19,15 @@ npm run admin:password
 
 It asks for your email and a password, saves one hash of the two for this computer and for the live site, then redeploys. Changing it signs out every device. Add `-- --local` to change it only here.
 
+## Connect the Analytics page
+
+Vercel Web Analytics counts visits to the public pages. Work in the CMS isn't counted. To show the numbers at `/admin/analytics`:
+
+1. Make a token at https://vercel.com/account/settings/tokens. Under Scope, choose the team and then only this project.
+2. Run `npm run admin:analytics` and paste it.
+
+It checks the token, saves it for this computer and for the live site, then redeploys. Add `-- --local` to set it only here. Vercel's free plan keeps 31 days and has no campaign (UTM) or custom event data.
+
 ## Where things are
 
 | Path | What it is |
@@ -27,6 +36,7 @@ It asks for your email and a password, saves one hash of the two for this comput
 | `app/admin` | The CMS |
 | `content/seed.ts` | The content the site started with. Once you save in the CMS, Blob storage takes over. |
 | `lib/content` | Content shape, storage, versions |
+| `lib/analytics.ts` | Asks Vercel for the numbers on the Analytics page |
 | `components/site/effects.tsx` | Scroll and pointer motion. Its header lists the attributes that switch each effect on. |
 | `app/globals.css`, `lib/theme.ts` | Colours for the light and dark themes, and the script that picks one |
 | `public/projects/<slug>` | A project's cover and screenshots |
@@ -37,5 +47,6 @@ It asks for your email and a password, saves one hash of the two for this comput
 | Name | Purpose |
 | --- | --- |
 | `ADMIN_PASSWORD_HASH` | Set by `npm run admin:password` |
+| `ANALYTICS_TOKEN`, `ANALYTICS_PROJECT_ID`, `ANALYTICS_TEAM_ID` | Set by `npm run admin:analytics` |
 | `BLOB_READ_WRITE_TOKEN` | Added by Vercel when a Blob store is connected |
 | `NEXT_PUBLIC_SITE_URL` | Optional. Set it if you move to your own domain. |

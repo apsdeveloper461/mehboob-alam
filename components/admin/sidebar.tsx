@@ -1,6 +1,6 @@
 "use client";
 
-import { BriefcaseBusiness, ExternalLink, FolderGit2, GitBranchPlus, History, House, Images, Inbox, Layers, LogOut, Menu, Search, Type, UserRound, Wrench, X } from "lucide-react";
+import { BriefcaseBusiness, ChartColumn, ExternalLink, FolderGit2, GitBranchPlus, History, House, Images, Inbox, Layers, LogOut, Menu, Search, Type, UserRound, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";

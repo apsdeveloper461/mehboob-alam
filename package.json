@@ -12,9 +12,11 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "admin:password": "node scripts/set-admin-password.mjs",
+    "admin:analytics": "node scripts/connect-analytics.mjs",
     "covers": "node scripts/covers/build.mjs"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^3.0.1",
     "lucide-react": "^1.96.0",
     "motion": "^15.0.3",
