@@ -6,6 +6,10 @@ import { toolPages } from "@/lib/tools";
 
 export const revalidate = 3600;
 
+/** Next.js writes these values as they are, and one bare "&" makes Google reject the whole file. */
+const xml = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const file = (path: string) => xml(absolute(path));
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { projects, updatedAt } = await getContent();
   const published = projects.filter((p) => p.published);
@@ -15,7 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: SITE_URL,
       lastModified: [updatedAt, filmsAdded].sort().at(-1),
       priority: 1,
-      videos: [{ title: INTRO.title, description: INTRO.description, thumbnail_loc: absolute(INTRO.cover), content_loc: absolute(INTRO.src), duration: INTRO.seconds }],
+      videos: [{ title: xml(INTRO.title), description: xml(INTRO.description), thumbnail_loc: file(INTRO.cover), content_loc: file(INTRO.src), duration: INTRO.seconds }],
     },
     { url: `${SITE_URL}/work`, lastModified: updatedAt, priority: 0.9 },
     ...published.map((p) => {
@@ -26,10 +30,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         // Only given when it is known. Search engines stop trusting dates that change for no reason.
         ...(changed && { lastModified: changed }),
         priority: p.featured ? 0.8 : 0.5,
-        images: [p.cover, ...p.gallery.map((g) => g.src)].filter(Boolean).map(absolute),
+        images: [p.cover, ...p.gallery.map((g) => g.src)].filter(Boolean).map(file),
         ...(film &&
           p.cover && {
-            videos: [{ title: `${p.title}, a short film`, description: p.tagline, thumbnail_loc: absolute(p.cover), content_loc: absolute(film.src), duration: film.seconds }],
+            videos: [{ title: xml(`${p.title}, a short film`), description: xml(p.tagline), thumbnail_loc: file(p.cover), content_loc: file(film.src), duration: film.seconds }],
           }),
       };
     }),
