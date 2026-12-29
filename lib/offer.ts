@@ -4,12 +4,15 @@
  */
 
 /**
- * The page where clients pick a time for a free call (Cal.com, Calendly or Google Calendar booking).
- * While it is empty, the booking buttons open the contact form at the foot of the page instead.
+ * The Cal.com meeting clients book for a free call: "username/event". Its length, hours and
+ * Google Meet link are set on cal.com, so CALL_MINUTES must match the meeting there.
  */
-export const BOOKING_URL = "";
+export const CAL_LINK = "mehboobalam/30min";
 
-export const CALL_MINUTES = 20;
+/** The same meeting as its own page, for anyone whose browser can't open the calendar here. */
+export const BOOKING_URL = `https://cal.com/${CAL_LINK}`;
+
+export const CALL_MINUTES = 30;
 
 export type Package = {
   name: string;

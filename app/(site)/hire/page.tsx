@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BookCall } from "@/components/site/book-call";
+import { CalInline } from "@/components/site/cal-inline";
 import { Heading } from "@/components/site/heading";
 import { JsonLd } from "@/components/site/json-ld";
 import { Roll } from "@/components/site/roll";
@@ -8,7 +9,7 @@ import { StarMark } from "@/components/site/star-mark";
 import { WorkCard } from "@/components/site/work-card";
 import { getContent, getPublishedProjects } from "@/lib/content";
 import { LAYERS } from "@/lib/content/schema";
-import { CALL_MINUTES, CARE_PLAN, CLIENTS, PACKAGES, QUESTIONS, STEPS } from "@/lib/offer";
+import { BOOKING_URL, CALL_MINUTES, CARE_PLAN, CLIENTS, PACKAGES, QUESTIONS, STEPS } from "@/lib/offer";
 import { toCard } from "@/lib/projects";
 import { SITE_URL } from "@/lib/site";
 
@@ -140,10 +141,25 @@ export default async function HirePage() {
               </li>
             ))}
           </ol>
-          <div className="mt-12" data-reveal>
-            <BookCall />
-          </div>
         </div>
+      </section>
+
+      <section id="book" aria-labelledby="book-heading" className="shell scroll-mt-20 pt-20 md:pt-32">
+        <h2 id="book-heading" className="display-sm text-3xl md:text-5xl" data-reveal>
+          Pick a time for your free call
+        </h2>
+        <p className="mt-4 max-w-[52ch] text-lg text-ink-soft" data-reveal>
+          {CALL_MINUTES} minutes on Google Meet. Times show in your own time zone, and the invite with the link lands in your email.
+        </p>
+        <div className="mt-8 md:mt-10">
+          <CalInline />
+        </div>
+        <p className="mt-4 text-ink-soft">
+          Calendar not showing?{" "}
+          <a className="link" href={BOOKING_URL} target="_blank" rel="noopener">
+            Book on Cal.com
+          </a>
+        </p>
       </section>
 
       {proof.length > 0 && (

@@ -4,7 +4,7 @@ import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { BOOKING_HREF, BookCall } from "./book-call";
+import { BookCall } from "./book-call";
 import { Roll } from "./roll";
 import { StarMark } from "./star-mark";
 import { ThemeToggle } from "./theme-toggle";
@@ -17,6 +17,8 @@ const LINKS = [
   { href: "/#about", label: "About" },
   { href: "/hire", label: "Prices" },
 ];
+
+const MENU_ITEM = "display block border-b border-line py-[clamp(0.7rem,2.2vh,1.1rem)] text-[clamp(1.6rem,5vh,2.4rem)]";
 
 export function Nav({ name }: { name: string }) {
   const [open, setOpen] = useState(false);
@@ -124,18 +126,20 @@ export function Nav({ name }: { name: string }) {
         </div>
       </div>
       <nav id="mobile-menu" aria-label="Main" hidden={!open} className="shell h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain bg-glaze pb-8 pt-2 lg:hidden">
-        {[...LINKS, { href: "/#contact", label: "Contact me" }, { href: BOOKING_HREF, label: "Book a free call" }].map((l, i) => (
+        {[...LINKS, { href: "/#contact", label: "Contact me" }].map((l, i) => (
           <Link
             key={l.href}
             href={l.href}
-            {...(l.href.startsWith("http") && { target: "_blank", rel: "noopener" })}
             onClick={() => setOpen(false)}
-            className="menu-link display block border-b border-line py-[clamp(0.7rem,2.2vh,1.1rem)] text-[clamp(1.6rem,5vh,2.4rem)]"
+            className={`menu-link ${MENU_ITEM}`}
             style={{ "--i": i } as React.CSSProperties}
           >
             {l.label}
           </Link>
         ))}
+        <div className="menu-link" style={{ "--i": LINKS.length + 1 } as React.CSSProperties}>
+          <BookCall plain className={MENU_ITEM} onClick={() => setOpen(false)} />
+        </div>
       </nav>
     </header>
   );
