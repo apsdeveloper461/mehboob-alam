@@ -1,4 +1,5 @@
 import type { Content } from "@/lib/content/schema";
+import { PACKAGES } from "@/lib/offer";
 import { ContactForm } from "./contact-form";
 import { Heading } from "./heading";
 import { TileWall } from "./tile-wall";
@@ -21,7 +22,7 @@ export function Contact({ profile, services, copy }: Pick<Content, "profile" | "
             </p>
           )}
           <div className="mt-10" data-reveal>
-            <ContactForm services={services.map((s) => s.title)} email={profile.email} thanks={copy.contactThanks} />
+            <ContactForm services={services.map((s) => s.title)} packages={PACKAGES.map((p) => p.name)} email={profile.email} thanks={copy.contactThanks} />
           </div>
         </div>
         <div className="flex flex-col justify-between gap-12">

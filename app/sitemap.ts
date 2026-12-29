@@ -6,6 +6,9 @@ import { toolPages } from "@/lib/tools";
 
 export const revalidate = 3600;
 
+/** When the prices page last changed. Move it on when the packages change. */
+const HIRE_CHANGED = "2026-12-29";
+
 /** Next.js writes these values as they are, and one bare "&" makes Google reject the whole file. */
 const xml = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const file = (path: string) => xml(absolute(path));
@@ -22,6 +25,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       videos: [{ title: xml(INTRO.title), description: xml(INTRO.description), thumbnail_loc: file(INTRO.cover), content_loc: file(INTRO.src), duration: INTRO.seconds }],
     },
     { url: `${SITE_URL}/work`, lastModified: updatedAt, priority: 0.9 },
+    { url: `${SITE_URL}/hire`, lastModified: HIRE_CHANGED, priority: 0.9 },
     ...published.map((p) => {
       const film = filmOf(p.slug);
       const changed = [p.changed, film ? filmsAdded : ""].sort().at(-1);

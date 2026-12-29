@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useActionState, useEffect, useRef } from "react";
 import { sendMessage, type ContactState } from "@/app/actions/contact";
 
@@ -36,7 +37,13 @@ function notify(values: NonNullable<ContactState["values"]>) {
 const field =
   "mt-1.5 w-full rounded-md border-2 border-transparent bg-white px-4 py-3 text-night transition-[border-color,box-shadow] duration-300 [color-scheme:light] placeholder:text-night/60 focus:border-saffron focus:shadow-[0_0_0_4px_rgb(244_178_35/0.3)] focus:outline-none aria-[invalid=true]:border-pomegranate";
 
-export function ContactForm({ services, email, thanks }: { services: string[]; email: string; thanks: string }) {
+/**
+ * On the prices page the list offers the packages sold there, so a client never meets two menus;
+ * everywhere else it offers the services from the CMS.
+ */
+export function ContactForm({ services, packages, email, thanks }: { services: string[]; packages: string[]; email: string; thanks: string }) {
+  const onPrices = usePathname() === "/hire";
+  const choices = onPrices ? [...packages, "Not sure yet"] : [...services, "A full-time role", "Something else"];
   const [state, action, pending] = useActionState<ContactState, FormData>(sendMessage, { status: "idle" });
   const done = useRef<HTMLDivElement>(null);
   const notified = useRef<ContactState | null>(null);
@@ -80,11 +87,9 @@ export function ContactForm({ services, email, thanks }: { services: string[]; e
         What do you need?
         <select key={state.values?.service} name="service" defaultValue={state.values?.service ?? ""} className={field}>
           <option value="">Choose one, if it fits</option>
-          {services.map((s) => (
+          {choices.map((s) => (
             <option key={s}>{s}</option>
           ))}
-          <option>A full-time role</option>
-          <option>Something else</option>
         </select>
       </label>
       <label className="block font-semibold sm:col-span-2">

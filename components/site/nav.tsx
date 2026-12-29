@@ -4,6 +4,7 @@ import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { BOOKING_HREF, BookCall } from "./book-call";
 import { Roll } from "./roll";
 import { StarMark } from "./star-mark";
 import { ThemeToggle } from "./theme-toggle";
@@ -14,6 +15,7 @@ const LINKS = [
   { href: "/#experience", label: "Experience" },
   { href: "/#services", label: "Services" },
   { href: "/#about", label: "About" },
+  { href: "/hire", label: "Prices" },
 ];
 
 export function Nav({ name }: { name: string }) {
@@ -60,7 +62,7 @@ export function Nav({ name }: { name: string }) {
     };
   }, [open]);
 
-  const here = pathname.startsWith("/work") ? "/work" : pathname === "/" ? (section === "/#work" ? "/work" : section) : "";
+  const here = pathname.startsWith("/work") ? "/work" : pathname === "/hire" ? "/hire" : pathname === "/" ? (section === "/#work" ? "/work" : section) : "";
   const marked = hovered ?? here;
 
   return (
@@ -101,9 +103,11 @@ export function Nav({ name }: { name: string }) {
             ))}
           </nav>
           <ThemeToggle />
-          <Link href="/#contact" data-magnet className="btn btn-solid ml-2 hidden min-h-11 py-2 lg:inline-flex">
+          <Link href="/#contact" data-magnet className="btn btn-line ml-2 hidden min-h-11 py-2 xl:inline-flex">
             <Roll>Contact me</Roll>
           </Link>
+          <BookCall short className="btn btn-solid ml-2 hidden min-h-11 whitespace-nowrap py-2 sm:inline-flex" />
+
           <button
             type="button"
             className="-mr-2 flex size-11 items-center justify-center lg:hidden"
@@ -120,10 +124,11 @@ export function Nav({ name }: { name: string }) {
         </div>
       </div>
       <nav id="mobile-menu" aria-label="Main" hidden={!open} className="shell h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain bg-glaze pb-8 pt-2 lg:hidden">
-        {[...LINKS, { href: "/#contact", label: "Contact me" }].map((l, i) => (
+        {[...LINKS, { href: "/#contact", label: "Contact me" }, { href: BOOKING_HREF, label: "Book a free call" }].map((l, i) => (
           <Link
             key={l.href}
             href={l.href}
+            {...(l.href.startsWith("http") && { target: "_blank", rel: "noopener" })}
             onClick={() => setOpen(false)}
             className="menu-link display block border-b border-line py-[clamp(0.7rem,2.2vh,1.1rem)] text-[clamp(1.6rem,5vh,2.4rem)]"
             style={{ "--i": i } as React.CSSProperties}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { BookCall } from "@/components/site/book-call";
 import { CareerChart } from "@/components/site/career-chart";
 import { FilmPlayer, WatchButton } from "@/components/site/film";
 import { Heading } from "@/components/site/heading";
@@ -131,9 +132,7 @@ export default async function Home() {
             <Link href="/work" data-magnet className="btn btn-solid">
               <Roll>See the work</Roll>
             </Link>
-            <Link href="/#contact" data-magnet className="btn btn-line">
-              <Roll>Contact me</Roll>
-            </Link>
+            <BookCall className="btn btn-line" />
             <WatchButton length={INTRO.length} look="btn-line" />
           </div>
         </div>
@@ -232,6 +231,12 @@ export default async function Home() {
               </li>
             ))}
           </ul>
+          <div className="shell mt-10 flex flex-wrap items-center gap-x-6 gap-y-4 md:mt-14" data-reveal>
+            <p className="text-xl">Looking for a fixed price?</p>
+            <Link href="/hire" data-magnet className="btn btn-line">
+              <Roll>See packages and prices</Roll>
+            </Link>
+          </div>
         </section>
       )}
 

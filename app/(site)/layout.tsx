@@ -81,6 +81,9 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
               <Link className="underline-grow py-2" href="/work">
                 All work
               </Link>
+              <Link className="underline-grow py-2" href="/hire">
+                Prices and packages
+              </Link>
               {profile.cv && (
                 <a className="underline-grow py-2" href={profile.cv}>
                   Download CV
