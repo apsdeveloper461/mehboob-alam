@@ -17,7 +17,8 @@
     "admin:crm": "node scripts/connect-crm.mjs",
     "admin:email": "node scripts/connect-email.mjs",
     "admin:agents": "node scripts/connect-agents.mjs",
-    "images": "node scripts/shrink-images.mjs"
+    "images": "node scripts/shrink-images.mjs",
+    "registry": "node scripts/registry-source.mjs && shadcn build registry.json --output public/registry"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

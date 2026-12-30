@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "kit",
+  "title": "The whole kit",
+  "description": "Everything above in one install: branded components, ZodForm and fields, form helpers and page blocks. Install the theme on its own first: the CLI only replaces an app's existing colours when the theme is installed by itself.",
+  "registryDependencies": [
+    "https://mehboobalam.vercel.app/registry/theme.json",
+    "https://mehboobalam.vercel.app/registry/button.json",
+    "https://mehboobalam.vercel.app/registry/badge.json",
+    "https://mehboobalam.vercel.app/registry/sidebar.json",
+    "https://mehboobalam.vercel.app/registry/forms.json",
+    "https://mehboobalam.vercel.app/registry/validation.json",
+    "https://mehboobalam.vercel.app/registry/zod-form.json",
+    "https://mehboobalam.vercel.app/registry/blocks.json"
+  ],
+  "type": "registry:item"
+}
