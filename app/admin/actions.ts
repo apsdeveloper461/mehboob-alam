@@ -10,6 +10,8 @@ import { storageMode } from "@/lib/content/storage";
 import { removeMessage, setMessageRead } from "@/lib/messages";
 import { clearAttempts, countAttempt, minutesBlocked } from "@/lib/rate-limit";
 import { listUploads, removeUpload, saveUpload } from "@/lib/uploads";
+import { echoValues, formError, parseForm, type FormState } from "@/lib/forms";
+import { loginSchema } from "@/lib/schemas/public";
 
 export type SaveResult =
   | { ok: true; base: string; goTo?: string }
@@ -31,16 +33,19 @@ function failure(error: unknown): { ok: false; message: string; issues?: Record<
 
 /* ---------------------------------------------------------------- Session */
 
-export type LoginState = { error?: string };
+export type LoginState = FormState;
 
 export async function login(_: LoginState, form: FormData): Promise<LoginState> {
-  if (!passwordIsSet()) return { error: "No password has been set yet." };
-  if (storageMode === "none") return { error: "Storage isn't connected. Run npm run admin:crm to connect Supabase, then redeploy." };
+  const parsed = parseForm(loginSchema, form);
+  if (!parsed.success) return parsed.state;
+  if (!passwordIsSet()) return formError("No password has been set yet.");
+  if (storageMode === "none") return formError("Storage isn't connected. Run npm run admin:crm to connect Supabase, then redeploy.");
   const wait = await minutesBlocked("login", 8);
-  if (wait > 0) return { error: `Too many tries. Wait ${wait} ${wait === 1 ? "minute" : "minutes"} and try again.` };
-  if (!verifyLogin(String(form.get("email") ?? "").slice(0, 200), String(form.get("password") ?? "").slice(0, 200))) {
+  if (wait > 0) return formError(`Too many tries. Wait ${wait} ${wait === 1 ? "minute" : "minutes"} and try again.`, form);
+  if (!verifyLogin(parsed.data.email, parsed.data.password)) {
     await countAttempt("login", 15);
-    return { error: "That email and password don't match." };
+    // One message for both: saying which one was wrong would help a guesser.
+    return { ok: false, errors: { password: "That email and password don't match." }, values: echoValues(form), stamp: Date.now() };
   }
   await clearAttempts("login");
   await startSession();

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useActionState, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, Fragment, useActionState, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { z } from "zod";
 import { CircleAlertIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -50,14 +50,17 @@ type ZodFormProps = Omit<React.ComponentProps<"form">, "action" | "onSubmit"> & 
   feedback?: "toast" | "inline" | "none";
   /** Called after an answer with ok: true. */
   onSuccess?: (state: FormState) => void;
+  /** Asks "are you sure?" once the form is valid, before sending (e.g. before an email goes out). */
+  confirmMessage?: string;
 };
 
-export function ZodForm({ schema, action, initialState = initialFormState, feedback = "toast", onSuccess, className, children, noValidate = true, ...props }: ZodFormProps) {
+export function ZodForm({ schema, action, initialState = initialFormState, feedback = "toast", onSuccess, confirmMessage, className, children, noValidate = true, ...props }: ZodFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
   const [errors, setErrors] = useState<Record<string, string>>(initialState.errors ?? {});
   const tried = useRef(false);
   const form = useRef<HTMLFormElement>(null);
   const seen = useRef(state.stamp);
+  const submitter = useRef<HTMLButtonElement | HTMLInputElement | null>(null);
 
   const focusFirstError = () =>
     requestAnimationFrame(() => form.current?.querySelector<HTMLElement>("[aria-invalid=true]:not([type=hidden])")?.focus());
@@ -77,7 +80,7 @@ export function ZodForm({ schema, action, initialState = initialFormState, feedb
 
   const check = useCallback(() => {
     if (!form.current) return null;
-    const result = schema.safeParse(formDataToObject(new FormData(form.current)));
+    const result = schema.safeParse(formDataToObject(new FormData(form.current, submitter.current)));
     return result.success ? {} : fieldErrors(result.error);
   }, [schema]);
 
@@ -98,11 +101,16 @@ export function ZodForm({ schema, action, initialState = initialFormState, feedb
 
   const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     tried.current = true;
+    // The button pressed counts as a field (e.g. name="choice" value="decline").
+    const pressed = (event.nativeEvent as SubmitEvent).submitter;
+    submitter.current = pressed instanceof HTMLButtonElement || pressed instanceof HTMLInputElement ? pressed : null;
     const all = check();
     if (all && Object.keys(all).length) {
       event.preventDefault();
       setErrors(all);
       focusFirstError();
+    } else if (confirmMessage && !window.confirm(confirmMessage)) {
+      event.preventDefault();
     } else {
       setErrors({});
     }
@@ -113,7 +121,9 @@ export function ZodForm({ schema, action, initialState = initialFormState, feedb
   return (
     <FormContext.Provider value={value}>
       <form ref={form} action={formAction} onSubmit={onSubmit} noValidate={noValidate} className={cn("flex flex-col gap-6", className)} {...props}>
-        {children}
+        {/* Each server answer redraws the fields, so they show what came back: the typed values
+            after an error, or the saved values (and an empty form for "add") after a success. */}
+        <Fragment key={state.stamp ?? 0}>{children}</Fragment>
         {feedback === "inline" && <FormMessage />}
       </form>
     </FormContext.Provider>

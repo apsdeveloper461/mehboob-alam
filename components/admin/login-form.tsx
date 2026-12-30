@@ -1,38 +1,19 @@
 "use client";
 
-import { useActionState } from "react";
-import { login, type LoginState } from "@/app/admin/actions";
-
-const field = "mt-1.5 w-full rounded-md border-2 border-transparent bg-white px-4 py-3 text-night focus:border-saffron focus:outline-none";
+import { MailIcon } from "lucide-react";
+import { login } from "@/app/admin/actions";
+import { FormMessage, PasswordField, SubmitButton, TextField, ZodForm } from "@/components/form";
+import { loginSchema } from "@/lib/schemas/public";
 
 export function LoginForm() {
-  const [state, action, pending] = useActionState<LoginState, FormData>(login, {});
   return (
-    <form action={action} className="mt-8 space-y-5">
-      <label className="block font-semibold">
-        Email
-        <input type="email" name="email" autoComplete="username" required autoFocus aria-invalid={Boolean(state.error)} aria-describedby={state.error ? "login-error" : undefined} className={field} />
-      </label>
-      <label className="block font-semibold">
-        Password
-        <input
-          type="password"
-          name="password"
-          autoComplete="current-password"
-          required
-          aria-invalid={Boolean(state.error)}
-          aria-describedby={state.error ? "login-error" : undefined}
-          className={field}
-        />
-      </label>
-      {state.error && (
-        <p id="login-error" role="alert" className="font-semibold text-[#ffc6d0]">
-          {state.error}
-        </p>
-      )}
-      <button className="btn btn-light" disabled={pending}>
-        {pending ? "Signing in" : "Sign in"}
-      </button>
-    </form>
+    <ZodForm schema={loginSchema} action={login} feedback="none" className="fields-on-night mt-8 gap-5">
+      <TextField name="email" label="Email" type="email" icon={MailIcon} autoComplete="username" autoFocus maxLength={200} />
+      <PasswordField name="password" label="Password" maxLength={200} />
+      <FormMessage />
+      <SubmitButton variant="tile-light" size="xl" pendingLabel="Signing in" className="self-start">
+        Sign in
+      </SubmitButton>
+    </ZodForm>
   );
 }

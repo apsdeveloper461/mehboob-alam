@@ -3,7 +3,17 @@
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import type { z } from "zod";
+import { XIcon } from "lucide-react";
+import { cn } from "cn";
 import type { SaveResult } from "@/app/admin/actions";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { FieldContent, FieldDescription, FieldError, FieldLabel, Field as UiField } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Spinner } from "@/components/ui/spinner";
+import { Switch as UiSwitch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -145,17 +155,18 @@ export function Editor<T extends object>({ initial, base, schema, save, isNew, s
       <div ref={root} className="pb-28">
         {children}
       </div>
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper lg:left-64">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-card lg:left-64">
         <div className="flex min-h-18 flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3 md:px-10">
           {leaving ? (
             <>
               <p className="flex-1 font-semibold">You have unsaved changes.</p>
-              <button type="button" className="btn btn-line min-h-11 py-2" onClick={() => setLeaving(null)}>
+              <Button type="button" variant="outline" size="lg" onClick={() => setLeaving(null)}>
                 Keep editing
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="btn min-h-11 bg-pomegranate py-2 text-white"
+                variant="destructive"
+                size="lg"
                 onClick={() => {
                   setSavedValue(value);
                   // Wait for the guard to come off before moving on.
@@ -163,17 +174,18 @@ export function Editor<T extends object>({ initial, base, schema, save, isNew, s
                 }}
               >
                 Leave without saving
-              </button>
+              </Button>
             </>
           ) : (
             <>
-              <p role="status" className={`min-w-0 flex-1 ${note?.kind === "error" ? "font-semibold text-pomegranate" : "text-ink-soft"}`}>
+              <p role="status" className={cn("min-w-0 flex-1", note?.kind === "error" ? "font-semibold text-destructive" : "text-muted-foreground")}>
                 {saving ? "Saving" : (note?.text ?? (dirty ? "You have unsaved changes." : isNew ? "Not saved yet." : "No changes."))}
               </p>
               {actions}
-              <button type="button" onClick={submit} disabled={saving || (!dirty && !isNew)} className="btn btn-solid min-h-11 py-2 disabled:opacity-45">
+              <Button type="button" size="lg" onClick={submit} disabled={saving || (!dirty && !isNew)} aria-busy={saving || undefined}>
+                {saving && <Spinner data-icon="inline-start" />}
                 {saveLabel}
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -184,46 +196,44 @@ export function Editor<T extends object>({ initial, base, schema, save, isNew, s
 
 /* ----------------------------------------------------------------- Fields */
 
+/**
+ * The CMS fields keep their own API (a dotted `path` into the thing being
+ * edited), but are drawn with the shared shadcn pieces, so they look and behave
+ * like the kit's fields in components/form.
+ */
+
+/** The look of a plain text box, for the few hand-built controls that still need it. */
 export const inputClass =
-  "w-full rounded-md border border-[#a9b8d0] bg-white px-3 py-2.5 text-base text-ink placeholder:text-ink-soft/70 focus:border-cobalt focus:outline-2 focus:outline-cobalt/30 aria-[invalid=true]:border-pomegranate";
+  "h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 py-1 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30";
 
 type FieldProps = { path: string; label: string; hint?: string; placeholder?: string; className?: string };
 
 export function Field({ id, label, hint, error, children, className }: { id?: string; label: string; hint?: string; error?: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={className}>
-      <label htmlFor={id} className="mb-1.5 block text-base font-semibold">
-        {label}
-      </label>
+    <UiField data-invalid={Boolean(error) || undefined} className={className}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       {children}
-      {error ? (
-        <p id={id && `${id}-note`} className="mt-1.5 text-sm font-semibold text-pomegranate">
-          {error}
-        </p>
-      ) : hint ? (
-        <p id={id && `${id}-note`} className="mt-1.5 text-sm text-ink-soft">
-          {hint}
-        </p>
-      ) : null}
-    </div>
+      {error ? <FieldError id={id && `${id}-note`}>{error}</FieldError> : hint ? <FieldDescription id={id && `${id}-note`}>{hint}</FieldDescription> : null}
+    </UiField>
   );
 }
+
+const counted = (length: number, counter?: number, hint?: string) => (counter ? `${length} of about ${counter} characters${hint ? `. ${hint}` : ""}` : hint);
 
 export function TextField({ path, label, hint, placeholder, className, type = "text", counter }: FieldProps & { type?: string; counter?: number }) {
   const [value, set, error] = useField(path);
   const id = useId();
-  const length = value?.length ?? 0;
   return (
-    <Field id={id} label={label} hint={counter ? `${length} of about ${counter} characters${hint ? `. ${hint}` : ""}` : hint} error={error} className={className}>
-      <input
+    <Field id={id} label={label} hint={counted(value?.length ?? 0, counter, hint)} error={error} className={className}>
+      <Input
         id={id}
         type={type}
         value={value ?? ""}
         placeholder={placeholder}
-        aria-invalid={Boolean(error)}
+        aria-invalid={Boolean(error) || undefined}
         aria-describedby={error || hint || counter ? `${id}-note` : undefined}
         onChange={(e) => set(e.target.value)}
-        className={inputClass}
+        className="h-9"
       />
     </Field>
   );
@@ -233,16 +243,16 @@ export function TextArea({ path, label, hint, placeholder, className, rows = 4, 
   const [value, set, error] = useField(path);
   const id = useId();
   return (
-    <Field id={id} label={label} hint={counter ? `${value?.length ?? 0} of about ${counter} characters${hint ? `. ${hint}` : ""}` : hint} error={error} className={className}>
-      <textarea
+    <Field id={id} label={label} hint={counted(value?.length ?? 0, counter, hint)} error={error} className={className}>
+      <Textarea
         id={id}
         rows={rows}
         value={value ?? ""}
         placeholder={placeholder}
-        aria-invalid={Boolean(error)}
+        aria-invalid={Boolean(error) || undefined}
         aria-describedby={error || hint || counter ? `${id}-note` : undefined}
         onChange={(e) => set(e.target.value)}
-        className={`${inputClass} resize-y leading-relaxed [field-sizing:content]`}
+        className="resize-y leading-relaxed"
         style={{ minHeight: `${rows * 1.65 + 1.4}rem` }}
       />
     </Field>
@@ -254,30 +264,27 @@ export function SelectField({ path, label, hint, options, className }: FieldProp
   const id = useId();
   return (
     <Field id={id} label={label} hint={hint} error={error} className={className}>
-      <select id={id} value={value} onChange={(e) => set(e.target.value)} className={inputClass}>
+      <NativeSelect id={id} value={value} onChange={(e) => set(e.target.value)} aria-invalid={Boolean(error) || undefined} className="w-full">
         {options.map(([v, l]) => (
-          <option key={v} value={v}>
+          <NativeSelectOption key={v} value={v}>
             {l}
-          </option>
+          </NativeSelectOption>
         ))}
-      </select>
+      </NativeSelect>
     </Field>
   );
 }
 
 export function Switch({ checked, onChange, label, hint, disabled }: { checked: boolean; onChange: (next: boolean) => void; label: string; hint?: string; disabled?: boolean }) {
+  const id = useId();
   return (
-    <label className="flex cursor-pointer items-start gap-3">
-      <input type="checkbox" role="switch" className="peer sr-only" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-      <span
-        aria-hidden="true"
-        className="relative mt-0.5 h-6 w-11 shrink-0 rounded-full bg-[#8c9bbd] transition-colors after:absolute after:left-1 after:top-1 after:size-4 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-cobalt peer-checked:after:translate-x-5 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-cobalt"
-      />
-      <span>
-        <span className="block text-base font-semibold">{label}</span>
-        {hint && <span className="block text-sm text-ink-soft">{hint}</span>}
-      </span>
-    </label>
+    <UiField orientation="horizontal" data-disabled={disabled || undefined}>
+      <UiSwitch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} aria-describedby={hint ? `${id}-hint` : undefined} />
+      <FieldContent>
+        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        {hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
+      </FieldContent>
+    </UiField>
   );
 }
 
@@ -302,24 +309,24 @@ export function TagsField({ path, label, hint, placeholder = "Type and press Ent
 
   return (
     <Field id={id} label={label} hint={hint} error={nested} className={className}>
-      <div className="flex flex-wrap gap-1.5 rounded-md border border-[#a9b8d0] bg-white p-1.5 focus-within:border-cobalt focus-within:outline-2 focus-within:outline-cobalt/30">
+      <div
+        data-invalid={Boolean(nested) || undefined}
+        className="flex flex-wrap gap-1.5 rounded-lg border border-input p-1.5 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 data-[invalid]:border-destructive dark:bg-input/30"
+      >
         {value.map((tag, i) => (
-          <span key={tag} className="inline-flex items-center rounded bg-glaze pl-2.5 text-base">
+          <Badge key={tag} variant="secondary" className="h-8 gap-0 pr-0 pl-2.5 text-sm">
             {tag}
-            <button
-              type="button"
-              aria-label={`Remove ${tag}`}
-              className="flex size-8 items-center justify-center rounded text-ink-soft hover:bg-line hover:text-ink"
-              onClick={() => set(value.filter((_, j) => j !== i))}
-            >
-              &times;
-            </button>
-          </span>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${tag}`} onClick={() => set(value.filter((_, j) => j !== i))}>
+              <XIcon />
+            </Button>
+          </Badge>
         ))}
         <input
           id={id}
           value={draft}
           placeholder={value.length ? "" : placeholder}
+          aria-invalid={Boolean(nested) || undefined}
+          aria-describedby={nested || hint ? `${id}-note` : undefined}
           onChange={(e) => (e.target.value.includes(",") ? add(e.target.value) : setDraft(e.target.value))}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.nativeEvent.isComposing) {
@@ -329,7 +336,7 @@ export function TagsField({ path, label, hint, placeholder = "Type and press Ent
             if (e.key === "Backspace" && !draft && value.length) set(value.slice(0, -1));
           }}
           onBlur={() => draft.trim() && add(draft)}
-          className="min-w-32 flex-1 bg-transparent px-1.5 py-1 text-base outline-none"
+          className="min-w-32 flex-1 bg-transparent px-1.5 py-1 text-base outline-none placeholder:text-muted-foreground md:text-sm"
         />
       </div>
     </Field>
@@ -344,18 +351,21 @@ export function Lines({ path, label, hint, rows = 3 }: FieldProps & { rows?: num
   const [text, setText] = useState(() => value.join("\n"));
   const lines = (t: string) => t.split("\n").map((l) => l.trim()).filter(Boolean);
   const id = useId();
+  const shown = error ?? Object.entries(errors).find(([k]) => k.startsWith(`${path}.`))?.[1];
   if (lines(text).join("\n") !== value.join("\n")) setText(value.join("\n"));
   return (
-    <Field id={id} label={label} hint={hint} error={error ?? Object.entries(errors).find(([k]) => k.startsWith(`${path}.`))?.[1]}>
-      <textarea
+    <Field id={id} label={label} hint={hint} error={shown}>
+      <Textarea
         id={id}
         rows={rows}
         value={text}
+        aria-invalid={Boolean(shown) || undefined}
+        aria-describedby={shown || hint ? `${id}-note` : undefined}
         onChange={(e) => {
           setText(e.target.value);
           set(lines(e.target.value));
         }}
-        className={`${inputClass} resize-y leading-relaxed [field-sizing:content]`}
+        className="resize-y leading-relaxed"
         style={{ minHeight: `${rows * 1.65 + 1.4}rem` }}
       />
     </Field>

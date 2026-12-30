@@ -21,10 +21,12 @@ import {
   suppress,
   unsuppress,
 } from "@/lib/crm/email";
-import { fillIn, sequenceSchema, settingsSchema, templateSchema } from "@/lib/crm/email-schema";
+import { fillIn, sequenceSchema } from "@/lib/crm/email-schema";
+import { echoValues, formSuccess, parseForm, type FormState } from "@/lib/forms";
+import { doNotContactSchema, sendEmailSchema, settingsFormSchema, templateSchema } from "@/lib/schemas/crm";
 import { stopSequences } from "@/lib/crm/db";
 
-export type FormResult = { ok?: boolean; message?: string; errors?: Record<string, string>; stamp?: number; values?: Record<string, string> };
+export type FormResult = FormState;
 
 const refresh = () => revalidatePath("/admin/crm", "layout");
 const failed = (error: unknown): FormResult => {
@@ -37,21 +39,13 @@ const errorsOf = (issues: z.core.$ZodIssue[]) => {
   return errors;
 };
 const idSchema = z.coerce.number().int().positive();
-const fields = (form: FormData) => Object.fromEntries([...form.entries()].filter(([, v]) => typeof v === "string")) as Record<string, string>;
 
 /* ---------------------------------------------------------------- Sending */
 
 export async function sendEmail(leadId: number, _previous: FormResult, form: FormData): Promise<FormResult> {
   await requireAdmin();
-  const values = fields(form);
-  const parsed = z
-    .object({
-      subject: z.string().trim().min(1, "Add a subject.").max(200),
-      body: z.string().trim().min(1, "Write the email.").max(10000),
-      replyTo: z.union([z.literal(""), idSchema]).optional(),
-    })
-    .safeParse(values);
-  if (!parsed.success) return { message: "Check the email.", errors: errorsOf(parsed.error.issues), values, stamp: Date.now() };
+  const parsed = parseForm(sendEmailSchema, form, "Check the email.");
+  if (!parsed.success) return parsed.state;
   try {
     const lead = await getLead(idSchema.parse(leadId));
     if (!lead) return { message: "That lead no longer exists." };
@@ -66,10 +60,10 @@ export async function sendEmail(leadId: number, _previous: FormResult, form: For
       inReplyTo: answering?.lead_id === lead.id ? answering.message_id || undefined : undefined,
     });
   } catch (error) {
-    return { ...failed(error), values };
+    return { ...failed(error), values: echoValues(form) };
   }
   refresh();
-  return { ok: true, message: "Sent.", stamp: Date.now() };
+  return formSuccess("Sent.");
 }
 
 export async function discardEmail(id: number) {
@@ -122,16 +116,15 @@ export async function removeSequence(id: number) {
 
 export async function saveTemplateAction(id: number | null, _previous: FormResult, form: FormData): Promise<FormResult> {
   await requireAdmin();
-  const values = fields(form);
-  const parsed = templateSchema.safeParse(values);
-  if (!parsed.success) return { message: "Check the highlighted fields.", errors: errorsOf(parsed.error.issues), values, stamp: Date.now() };
+  const parsed = parseForm(templateSchema, form);
+  if (!parsed.success) return parsed.state;
   try {
     await saveTemplate(id === null ? null : idSchema.parse(id), parsed.data);
   } catch (error) {
-    return { ...failed(error), values };
+    return { ...failed(error), values: echoValues(form) };
   }
   refresh();
-  return { ok: true, message: "Saved.", stamp: Date.now() };
+  return formSuccess("Saved.");
 }
 
 export async function removeTemplate(id: number): Promise<{ error?: string }> {
@@ -149,29 +142,28 @@ export async function removeTemplate(id: number): Promise<{ error?: string }> {
 
 export async function saveSettingsAction(_previous: FormResult, form: FormData): Promise<FormResult> {
   await requireAdmin();
-  const values = fields(form);
-  const parsed = settingsSchema.safeParse({ ...values, weekdaysOnly: form.get("weekdaysOnly") === "on", sequenceApproval: form.get("sequenceApproval") === "on", welcomeTemplateId: values.welcomeTemplateId || null });
-  if (!parsed.success) return { message: "Check the highlighted fields.", errors: errorsOf(parsed.error.issues), values, stamp: Date.now() };
+  const parsed = parseForm(settingsFormSchema, form);
+  if (!parsed.success) return parsed.state;
   try {
     await saveSettings(parsed.data);
   } catch (error) {
-    return { ...failed(error), values };
+    return { ...failed(error), values: echoValues(form) };
   }
   refresh();
-  return { ok: true, message: "Saved.", stamp: Date.now() };
+  return formSuccess("Saved.");
 }
 
 export async function addToDoNotContact(_previous: FormResult, form: FormData): Promise<FormResult> {
   await requireAdmin();
-  const parsed = z.object({ email: z.email("That email doesn't look right."), note: z.string().trim().max(300) }).safeParse({ email: String(form.get("email") ?? "").trim(), note: form.get("note") ?? "" });
-  if (!parsed.success) return { message: parsed.error.issues[0].message, stamp: Date.now() };
+  const parsed = parseForm(doNotContactSchema, form);
+  if (!parsed.success) return parsed.state;
   try {
     await suppress(parsed.data.email, "manual", parsed.data.note);
   } catch (error) {
-    return failed(error);
+    return { ...failed(error), values: echoValues(form) };
   }
   refresh();
-  return { ok: true, message: "Added.", stamp: Date.now() };
+  return formSuccess("Added.");
 }
 
 export async function removeFromDoNotContact(email: string) {

@@ -5,16 +5,11 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { addActivities, countOutreach, createLead, deleteActivity, deleteLead, getLead, updateLead } from "@/lib/crm/db";
-import { ACTIVITY_KINDS, CHANNEL_KEYS, leadSchema, STAGE_KEYS, type LeadInput } from "@/lib/crm/schema";
+import { ACTIVITY_KINDS, CHANNEL_KEYS, STAGE_KEYS } from "@/lib/crm/schema";
+import { formError, formSuccess, parseForm, type FormState } from "@/lib/forms";
+import { leadFormSchema, noteSchema } from "@/lib/schemas/crm";
 
-export type LeadFormState = {
-  message?: string;
-  saved?: boolean;
-  errors?: Partial<Record<keyof LeadInput, string>>;
-  /** What was typed, so the form can show it again: React empties a form after it is sent. */
-  values?: Record<string, string>;
-  stamp?: number;
-};
+export type LeadFormState = FormState;
 
 const refresh = () => revalidatePath("/admin/crm", "layout");
 const problem = (error: unknown) => {
@@ -25,24 +20,19 @@ const problem = (error: unknown) => {
 /** Creates a lead when `id` is null, otherwise saves the one with that id. */
 export async function saveLead(id: number | null, _previous: LeadFormState, form: FormData): Promise<LeadFormState> {
   await requireAdmin();
-  const fields = Object.fromEntries(Object.keys(leadSchema.shape).map((k) => [k, String(form.get(k) ?? "")]));
-  const parsed = leadSchema.safeParse({ ...fields, value_usd: fields.value_usd || "0" });
-  if (!parsed.success) {
-    const errors: LeadFormState["errors"] = {};
-    for (const issue of parsed.error.issues) errors[issue.path[0] as keyof LeadInput] ??= issue.message;
-    return { message: "Check the highlighted fields.", errors, values: { ...fields, note: String(form.get("note") ?? "") }, stamp: Date.now() };
-  }
+  const parsed = parseForm(leadFormSchema, form);
+  if (!parsed.success) return parsed.state;
+  const { note, ...lead } = parsed.data;
   let created: number;
   try {
     if (id !== null) {
-      await updateLead(id, parsed.data);
+      await updateLead(id, lead);
       refresh();
-      return { saved: true, message: "Saved.", stamp: Date.now() };
+      return formSuccess("Saved.");
     }
-    const note = String(form.get("note") ?? "").trim().slice(0, 5000);
-    created = await createLead(parsed.data, note ? { kind: "note", body: note } : undefined);
+    created = await createLead(lead, note ? { kind: "note", body: note } : undefined);
   } catch (error) {
-    return { message: problem(error), values: { ...fields, note: String(form.get("note") ?? "") }, stamp: Date.now() };
+    return formError(problem(error), form);
   }
   refresh();
   redirect(`/admin/crm/leads/${created}`);
@@ -63,24 +53,19 @@ export async function moveLead(id: number, stage: string): Promise<{ error?: str
   return {};
 }
 
-export type NoteState = { message?: string; added?: number };
+export type NoteState = FormState;
 
-export async function addNote(id: number, previous: NoteState, form: FormData): Promise<NoteState> {
+export async function addNote(id: number, _previous: NoteState, form: FormData): Promise<NoteState> {
   await requireAdmin();
-  const parsed = z
-    .object({
-      kind: z.enum(ACTIVITY_KINDS.map((k) => k[0])),
-      body: z.string().trim().min(1, "Write something first.").max(5000, "Keep it under 5,000 characters."),
-    })
-    .safeParse({ kind: form.get("kind"), body: form.get("body") });
-  if (!parsed.success) return { message: parsed.error.issues[0].message };
+  const parsed = parseForm(noteSchema, form);
+  if (!parsed.success) return parsed.state;
   try {
-    await addActivities([{ lead_id: idSchema.parse(id), ...parsed.data }]);
+    await addActivities([{ lead_id: idSchema.parse(id), kind: parsed.data.kind as (typeof ACTIVITY_KINDS)[number][0], body: parsed.data.body }]);
   } catch (error) {
-    return { message: problem(error) };
+    return formError(problem(error), form);
   }
   refresh();
-  return { added: (previous.added ?? 0) + 1 };
+  return formSuccess("Added to the history.");
 }
 
 export async function removeActivity(id: number) {

@@ -11,13 +11,13 @@ import {
   markDelivered,
   markPaid,
   markProposalSent,
-  paymentSchema,
-  proposalSchema,
   saveProposal,
   withdrawProposal,
   writeProposalWithAgent,
 } from "@/lib/crm/after-sale";
 import "@/lib/crm/automation";
+import { echoValues, parseForm } from "@/lib/forms";
+import { deliveredSchema, newProposalSchema, paymentSchema, proposalFormSchema } from "@/lib/schemas/crm";
 import type { FormResult } from "./email-actions";
 
 const refresh = () => revalidatePath("/admin/crm", "layout");
@@ -26,37 +26,30 @@ const failed = (error: unknown): FormResult => {
   console.error("CRM sale action failed", error);
   return { message: error instanceof Error ? error.message : "Something went wrong. Try again.", stamp: Date.now() };
 };
-async function run(work: () => Promise<unknown>, message: string): Promise<FormResult> {
+/** Runs one change. With the form, what was typed comes back if it fails, so no edit is lost. */
+async function run(work: () => Promise<unknown>, message: string, form?: FormData): Promise<FormResult> {
   await requireAdmin();
   try {
     await work();
   } catch (error) {
-    return failed(error);
+    return { ...failed(error), values: form ? echoValues(form) : undefined };
   }
   refresh();
   return { ok: true, message, stamp: Date.now() };
 }
 
-export async function newProposal(leadId: number, _previous: FormResult, form: FormData) {
-  return run(() => createProposal(idSchema.parse(leadId), String(form.get("package") ?? "")), "Draft ready below.");
+export async function newProposal(leadId: number, _previous: FormResult, form: FormData): Promise<FormResult> {
+  await requireAdmin();
+  const parsed = parseForm(newProposalSchema, form);
+  if (!parsed.success) return parsed.state;
+  return run(() => createProposal(idSchema.parse(leadId), parsed.data.package), "Draft ready below.", form);
 }
 
 export async function saveProposalAction(id: number, _previous: FormResult, form: FormData): Promise<FormResult> {
   await requireAdmin();
-  const parsed = proposalSchema.safeParse({
-    title: form.get("title"),
-    intro: form.get("intro") ?? "",
-    scope: String(form.get("scope") ?? "")
-      .split("\n")
-      .map((l) => l.replace(/^[-*•]\s*/, "").trim())
-      .filter(Boolean),
-    price_usd: form.get("price_usd"),
-    timeline: form.get("timeline") ?? "",
-    payment_plan: form.get("payment_plan"),
-    valid_until: form.get("valid_until") ?? "",
-  });
-  if (!parsed.success) return { message: parsed.error.issues[0].message, stamp: Date.now() };
-  return run(() => saveProposal(idSchema.parse(id), parsed.data), "Saved.");
+  const parsed = parseForm(proposalFormSchema, form);
+  if (!parsed.success) return parsed.state;
+  return run(() => saveProposal(idSchema.parse(id), parsed.data), "Saved.", form);
 }
 
 export const proposalWithAgent = async (id: number) => run(() => writeProposalWithAgent(idSchema.parse(id)), "Rewritten. Check it before sending.");
@@ -65,9 +58,9 @@ export const withdrawProposalAction = async (id: number) => run(() => withdrawPr
 
 export async function addPaymentAction(leadId: number, _previous: FormResult, form: FormData): Promise<FormResult> {
   await requireAdmin();
-  const parsed = paymentSchema.safeParse({ label: form.get("label"), amount_usd: form.get("amount_usd"), due_on: form.get("due_on") ?? "", status: form.get("status") });
-  if (!parsed.success) return { message: parsed.error.issues[0].message, stamp: Date.now() };
-  return run(() => addPayment(idSchema.parse(leadId), parsed.data), "Added.");
+  const parsed = parseForm(paymentSchema, form);
+  if (!parsed.success) return parsed.state;
+  return run(() => addPayment(idSchema.parse(leadId), parsed.data), "Added.", form);
 }
 
 export const paidAction = async (id: number) => run(() => markPaid(idSchema.parse(id)), "Marked paid.");
@@ -75,7 +68,8 @@ export const invoiceAction = async (id: number) => run(() => invoicePayment(idSc
 export const cancelPaymentAction = async (id: number) => run(() => cancelPayment(idSchema.parse(id)), "Cancelled.");
 
 export async function deliveredAction(leadId: number, _previous: FormResult, form: FormData): Promise<FormResult> {
-  const on = z.iso.date().safeParse(form.get("on"));
-  if (!on.success) return { message: "Pick the launch date.", stamp: Date.now() };
-  return run(() => markDelivered(idSchema.parse(leadId), on.data), "Done. The follow-ups are planned.");
+  await requireAdmin();
+  const parsed = parseForm(deliveredSchema, form);
+  if (!parsed.success) return parsed.state;
+  return run(() => markDelivered(idSchema.parse(leadId), parsed.data.on), "Done. The follow-ups are planned.", form);
 }

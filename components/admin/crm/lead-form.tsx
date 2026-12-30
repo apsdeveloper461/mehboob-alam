@@ -1,109 +1,73 @@
 "use client";
 
-import { useActionState, useId } from "react";
-import { saveLead, type LeadFormState } from "@/app/admin/crm-actions";
-import { Field, inputClass } from "@/components/admin/form";
-import { DEAL_PACKAGES, SOURCES, STAGES, type Lead, type LeadInput } from "@/lib/crm/schema";
+import { GlobeIcon, MailIcon, PhoneIcon } from "lucide-react";
+import { saveLead } from "@/app/admin/crm-actions";
+import { CheckboxField, DateField, FormMessage, SelectField, SubmitButton, TextareaField, TextField, ZodForm, type Option } from "@/components/form";
+import { Section } from "@/components/blocks/page";
+import { DEAL_PACKAGES, SOURCES, STAGES, type Lead } from "@/lib/crm/schema";
+import { leadFormSchema, NONE } from "@/lib/schemas/crm";
 
 type Values = Partial<Lead>;
 
-function Input({ name, label, values, errors, type = "text", hint, placeholder, className }: { name: keyof LeadInput; label: string; values: Values; errors?: LeadFormState["errors"]; type?: string; hint?: string; placeholder?: string; className?: string }) {
-  const id = useId();
-  const error = errors?.[name];
-  return (
-    <Field id={id} label={label} hint={hint} error={error} className={className}>
-      <input
-        id={id}
-        name={name}
-        type={type}
-        defaultValue={values[name] == null ? "" : String(values[name])}
-        placeholder={placeholder}
-        min={type === "number" ? 0 : undefined}
-        step={type === "number" ? 1 : undefined}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error || hint ? `${id}-note` : undefined}
-        className={inputClass}
-      />
-    </Field>
-  );
-}
-
-function Select({ name, label, values, options, hint }: { name: keyof LeadInput; label: string; values: Values; options: readonly (readonly [string, string, ...string[]])[]; hint?: string }) {
-  const id = useId();
-  return (
-    <Field id={id} label={label} hint={hint}>
-      <select id={id} name={name} defaultValue={String(values[name] ?? options[0][0])} className={inputClass}>
-        {options.map(([value, text]) => (
-          <option key={value} value={value}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </Field>
-  );
-}
+const options = (list: readonly (readonly [string, string, ...string[]])[]): Option[] => list.map(([value, label]) => ({ value, label }));
+const text = (value: unknown) => (value == null ? "" : String(value));
 
 /** Adds a lead, or edits one when `lead` is given. */
 export function LeadForm({ lead, prefill }: { lead?: Lead; prefill?: Values }) {
-  const [state, action, pending] = useActionState(saveLead.bind(null, lead?.id ?? null), {});
-  const values = (state.values ?? lead ?? { source: "linkedin", stage: "new", ...Object.fromEntries(Object.entries(prefill ?? {}).filter(([, v]) => v)) }) as Values & { note?: string };
-  const e = state.errors;
-  const noteId = useId();
-  const packages: [string, string][] = [["", "Not decided"], ...DEAL_PACKAGES.map(([name, usd]): [string, string] => [name, usd ? `${name} ($${usd.toLocaleString("en-US")})` : name])];
-  if (lead?.package && !packages.some(([p]) => p === lead.package)) packages.push([lead.package, lead.package]);
+  const values: Values = lead ?? { source: "linkedin", stage: "new", ...Object.fromEntries(Object.entries(prefill ?? {}).filter(([, v]) => v)) };
+  const packages: Option[] = [{ value: NONE, label: "Not decided" }, ...DEAL_PACKAGES.map(([name, usd]) => ({ value: name, label: usd ? `${name} ($${usd.toLocaleString("en-US")})` : name }))];
+  if (lead?.package && !packages.some((p) => p.value === lead.package)) packages.push({ value: lead.package, label: lead.package });
 
   return (
-    <form key={state.stamp ?? 0} action={action} className="space-y-6" noValidate>
-      <section className="rounded-lg bg-paper p-5 md:p-7">
-        <h2 className="text-xl font-bold">Who</h2>
-        <div className="mt-5 grid gap-5 md:grid-cols-2">
-          <Input name="name" label="Name" values={values} errors={e} />
-          <Input name="business" label="Business" values={values} errors={e} />
-          <Input name="kind" label="Type of business" values={values} errors={e} placeholder="Clinic, salon, startup" />
-          <Input name="country" label="Country" values={values} errors={e} />
-          <Input name="email" label="Email" type="email" values={values} errors={e} />
-          <Input name="phone" label="Phone or WhatsApp" type="tel" values={values} errors={e} />
-          <Input name="link" label="Website or profile link" type="url" values={values} errors={e} placeholder="https://" className="md:col-span-2" />
-          <Input name="time_zone" label="Time zone" values={values} errors={e} placeholder="Europe/London" hint="Empty: guessed from the country. Emails go out in their office hours." />
-          <label className="flex items-center gap-3 self-center font-semibold">
-            <input type="checkbox" name="sole_trader" defaultChecked={Boolean(values.sole_trader)} className="size-5 accent-cobalt" /> Sole trader (UK: needs consent before automatic email)
-          </label>
-          <Input name="opener" label="Personal opening line" values={values} errors={e} placeholder="Saw your clinic just opened a second branch in Leeds." hint="Fills {{opener}} in templates. One true, specific sentence." className="md:col-span-2" />
+    <ZodForm schema={leadFormSchema} action={saveLead.bind(null, lead?.id ?? null)} className="gap-6">
+      <Section title="Who">
+        <div className="grid gap-5 md:grid-cols-2">
+          <TextField name="name" label="Name" defaultValue={text(values.name)} maxLength={200} />
+          <TextField name="business" label="Business" optional defaultValue={text(values.business)} maxLength={200} />
+          <TextField name="kind" label="Type of business" optional defaultValue={text(values.kind)} placeholder="Clinic, salon, startup" maxLength={100} />
+          <TextField name="country" label="Country" optional defaultValue={text(values.country)} maxLength={80} />
+          <TextField name="email" label="Email" optional type="email" icon={MailIcon} defaultValue={text(values.email)} maxLength={200} />
+          <TextField name="phone" label="Phone or WhatsApp" optional type="tel" icon={PhoneIcon} defaultValue={text(values.phone)} maxLength={50} />
+          <TextField name="link" label="Website or profile link" optional type="url" icon={GlobeIcon} defaultValue={text(values.link)} placeholder="https://" maxLength={500} className="md:col-span-2" />
+          <TextField name="time_zone" label="Time zone" optional defaultValue={text(values.time_zone)} placeholder="Europe/London" maxLength={60} description="Empty: guessed from the country. Emails go out in their office hours." />
+          <CheckboxField name="sole_trader" label="Sole trader" description="UK: needs consent before automatic email." defaultChecked={Boolean(values.sole_trader)} className="self-center" />
+          <TextField
+            name="opener"
+            label="Personal opening line"
+            optional
+            defaultValue={text(values.opener)}
+            placeholder="Saw your clinic just opened a second branch in Leeds."
+            maxLength={500}
+            description="Fills {{opener}} in templates. One true, specific sentence."
+            className="md:col-span-2"
+          />
         </div>
-      </section>
+      </Section>
 
-      <section className="rounded-lg bg-paper p-5 md:p-7">
-        <h2 className="text-xl font-bold">Deal</h2>
-        <div className="mt-5 grid gap-5 md:grid-cols-2">
-          <Select name="source" label="Where they came from" values={values} options={SOURCES} />
-          <Select name="stage" label="Stage" values={values} options={STAGES} />
-          <Select name="package" label="Package" values={values} options={packages} />
-          <Input name="value_usd" label="Deal value in dollars" type="number" values={values} errors={e} hint="Left at 0, it takes the package price." />
-          <Input name="lost_reason" label="Why it was lost" values={values} errors={e} hint="Only for lost deals: price, timing, no reply." className="md:col-span-2" />
+      <Section title="Deal">
+        <div className="grid gap-5 md:grid-cols-2">
+          <SelectField name="source" label="Where they came from" options={options(SOURCES)} defaultValue={text(values.source) || SOURCES[0][0]} />
+          <SelectField name="stage" label="Stage" options={options(STAGES)} defaultValue={text(values.stage) || STAGES[0][0]} />
+          <SelectField name="package" label="Package" options={packages} defaultValue={text(values.package) || NONE} />
+          <TextField name="value_usd" label="Deal value" prefix="$" inputMode="numeric" defaultValue={text(values.value_usd ?? 0)} description="Left at 0, it takes the package price." />
+          <TextField name="lost_reason" label="Why it was lost" optional defaultValue={text(values.lost_reason)} maxLength={300} description="Only for lost deals: price, timing, no reply." className="md:col-span-2" />
         </div>
-      </section>
+      </Section>
 
-      <section className="rounded-lg bg-paper p-5 md:p-7">
-        <h2 className="text-xl font-bold">Next step</h2>
-        <div className="mt-5 grid gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <Input name="next_step" label="What to do next" values={values} errors={e} placeholder="Send portfolio link" />
-          <Input name="next_step_on" label="By when" type="date" values={values} errors={e} />
-          {!lead && (
-            <Field id={noteId} label="First note" hint="Optional: how you found them, what they need." className="md:col-span-2">
-              <textarea id={noteId} name="note" rows={3} defaultValue={values.note ?? ""} className={`${inputClass} resize-y`} />
-            </Field>
-          )}
+      <Section title="Next step">
+        <div className="grid gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <TextField name="next_step" label="What to do next" optional defaultValue={text(values.next_step)} placeholder="Send portfolio link" maxLength={300} />
+          <DateField name="next_step_on" label="By when" optional defaultValue={text(values.next_step_on)} />
+          {!lead && <TextareaField name="note" label="First note" optional rows={3} maxLength={5000} description="How you found them, what they need." className="md:col-span-2" />}
         </div>
-      </section>
+      </Section>
 
-      <div className="flex flex-wrap items-center gap-4">
-        <button className="btn btn-solid min-h-11 py-2 disabled:opacity-45" disabled={pending}>
+      <div className="flex flex-col gap-4">
+        <SubmitButton size="lg" pendingLabel="Saving" className="self-start">
           {lead ? "Save changes" : "Add lead"}
-        </button>
-        <p role="status" className={state.saved ? "text-ink-soft" : "font-semibold text-pomegranate"}>
-          {pending ? "Saving" : state.message}
-        </p>
+        </SubmitButton>
+        <FormMessage />
       </div>
-    </form>
+    </ZodForm>
   );
 }

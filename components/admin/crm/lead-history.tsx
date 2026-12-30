@@ -1,38 +1,21 @@
 "use client";
 
-import { useActionState, useId, useState, useTransition } from "react";
-import { addNote, completeStep, removeActivity, removeLead, type NoteState } from "@/app/admin/crm-actions";
-import { inputClass } from "@/components/admin/form";
+import { useState, useTransition } from "react";
+import { addNote, completeStep, removeActivity, removeLead } from "@/app/admin/crm-actions";
+import { RadioField, SubmitButton, TextareaField, ZodForm } from "@/components/form";
+import { noteSchema } from "@/lib/schemas/crm";
 import { ACTIVITY_KINDS, activityLabel, formatWhen, type Activity, type Lead } from "@/lib/crm/schema";
 
 /** Write down what happened: a note, a message sent, a call, an email. */
 export function NoteForm({ leadId }: { leadId: number }) {
-  const [state, action, pending] = useActionState<NoteState, FormData>(addNote.bind(null, leadId), {});
-  const id = useId();
   return (
-    <form key={state.added ?? 0} action={action} className="space-y-3">
-      <div className="flex flex-wrap gap-x-5 gap-y-2" role="radiogroup" aria-label="What happened">
-        {ACTIVITY_KINDS.map(([kind, label], i) => (
-          <label key={kind} className="flex items-center gap-2 font-semibold">
-            <input type="radio" name="kind" value={kind} defaultChecked={i === 0} className="size-4 accent-cobalt" /> {label}
-          </label>
-        ))}
-      </div>
-      <label htmlFor={id} className="sr-only">
-        What happened
-      </label>
-      <textarea id={id} name="body" rows={3} required placeholder="They asked for a price for 3 pages…" className={`${inputClass} resize-y`} />
-      <div className="flex flex-wrap items-center gap-4">
-        <button className="btn btn-solid min-h-10 py-1.5 disabled:opacity-45" disabled={pending}>
-          Add to history
-        </button>
-        {state.message && (
-          <p role="alert" className="font-semibold text-pomegranate">
-            {state.message}
-          </p>
-        )}
-      </div>
-    </form>
+    <ZodForm schema={noteSchema} action={addNote.bind(null, leadId)} className="gap-3">
+      <RadioField name="kind" label="What happened" orientation="horizontal" defaultValue={ACTIVITY_KINDS[0][0]} options={ACTIVITY_KINDS.map(([value, label]) => ({ value, label }))} />
+      <TextareaField name="body" label="Details" rows={3} maxLength={5000} counter={false} placeholder="They asked for a price for 3 pages…" />
+      <SubmitButton pendingLabel="Adding" className="self-start">
+        Add to history
+      </SubmitButton>
+    </ZodForm>
   );
 }
 
