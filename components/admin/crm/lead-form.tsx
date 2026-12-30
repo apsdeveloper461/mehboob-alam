@@ -44,9 +44,9 @@ function Select({ name, label, values, options, hint }: { name: keyof LeadInput;
 }
 
 /** Adds a lead, or edits one when `lead` is given. */
-export function LeadForm({ lead }: { lead?: Lead }) {
+export function LeadForm({ lead, prefill }: { lead?: Lead; prefill?: Values }) {
   const [state, action, pending] = useActionState(saveLead.bind(null, lead?.id ?? null), {});
-  const values = (state.values ?? lead ?? { source: "linkedin", stage: "new" }) as Values & { note?: string };
+  const values = (state.values ?? lead ?? { source: "linkedin", stage: "new", ...Object.fromEntries(Object.entries(prefill ?? {}).filter(([, v]) => v)) }) as Values & { note?: string };
   const e = state.errors;
   const noteId = useId();
   const packages: [string, string][] = [["", "Not decided"], ...DEAL_PACKAGES.map(([name, usd]): [string, string] => [name, usd ? `${name} ($${usd.toLocaleString("en-US")})` : name])];

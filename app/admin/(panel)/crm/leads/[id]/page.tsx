@@ -10,6 +10,8 @@ import { ComposeEmail, EmailList, SequenceControl } from "@/components/admin/crm
 import { fillValues, getSettings, leadEnrollments, listEmails, listSequences, listTemplates, whyNotEmail } from "@/lib/crm/email";
 import { isUk } from "@/lib/crm/email-schema";
 import { mailReady } from "@/lib/crm/mail";
+import { CallBrief, DraftWithAgent, ResearchPanel } from "@/components/admin/crm/agent-ui";
+import { agentsReady } from "@/lib/crm/agents";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
@@ -30,6 +32,8 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   const names = new Map(sequences.map((s) => [s.id, s.name]));
   const runs = enrollments.map((enrollment) => ({ enrollment, name: names.get(enrollment.sequence_id) ?? "A deleted sequence" }));
   const active = runs.find((r) => r.enrollment.status === "active");
+  const agents = agentsReady();
+  const firstContact = !emails.some((e) => e.direction === "out" && e.status !== "draft" && e.status !== "rejected");
   const soleTraderWarning = lead.sole_trader && isUk(lead.country) ? "UK sole trader: write only if they asked or agreed to hear from you. Sequences are off for them." : undefined;
 
   const contact = [
@@ -71,10 +75,28 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
       </section>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        <LeadForm lead={lead} />
+        <div className="space-y-6">
+          <section className="rounded-lg bg-paper p-5 md:p-7">
+            <h2 className="mb-4 text-xl font-bold">Research</h2>
+            <ResearchPanel lead={lead} ready={agents} />
+          </section>
+          {(lead.call_at || lead.call_brief || ["replied", "call_booked", "proposal_sent"].includes(lead.stage)) && (
+            <section id="brief" className="rounded-lg bg-paper p-5 md:p-7">
+              <h2 className="mb-4 text-xl font-bold">Call brief</h2>
+              <CallBrief lead={lead} ready={agents} />
+            </section>
+          )}
+          <LeadForm lead={lead} />
+        </div>
         <div className="space-y-6">
           <section id="write" className="rounded-lg bg-paper p-5 md:p-7">
             <h2 className="mb-4 text-xl font-bold">{replyTo ? "Reply" : "Write an email"}</h2>
+            {!replyTo && !blocked && (
+              <div className="mb-6 border-b border-ink/10 pb-6">
+                <h3 className="mb-3 font-bold">Ask the writer agent</h3>
+                <DraftWithAgent leadId={lead.id} hasEmail={Boolean(lead.email)} ready={agents} firstContact={firstContact} />
+              </div>
+            )}
             <ComposeEmail key={replyTo?.id ?? "new"} leadId={lead.id} templates={templates} values={fillValues(lead, settings)} blocked={blocked ?? undefined} warning={soleTraderWarning} replyTo={replyTo} />
           </section>
           <section className="rounded-lg bg-paper p-5 md:p-7">

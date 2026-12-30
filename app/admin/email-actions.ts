@@ -150,7 +150,7 @@ export async function removeTemplate(id: number): Promise<{ error?: string }> {
 export async function saveSettingsAction(_previous: FormResult, form: FormData): Promise<FormResult> {
   await requireAdmin();
   const values = fields(form);
-  const parsed = settingsSchema.safeParse({ ...values, weekdaysOnly: form.get("weekdaysOnly") === "on", welcomeTemplateId: values.welcomeTemplateId || null });
+  const parsed = settingsSchema.safeParse({ ...values, weekdaysOnly: form.get("weekdaysOnly") === "on", sequenceApproval: form.get("sequenceApproval") === "on", welcomeTemplateId: values.welcomeTemplateId || null });
   if (!parsed.success) return { message: "Check the highlighted fields.", errors: errorsOf(parsed.error.issues), values, stamp: Date.now() };
   try {
     await saveSettings(parsed.data);

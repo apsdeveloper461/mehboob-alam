@@ -63,6 +63,8 @@ export type Email = {
   send_at: string | null;
   sent_at: string | null;
   error: string;
+  reply_category: string;
+  agent_note: string;
   created_at: string;
 };
 
@@ -92,6 +94,7 @@ export const settingsSchema = z
     lostRevisitDays: z.coerce.number().int().min(0).max(730),
     welcomeTemplateId: z.coerce.number().int().positive().nullable(),
     paymentCheckDays: z.coerce.number().int().min(0).max(60),
+    sequenceApproval: z.boolean(),
   })
   .refine((s) => s.endHour > s.startHour, { message: "End after the start.", path: ["endHour"] });
 export type CrmSettings = z.infer<typeof settingsSchema>;
@@ -108,6 +111,7 @@ export const DEFAULT_SETTINGS: CrmSettings = {
   lostRevisitDays: 90,
   welcomeTemplateId: null,
   paymentCheckDays: 3,
+  sequenceApproval: false,
 };
 
 /* --------------------------------------------------------------- Fill-ins */
