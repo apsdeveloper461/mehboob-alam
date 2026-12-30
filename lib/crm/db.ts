@@ -255,3 +255,61 @@ export async function leadFromBooking(b: Booking) {
 export async function ping() {
   must(await db().from("crm_outreach").select("day").limit(1));
 }
+
+/* ----------------------------------------------------------------- Charts */
+
+export type MonthPoint = { month: string; messages: number; leads: number; calls: number; clients: number };
+
+/** The last few months on your clock, oldest first, as yyyy-mm. */
+function lastMonths(count: number) {
+  const [y, m] = todayHere().split("-").map(Number);
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date(Date.UTC(y, m - 1 - (count - 1 - i), 1));
+    return d.toISOString().slice(0, 7);
+  });
+}
+
+const monthOf = (iso: string) => todayHere(new Date(iso)).slice(0, 7);
+
+/** Messages, new leads, calls booked and clients won per month, for the trend charts. */
+export async function monthlyTrend(count = 6): Promise<MonthPoint[]> {
+  const months = lastMonths(count);
+  const startDay = `${months[0]}-01`;
+  const startAt = `${startDay}T00:00:00${ZONE_OFFSET}`;
+  const [outreach, leads, moves] = await Promise.all([
+    db().from("crm_outreach").select("day,sent").gte("day", startDay).limit(5000),
+    db().from("crm_leads").select("created_at").gte("created_at", startAt).limit(5000),
+    db().from("crm_activities").select("lead_id,stage,created_at").in("stage", ["call_booked", "won"]).gte("created_at", startAt).limit(5000),
+  ]);
+  const points = new Map(months.map((month) => [month, { month, messages: 0, leads: 0, calls: 0, clients: 0 }]));
+  for (const r of must(outreach) as { day: string; sent: number }[]) {
+    const p = points.get(r.day.slice(0, 7));
+    if (p) p.messages += r.sent;
+  }
+  for (const r of must(leads) as { created_at: string }[]) {
+    const p = points.get(monthOf(r.created_at));
+    if (p) p.leads += 1;
+  }
+  // A lead counts once a month per stage, even if it went back and forth.
+  const seen = new Set<string>();
+  for (const r of must(moves) as { lead_id: number; stage: string; created_at: string }[]) {
+    const month = monthOf(r.created_at);
+    const key = `${month}:${r.stage}:${r.lead_id}`;
+    const p = points.get(month);
+    if (!p || seen.has(key)) continue;
+    seen.add(key);
+    if (r.stage === "call_booked") p.calls += 1;
+    else p.clients += 1;
+  }
+  return [...points.values()];
+}
+
+/** Messages sent each day for the last few weeks, oldest first, with empty days as 0. */
+export async function dailyOutreach(days = 30): Promise<{ day: string; sent: number }[]> {
+  const today = todayHere();
+  const list = Array.from({ length: days }, (_, i) => new Date(Date.parse(`${today}T00:00:00Z`) - (days - 1 - i) * 86_400_000).toISOString().slice(0, 10));
+  const rows = must(await db().from("crm_outreach").select("day,sent").gte("day", list[0])) as { day: string; sent: number }[];
+  const sums = new Map<string, number>();
+  for (const r of rows) sums.set(r.day, (sums.get(r.day) ?? 0) + r.sent);
+  return list.map((day) => ({ day, sent: sums.get(day) ?? 0 }));
+}
