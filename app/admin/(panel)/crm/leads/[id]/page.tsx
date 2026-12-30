@@ -6,6 +6,10 @@ import { LeadForm } from "@/components/admin/crm/lead-form";
 import { requireAdmin } from "@/lib/auth";
 import { crmConnected, getLead, listActivities } from "@/lib/crm/db";
 import { formatWhen, sourceLabel, usd } from "@/lib/crm/schema";
+import { ComposeEmail, EmailList, SequenceControl } from "@/components/admin/crm/email-ui";
+import { fillValues, getSettings, leadEnrollments, listEmails, listSequences, listTemplates, whyNotEmail } from "@/lib/crm/email";
+import { isUk } from "@/lib/crm/email-schema";
+import { mailReady } from "@/lib/crm/mail";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
@@ -13,13 +17,20 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: (await getLead(id))?.name ?? "Lead" };
 }
 
-export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function LeadPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ reply?: string }> }) {
   await requireAdmin();
   if (!crmConnected()) return <CrmSetup />;
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id) || id < 1) notFound();
-  const [lead, history] = await Promise.all([getLead(id), listActivities(id)]);
+  const [lead, history, emails, templates, sequences, enrollments, settings] = await Promise.all([getLead(id), listActivities(id), listEmails(id), listTemplates(), listSequences(), leadEnrollments(id), getSettings()]);
   if (!lead) notFound();
+  const blocked = mailReady() ? await whyNotEmail(lead, false) : "Email isn't set up yet. See Sales → Email.";
+  const replyId = Number((await searchParams).reply);
+  const replyTo = emails.find((e) => e.id === replyId && e.direction === "in");
+  const names = new Map(sequences.map((s) => [s.id, s.name]));
+  const runs = enrollments.map((enrollment) => ({ enrollment, name: names.get(enrollment.sequence_id) ?? "A deleted sequence" }));
+  const active = runs.find((r) => r.enrollment.status === "active");
+  const soleTraderWarning = lead.sole_trader && isUk(lead.country) ? "UK sole trader: write only if they asked or agreed to hear from you. Sequences are off for them." : undefined;
 
   const contact = [
     lead.email && (
@@ -62,6 +73,18 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <LeadForm lead={lead} />
         <div className="space-y-6">
+          <section id="write" className="rounded-lg bg-paper p-5 md:p-7">
+            <h2 className="mb-4 text-xl font-bold">{replyTo ? "Reply" : "Write an email"}</h2>
+            <ComposeEmail key={replyTo?.id ?? "new"} leadId={lead.id} templates={templates} values={fillValues(lead, settings)} blocked={blocked ?? undefined} warning={soleTraderWarning} replyTo={replyTo} />
+          </section>
+          <section className="rounded-lg bg-paper p-5 md:p-7">
+            <h2 className="mb-4 text-xl font-bold">Sequence</h2>
+            <SequenceControl leadId={lead.id} sequences={sequences} active={active} history={runs} />
+          </section>
+          <section className="rounded-lg bg-paper p-5 md:p-7">
+            <h2 className="mb-4 text-xl font-bold">Emails</h2>
+            <EmailList emails={emails} onReply />
+          </section>
           <section className="rounded-lg bg-paper p-5 md:p-7">
             <h2 className="mb-4 text-xl font-bold">Add to history</h2>
             <NoteForm leadId={lead.id} />

@@ -65,12 +65,15 @@ export function LeadRow({ lead }: { lead: Lead }) {
   );
 }
 
-export function CrmTabs({ current }: { current: "today" | "pipeline" | "leads" }) {
-  const tabs = [
+export type CrmTab = "today" | "pipeline" | "leads" | "email";
+
+export function CrmTabs({ current }: { current: CrmTab }) {
+  const tabs: [CrmTab, string, string][] = [
     ["today", "/admin/crm", "Today"],
     ["pipeline", "/admin/crm/pipeline", "Pipeline"],
     ["leads", "/admin/crm/leads", "Leads"],
-  ] as const;
+    ["email", "/admin/crm/email", "Email"],
+  ];
   return (
     <nav aria-label="Sales" className="mb-8 flex flex-wrap gap-2">
       {tabs.map(([key, href, label]) => (
