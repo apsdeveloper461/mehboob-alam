@@ -1,6 +1,5 @@
-import { FormPageSkeleton } from "@/components/blocks/skeletons";
+import { SeoSkeleton } from "@/components/admin/page-skeletons";
 
-/** Shown while this editor gets its data. */
 export default function Loading() {
-  return <FormPageSkeleton fields={6} />;
+  return <SeoSkeleton />;
 }

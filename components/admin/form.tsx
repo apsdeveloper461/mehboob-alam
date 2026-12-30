@@ -155,7 +155,7 @@ export function Editor<T extends object>({ initial, base, schema, save, isNew, s
       <div ref={root} className="pb-28">
         {children}
       </div>
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-card lg:left-64">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-card md:left-(--sidebar-width) md:group-has-data-[collapsible=icon]/sidebar-wrapper:left-(--sidebar-width-icon)">
         <div className="flex min-h-18 flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3 md:px-10">
           {leaving ? (
             <>

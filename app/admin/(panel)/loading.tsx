@@ -1,6 +1,5 @@
-import { ListPageSkeleton } from "@/components/blocks/skeletons";
+import { OverviewSkeleton } from "@/components/admin/page-skeletons";
 
-/** Shown while an admin page gets its data. */
 export default function Loading() {
-  return <ListPageSkeleton />;
+  return <OverviewSkeleton />;
 }

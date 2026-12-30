@@ -1,6 +1,5 @@
-import { FormPageSkeleton } from "@/components/blocks/skeletons";
+import { LeadDetailSkeleton } from "@/components/admin/page-skeletons";
 
-/** Shown while a lead's page gets its data. */
 export default function Loading() {
-  return <FormPageSkeleton fields={8} />;
+  return <LeadDetailSkeleton />;
 }

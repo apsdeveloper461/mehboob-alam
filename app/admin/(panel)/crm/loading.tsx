@@ -1,6 +1,5 @@
-import { DashboardSkeleton } from "@/components/blocks/skeletons";
+import { CrmTodaySkeleton } from "@/components/admin/page-skeletons";
 
-/** Shown while the sales pages gets its data. */
 export default function Loading() {
-  return <DashboardSkeleton />;
+  return <CrmTodaySkeleton />;
 }

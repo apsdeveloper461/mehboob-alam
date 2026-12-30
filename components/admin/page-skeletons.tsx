@@ -1,0 +1,778 @@
+import { cn } from "cn";
+import { ChartSkeleton, Loading, PageHeaderSkeleton, StatGridSkeleton, TableSkeleton } from "@/components/blocks/skeletons";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+
+/**
+ * One loading screen per admin page, each drawn in the shape of the page it
+ * stands in for, so nothing jumps when the real page arrives.
+ */
+
+const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+/* ------------------------------------------------------------ Pieces */
+
+/** A label over an input, or over a text area when `tall`. */
+function Field({ tall, className }: { tall?: boolean | string; className?: string }) {
+  return (
+    <div className={cn("flex flex-col gap-2", className)}>
+      <Skeleton className="h-4 w-24" />
+      <Skeleton className={cn("w-full", tall === true ? "h-28" : tall || "h-9")} />
+    </div>
+  );
+}
+
+function Fields({ count, columns = 2 }: { count: number; columns?: 2 | 3 | 4 }) {
+  return (
+    <div className={cn("grid gap-5", columns === 2 && "md:grid-cols-2", columns === 3 && "md:grid-cols-3", columns === 4 && "sm:grid-cols-2 lg:grid-cols-4")}>
+      {range(count).map((i) => (
+        <Field key={i} />
+      ))}
+    </div>
+  );
+}
+
+function Lines({ count, last = "w-2/3" }: { count: number; last?: string }) {
+  return (
+    <div className="flex flex-col gap-2">
+      {range(count).map((i) => (
+        <Skeleton key={i} className={cn("h-4", i === count - 1 ? last : "w-full")} />
+      ))}
+    </div>
+  );
+}
+
+/** A Card with a title and hint, like the editors' Panel. */
+function PanelSkeleton({ children, hint = true }: { children: React.ReactNode; hint?: boolean }) {
+  return (
+    <Card>
+      <CardHeader className="gap-2">
+        <Skeleton className="h-6 w-48" />
+        {hint && <Skeleton className="h-4 w-80 max-w-full" />}
+      </CardHeader>
+      <CardContent className="flex flex-col gap-5">{children}</CardContent>
+    </Card>
+  );
+}
+
+/** A CRM section: the soft block with a heading. */
+function SectionSkeleton({ children, className }: { children?: React.ReactNode; className?: string }) {
+  return (
+    <div className={cn("flex flex-col gap-4 rounded-lg bg-paper p-5 md:p-7", className)}>
+      <Skeleton className="h-7 w-44" />
+      {children}
+    </div>
+  );
+}
+
+/** The CRM tab row: five tabs on the left, "Add a lead" on the right. */
+function CrmTabsSkeleton() {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex gap-1 rounded-lg bg-muted p-1">
+        {["w-12", "w-15", "w-12", "w-16", "w-12"].map((w, i) => (
+          <Skeleton key={i} className={cn("h-7 bg-background", w)} />
+        ))}
+      </div>
+      <Skeleton className="h-8 w-28" />
+    </div>
+  );
+}
+
+/** The bar fixed to the bottom of every editor, with its save button. */
+function SaveBarSkeleton() {
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-card md:left-(--sidebar-width) md:group-has-data-[collapsible=icon]/sidebar-wrapper:left-(--sidebar-width-icon)">
+      <div className="flex min-h-18 items-center gap-5 px-5 py-3 md:px-10">
+        <Skeleton className="h-5 w-28" />
+        <Skeleton className="ml-auto h-10 w-32" />
+      </div>
+    </div>
+  );
+}
+
+/** A CRM page: title, the tab row, then the page's own blocks. */
+function CrmPage({ lines = 1, children }: { lines?: number; children: React.ReactNode }) {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={false} lines={lines} />
+      <CrmTabsSkeleton />
+      {children}
+    </Loading>
+  );
+}
+
+/** An editor page: title, its panels, and the save bar. */
+function EditorPage({ actions = 0, children }: { actions?: number; children: React.ReactNode }) {
+  return (
+    <Loading className="pb-28">
+      <PageHeaderSkeleton actions={actions} />
+      {children}
+      <SaveBarSkeleton />
+    </Loading>
+  );
+}
+
+function ListCard({ rows = 4 }: { rows?: number }) {
+  return (
+    <Card>
+      <CardHeader className="gap-2">
+        <Skeleton className="h-6 w-40" />
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {range(rows).map((i) => (
+          <div key={i} className="flex items-center gap-3">
+            <Skeleton className="h-5 flex-1" />
+            <Skeleton className="h-5 w-12" />
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+/* ------------------------------------------------------------- Pages */
+
+export function OverviewSkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={2} lines={2} />
+      <StatGridSkeleton />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <ChartSkeleton height={260} />
+        <ChartSkeleton height={260} />
+      </div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        {range(2).map((i) => (
+          <Card key={i}>
+            <CardHeader className="gap-2">
+              <Skeleton className="h-6 w-40" />
+              <Skeleton className="h-4 w-64 max-w-full" />
+            </CardHeader>
+            <CardContent>
+              <Skeleton className="h-8 w-32" />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </Loading>
+  );
+}
+
+export function CrmTodaySkeleton() {
+  return (
+    <CrmPage lines={2}>
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-7 w-36" />
+        <StatGridSkeleton />
+      </div>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <ListCard rows={5} />
+        <div className="flex flex-col gap-6">
+          <Card>
+            <CardHeader className="gap-3">
+              <Skeleton className="h-6 w-28" />
+              <Skeleton className="h-9 w-24" />
+            </CardHeader>
+            <CardContent className="grid gap-2.5 sm:grid-cols-2">
+              {range(6).map((i) => (
+                <Skeleton key={i} className="h-12" />
+              ))}
+            </CardContent>
+          </Card>
+          <ListCard rows={2} />
+        </div>
+      </div>
+      <ChartSkeleton height={300} />
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-7 w-52" />
+        <div className="grid gap-6 md:grid-cols-2">
+          {range(4).map((i) => (
+            <ChartSkeleton key={i} height={200} />
+          ))}
+        </div>
+      </div>
+      <div className="grid gap-6 xl:grid-cols-2">
+        <ChartSkeleton height={200} />
+        <ChartSkeleton height={200} />
+      </div>
+    </CrmPage>
+  );
+}
+
+export function PipelineSkeleton() {
+  return (
+    <CrmPage lines={2}>
+      <div className="flex gap-4 overflow-hidden">
+        {range(7).map((col) => (
+          <div key={col} className="flex w-68 shrink-0 flex-col gap-3 rounded-lg bg-paper p-3">
+            <div className="flex flex-col gap-2 px-1">
+              <Skeleton className="h-6 w-28" />
+              <Skeleton className="h-4 w-40" />
+            </div>
+            {range(col < 3 ? 3 - col : 1).map((i) => (
+              <Skeleton key={i} className="h-20 bg-background" />
+            ))}
+          </div>
+        ))}
+      </div>
+    </CrmPage>
+  );
+}
+
+export function PaymentsSkeleton() {
+  return (
+    <CrmPage lines={2}>
+      <StatGridSkeleton />
+      <TableSkeleton rows={6} columns={5} />
+    </CrmPage>
+  );
+}
+
+export function LeadsSkeleton() {
+  return (
+    <CrmPage>
+      <TableSkeleton rows={8} columns={5} />
+    </CrmPage>
+  );
+}
+
+export function InboxSkeleton() {
+  return (
+    <CrmPage>
+      {range(3).map((i) => (
+        <Card key={i}>
+          <CardHeader className="flex flex-row items-center gap-3">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-5 w-20 rounded-full" />
+            <Skeleton className="ml-auto h-4 w-24" />
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <Skeleton className="h-5 w-2/3" />
+            <Lines count={3} />
+            <div className="flex gap-2">
+              <Skeleton className="h-8 w-28" />
+              <Skeleton className="h-8 w-20" />
+              <Skeleton className="h-8 w-20" />
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </CrmPage>
+  );
+}
+
+export function CrmImportSkeleton() {
+  return (
+    <CrmPage>
+      <SectionSkeleton>
+        <Lines count={2} />
+        <div className="grid gap-5 md:grid-cols-2">
+          <Field />
+          <div className="grid grid-cols-2 gap-4">
+            <Field />
+            <Field />
+          </div>
+        </div>
+        <Field tall="h-36" />
+        <Skeleton className="h-8 w-20" />
+      </SectionSkeleton>
+      <SectionSkeleton>
+        <Lines count={3} last="w-1/2" />
+        <Skeleton className="h-10 w-40" />
+      </SectionSkeleton>
+    </CrmPage>
+  );
+}
+
+export function CrmEmailSkeleton() {
+  return (
+    <CrmPage>
+      <SectionSkeleton>
+        <div className="flex flex-col gap-3">
+          {range(5).map((i) => (
+            <div key={i} className="flex items-center gap-3">
+              <Skeleton className="h-5 w-16" />
+              <Skeleton className="h-5 w-64 max-w-[40%]" />
+              <Skeleton className="h-5 flex-1" />
+            </div>
+          ))}
+        </div>
+        <Skeleton className="h-10 w-52" />
+      </SectionSkeleton>
+      <SectionSkeleton>
+        <StatGridSkeleton />
+        <Skeleton className="h-4 w-80 max-w-full" />
+      </SectionSkeleton>
+      <SectionSkeleton>
+        <Skeleton className="h-4 w-96 max-w-full" />
+        <Fields count={6} columns={3} />
+        <div className="grid gap-5 md:grid-cols-2">
+          <Field tall="h-20" />
+          <Field tall="h-20" />
+        </div>
+        <Skeleton className="h-8 w-28" />
+      </SectionSkeleton>
+      <SectionSkeleton>
+        <Skeleton className="h-4 w-80 max-w-full" />
+        <div className="flex items-end gap-3">
+          <Field className="flex-1" />
+          <Field className="flex-1" />
+          <Skeleton className="h-8 w-14" />
+        </div>
+      </SectionSkeleton>
+      <SectionSkeleton>
+        <Skeleton className="h-4 w-80 max-w-full" />
+        <Fields count={4} />
+        <Field />
+        <Skeleton className="h-8 w-16" />
+      </SectionSkeleton>
+    </CrmPage>
+  );
+}
+
+export function TemplatesSkeleton() {
+  return (
+    <CrmPage>
+      <SectionSkeleton>
+        <Skeleton className="h-10 w-48" />
+      </SectionSkeleton>
+      <SectionSkeleton>
+        <Fields count={2} />
+        <Field tall="h-72" />
+        <Skeleton className="h-8 w-28" />
+      </SectionSkeleton>
+    </CrmPage>
+  );
+}
+
+export function SequencesSkeleton() {
+  return (
+    <CrmPage>
+      <SectionSkeleton>
+        <Field />
+        <div className="flex flex-col gap-3">
+          {range(4).map((i) => (
+            <div key={i} className="grid grid-cols-[5rem_1fr] items-end gap-3 rounded-lg border p-3 sm:grid-cols-[7rem_9rem_1fr_auto]">
+              <Field />
+              <Field />
+              <Field className="col-span-2 sm:col-span-1" />
+              <Skeleton className="h-7 w-16" />
+            </div>
+          ))}
+        </div>
+        <Skeleton className="h-4 w-96 max-w-full" />
+        <div className="flex gap-2">
+          <Skeleton className="h-10 w-28" />
+          <Skeleton className="h-10 w-36" />
+        </div>
+      </SectionSkeleton>
+    </CrmPage>
+  );
+}
+
+export function LeadNewSkeleton() {
+  return (
+    <CrmPage>
+      <PanelSkeleton>
+        <Fields count={6} />
+        <Field tall />
+      </PanelSkeleton>
+      <PanelSkeleton>
+        <Fields count={4} />
+      </PanelSkeleton>
+      <PanelSkeleton>
+        <Fields count={2} />
+        <Field tall />
+      </PanelSkeleton>
+      <Skeleton className="h-9 w-24" />
+    </CrmPage>
+  );
+}
+
+export function LeadDetailSkeleton() {
+  return (
+    <CrmPage>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg bg-paper p-5 md:p-7">
+        <Skeleton className="h-7 w-28 rounded-full" />
+        <Skeleton className="h-7 w-20" />
+        <Skeleton className="h-5 w-36" />
+        <Skeleton className="ml-auto h-9 w-32" />
+        <div className="flex w-full gap-5">
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="h-4 w-28" />
+        </div>
+      </div>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <div className="flex flex-col gap-6">
+          <SectionSkeleton>
+            <Lines count={3} />
+            <Skeleton className="h-9 w-36" />
+          </SectionSkeleton>
+          <SectionSkeleton>
+            <Fields count={4} />
+          </SectionSkeleton>
+          <SectionSkeleton>
+            <Lines count={2} />
+          </SectionSkeleton>
+        </div>
+        <div className="flex flex-col gap-6">
+          <SectionSkeleton>
+            <Field />
+            <Field tall="h-48" />
+            <Skeleton className="h-9 w-28" />
+          </SectionSkeleton>
+          <SectionSkeleton>
+            <Lines count={2} />
+          </SectionSkeleton>
+        </div>
+      </div>
+    </CrmPage>
+  );
+}
+
+export function ProjectsSkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={2} />
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <Skeleton className="h-9 w-full sm:w-72" />
+        <div className="flex flex-wrap gap-2">
+          {["w-12", "w-14", "w-16", "w-28", "w-32"].map((w, i) => (
+            <Skeleton key={i} className={cn("h-9", w)} />
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-col gap-2">
+        {range(7).map((i) => (
+          <div key={i} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-paper p-2.5 pr-5">
+            <Skeleton className="h-12 w-14" />
+            <Skeleton className="h-14 w-22 rounded-none" />
+            <div className="flex min-w-0 flex-[1_1_13rem] flex-col gap-2">
+              <Skeleton className="h-5 w-44 max-w-full" />
+              <Skeleton className="h-4 w-32" />
+            </div>
+            <div className="flex gap-2">
+              <Skeleton className="h-9 w-22" />
+              <Skeleton className="h-9 w-20" />
+              <Skeleton className="h-9 w-20" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </Loading>
+  );
+}
+
+export function ProjectEditorSkeleton() {
+  return (
+    <EditorPage actions={1}>
+      <PanelSkeleton hint={false}>
+        <Fields count={2} />
+        <Field />
+        <Fields count={2} />
+        <div className="grid gap-5 md:grid-cols-2">
+          {range(4).map((i) => (
+            <div key={i} className="flex items-center gap-3">
+              <Skeleton className="h-5 w-9 rounded-full" />
+              <Skeleton className="h-4 w-28" />
+            </div>
+          ))}
+        </div>
+      </PanelSkeleton>
+      <PanelSkeleton hint={false}>
+        <Field tall="h-40" />
+        <Field />
+      </PanelSkeleton>
+      <PanelSkeleton hint={false}>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {range(3).map((i) => (
+            <Skeleton key={i} className="aspect-video" />
+          ))}
+        </div>
+      </PanelSkeleton>
+    </EditorPage>
+  );
+}
+
+export function GithubImportSkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={false} lines={2} />
+      <div className="flex flex-col divide-y rounded-lg border">
+        {range(5).map((i) => (
+          <div key={i} className="flex items-center gap-4 p-5">
+            <Skeleton className="size-5" />
+            <div className="flex flex-1 flex-col gap-2">
+              <Skeleton className="h-5 w-40" />
+              <Skeleton className="h-4 w-72 max-w-full" />
+            </div>
+          </div>
+        ))}
+      </div>
+      <Skeleton className="h-12 w-44" />
+    </Loading>
+  );
+}
+
+export function MediaSkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={false} />
+      <div className="flex items-center gap-3 rounded-lg border-2 border-dashed p-4">
+        <Skeleton className="h-10 w-36" />
+        <Skeleton className="h-5 w-28" />
+      </div>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        {range(8).map((i) => (
+          <div key={i} className="flex flex-col gap-2">
+            <Skeleton className="aspect-video" />
+            <Skeleton className="h-4 w-3/4" />
+          </div>
+        ))}
+      </div>
+    </Loading>
+  );
+}
+
+export function MessagesSkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={false} />
+      {range(4).map((i) => (
+        <Card key={i}>
+          <CardHeader className="flex flex-row items-center gap-3">
+            <Skeleton className="h-5 w-36" />
+            <Skeleton className="h-4 w-44" />
+            <Skeleton className="ml-auto h-4 w-20" />
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <Lines count={2} />
+            <Skeleton className="h-8 w-32" />
+          </CardContent>
+        </Card>
+      ))}
+    </Loading>
+  );
+}
+
+export function HistorySkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={false} lines={2} />
+      <div className="flex flex-col divide-y rounded-lg border">
+        {range(6).map((i) => (
+          <div key={i} className="flex items-center gap-4 p-4">
+            <div className="flex flex-1 flex-col gap-2">
+              <Skeleton className="h-5 w-48" />
+              <Skeleton className="h-4 w-32" />
+            </div>
+            <Skeleton className="h-8 w-24" />
+          </div>
+        ))}
+      </div>
+    </Loading>
+  );
+}
+
+export function ProfileSkeleton() {
+  return (
+    <EditorPage>
+      <PanelSkeleton hint={false}>
+        <Fields count={4} />
+        <Field tall />
+      </PanelSkeleton>
+      <PanelSkeleton hint={false}>
+        <Field tall="h-40" />
+        <Skeleton className="h-40 w-64 max-w-full" />
+        <Fields count={2} />
+      </PanelSkeleton>
+      <PanelSkeleton hint={false}>
+        <Fields count={8} />
+      </PanelSkeleton>
+    </EditorPage>
+  );
+}
+
+/** A list of repeated blocks inside one panel, like jobs or services. */
+function ItemBlocks({ count, children }: { count: number; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-4">
+      {range(count).map((i) => (
+        <div key={i} className="flex gap-3 rounded-lg bg-muted/50 p-4">
+          <Skeleton className="h-6 w-4" />
+          <div className="flex flex-1 flex-col gap-4">{children}</div>
+          <div className="flex flex-col gap-2">
+            <Skeleton className="size-5" />
+            <Skeleton className="size-5" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ExperienceSkeleton() {
+  return (
+    <EditorPage>
+      <PanelSkeleton>
+        <ItemBlocks count={3}>
+          <Fields count={2} />
+          <Fields count={4} columns={4} />
+          <Field tall />
+        </ItemBlocks>
+      </PanelSkeleton>
+    </EditorPage>
+  );
+}
+
+export function SkillsSkeleton() {
+  const chips = [8, 6, 5, 9];
+  return (
+    <EditorPage>
+      <PanelSkeleton>
+        {chips.map((count, group) => (
+          <div key={group} className="flex flex-col gap-2 border-l-4 border-muted pl-4">
+            <Skeleton className="h-5 w-20" />
+            <div className="flex flex-wrap gap-2 rounded-md border p-2">
+              {range(count).map((i) => (
+                <Skeleton key={i} className={cn("h-6", ["w-16", "w-20", "w-14", "w-24"][i % 4])} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </PanelSkeleton>
+    </EditorPage>
+  );
+}
+
+export function ServicesSkeleton() {
+  return (
+    <EditorPage>
+      <PanelSkeleton>
+        <ItemBlocks count={4}>
+          <Field />
+          <Field tall="h-16" />
+        </ItemBlocks>
+      </PanelSkeleton>
+    </EditorPage>
+  );
+}
+
+export function TextSkeleton() {
+  return (
+    <EditorPage>
+      {[5, 4, 2].map((count, i) => (
+        <PanelSkeleton key={i} hint={false}>
+          <Fields count={count} />
+        </PanelSkeleton>
+      ))}
+    </EditorPage>
+  );
+}
+
+export function SeoSkeleton() {
+  return (
+    <EditorPage>
+      <PanelSkeleton>
+        <div className="flex flex-col gap-2 rounded-lg border p-4">
+          <Skeleton className="h-4 w-36" />
+          <Skeleton className="h-6 w-80 max-w-full" />
+          <Lines count={2} />
+        </div>
+        <Field />
+        <Field tall="h-20" />
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-4 w-24" />
+          <div className="flex flex-wrap gap-2 rounded-md border p-2">
+            {range(10).map((i) => (
+              <Skeleton key={i} className={cn("h-6", ["w-28", "w-36", "w-24", "w-32"][i % 4])} />
+            ))}
+          </div>
+        </div>
+      </PanelSkeleton>
+      <PanelSkeleton>
+        <Lines count={2} />
+        <Field />
+      </PanelSkeleton>
+    </EditorPage>
+  );
+}
+
+export function SecuritySkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={false} lines={2} />
+      <PanelSkeleton>
+        <Lines count={2} />
+        <Skeleton className="h-9 w-40" />
+      </PanelSkeleton>
+      <PanelSkeleton>
+        {range(3).map((i) => (
+          <div key={i} className="flex items-center gap-4 rounded-lg border p-4">
+            <div className="flex flex-1 flex-col gap-2">
+              <Skeleton className="h-5 w-48" />
+              <Skeleton className="h-4 w-64 max-w-full" />
+            </div>
+            <Skeleton className="h-8 w-24" />
+          </div>
+        ))}
+        <div className="flex flex-wrap gap-2">
+          <Skeleton className="h-9 w-44" />
+          <Skeleton className="h-9 w-40" />
+        </div>
+      </PanelSkeleton>
+    </Loading>
+  );
+}
+
+export function AnalyticsSkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={false} lines={3} />
+      <Card>
+        <CardContent className="grid grid-cols-2 gap-4 lg:grid-cols-4 2xl:grid-cols-8">
+          {range(7).map((i) => (
+            <Field key={i} />
+          ))}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="flex flex-col gap-6">
+          <div className="grid grid-cols-2 gap-x-5 md:flex md:gap-x-10">
+            {range(2).map((i) => (
+              <div key={i} className="flex flex-col gap-2">
+                <Skeleton className="h-4 w-16" />
+                <Skeleton className="h-10 w-16" />
+                <Skeleton className="h-4 w-36" />
+              </div>
+            ))}
+          </div>
+          <Skeleton className="h-56 w-full" />
+        </CardContent>
+      </Card>
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+        <ListCard rows={6} />
+        <ListCard rows={6} />
+      </div>
+    </Loading>
+  );
+}
+
+export function KitSkeleton() {
+  return (
+    <Loading className="gap-8">
+      <PageHeaderSkeleton actions={false} lines={2} crumbs />
+      {range(3).map((i) => (
+        <PanelSkeleton key={i}>
+          <div className="flex flex-wrap gap-2">
+            {range(5).map((b) => (
+              <Skeleton key={b} className="h-8 w-24" />
+            ))}
+          </div>
+          <Fields count={2} />
+        </PanelSkeleton>
+      ))}
+    </Loading>
+  );
+}

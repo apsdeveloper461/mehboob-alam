@@ -1,6 +1,5 @@
-import { ListPageSkeleton } from "@/components/blocks/skeletons";
+import { LeadsSkeleton } from "@/components/admin/page-skeletons";
 
-/** Shown while this list gets its data. */
 export default function Loading() {
-  return <ListPageSkeleton />;
+  return <LeadsSkeleton />;
 }

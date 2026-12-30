@@ -2,6 +2,7 @@
 
 import { KeyRoundIcon } from "lucide-react";
 import { useState } from "react";
+import { useFormStatus } from "react-dom";
 import { verifySecondStep } from "@/app/admin/actions";
 import { CodeField, FormMessage, SubmitButton, TextField, ZodForm } from "@/components/form";
 import { Button } from "@/components/ui/button";
@@ -27,5 +28,15 @@ export function TwoStepForm() {
         </Button>
       </div>
     </ZodForm>
+  );
+}
+
+/** "Start again" under the code form: greyed out while the sign-in is being cleared. */
+export function StartAgainButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" disabled={pending} aria-busy={pending || undefined} className="text-base text-white/70 underline underline-offset-4 hover:text-white disabled:opacity-50">
+      {pending ? "Starting again" : "Start again with your password"}
+    </button>
   );
 }

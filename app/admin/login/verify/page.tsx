@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { cancelSecondStep } from "@/app/admin/actions";
-import { TwoStepForm } from "@/components/admin/two-step-form";
+import { StartAgainButton, TwoStepForm } from "@/components/admin/two-step-form";
 import { StarMark } from "@/components/site/star-mark";
 import { hasPending, isAdmin } from "@/lib/auth";
 
@@ -18,9 +18,7 @@ export default async function VerifyPage() {
         <p className="mt-4 text-lg text-white/80">Open your authenticator app and type the 6-digit code for Portfolio CMS.</p>
         <TwoStepForm />
         <form action={cancelSecondStep} className="mt-8">
-          <button type="submit" className="text-base text-white/70 underline underline-offset-4 hover:text-white">
-            Start again with your password
-          </button>
+          <StartAgainButton />
         </form>
       </div>
     </main>

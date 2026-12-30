@@ -108,6 +108,7 @@ export function ProjectList({ rows: saved, start }: { rows: Row[]; start: Show }
               onDrop={() => order && saveOrder(order)}
               onMove={(by) => move(slug, by)}
               onToggle={(flag, value) => toggle(slug, flag, value)}
+              busy={busy}
             />
           ))}
         </Reorder.Group>
@@ -118,7 +119,7 @@ export function ProjectList({ rows: saved, start }: { rows: Row[]; start: Show }
 
 const arrow = "flex h-6 w-8 items-center justify-center rounded text-ink-soft hover:bg-line hover:text-ink disabled:opacity-30";
 
-function Item({ row, sortable, first, last, onDrop, onMove, onToggle }: { row: Row; sortable: boolean; first: boolean; last: boolean; onDrop: () => void; onMove: (by: number) => void; onToggle: (flag: Flag, value: boolean) => void }) {
+function Item({ row, sortable, first, last, busy, onDrop, onMove, onToggle }: { row: Row; sortable: boolean; first: boolean; last: boolean; busy: boolean; onDrop: () => void; onMove: (by: number) => void; onToggle: (flag: Flag, value: boolean) => void }) {
   const controls = useDragControls();
   return (
     <Reorder.Item
@@ -135,10 +136,10 @@ function Item({ row, sortable, first, last, onDrop, onMove, onToggle }: { row: R
             <GripVertical size={18} />
           </span>
           <span className="flex flex-col">
-            <button type="button" className={arrow} disabled={first} aria-label={`Move ${row.title} up`} onClick={() => onMove(-1)}>
+            <button type="button" className={arrow} disabled={first || busy} aria-label={`Move ${row.title} up`} onClick={() => onMove(-1)}>
               <ArrowUp size={15} />
             </button>
-            <button type="button" className={arrow} disabled={last} aria-label={`Move ${row.title} down`} onClick={() => onMove(1)}>
+            <button type="button" className={arrow} disabled={last || busy} aria-label={`Move ${row.title} down`} onClick={() => onMove(1)}>
               <ArrowDown size={15} />
             </button>
           </span>
@@ -159,7 +160,7 @@ function Item({ row, sortable, first, last, onDrop, onMove, onToggle }: { row: R
       </Link>
       <div className="flex flex-wrap gap-2">
         {!row.published && (
-          <button type="button" aria-label={`Publish ${row.title}`} onClick={() => onToggle("published", true)} className="min-h-9 rounded-md bg-night px-4 text-sm font-semibold text-white hover:bg-cobalt">
+          <button type="button" disabled={busy} aria-label={`Publish ${row.title}`} onClick={() => onToggle("published", true)} className="min-h-9 rounded-md bg-night px-4 text-sm font-semibold text-white hover:bg-cobalt disabled:pointer-events-none disabled:opacity-50">
             Publish
           </button>
         )}
@@ -175,8 +176,9 @@ function Item({ row, sortable, first, last, onDrop, onMove, onToggle }: { row: R
             type="button"
             aria-pressed={row[flag]}
             aria-label={`${label}: ${row.title}`}
+            disabled={busy}
             onClick={() => onToggle(flag, !row[flag])}
-            className="min-h-9 rounded-md px-3 text-sm font-semibold text-ink-soft shadow-[inset_0_0_0_1.5px_var(--color-line)] transition-colors hover:text-ink aria-pressed:bg-cobalt aria-pressed:text-white aria-pressed:shadow-none"
+            className="min-h-9 rounded-md px-3 text-sm font-semibold text-ink-soft shadow-[inset_0_0_0_1.5px_var(--color-line)] transition-colors hover:text-ink aria-pressed:bg-cobalt aria-pressed:text-white aria-pressed:shadow-none disabled:pointer-events-none disabled:opacity-50"
           >
             {label}
           </button>

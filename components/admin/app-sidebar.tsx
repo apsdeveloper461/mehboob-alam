@@ -3,6 +3,7 @@
 import { ExternalLink, LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useFormStatus } from "react-dom";
 import { logout } from "@/app/admin/actions";
 import { StarMark } from "@/components/site/star-mark";
 import {
@@ -20,6 +21,7 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { Spinner } from "@/components/ui/spinner";
 import { isCurrent, NAV } from "./nav";
 
 /** The admin menu: shadcn's sidebar in the night blue of the brand. It folds to icons (Ctrl+B) and opens as a sheet on phones. */
@@ -88,15 +90,23 @@ export function AppSidebar({ unread }: { unread: number }) {
           </SidebarMenuItem>
           <SidebarMenuItem>
             <form action={logout}>
-              <SidebarMenuButton type="submit" tooltip="Sign out">
-                <LogOut aria-hidden="true" />
-                <span>Sign out</span>
-              </SidebarMenuButton>
+              <SignOutButton />
             </form>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
+  );
+}
+
+/** Sign out, greyed out with a spinner until the server has ended the session. */
+function SignOutButton() {
+  const { pending } = useFormStatus();
+  return (
+    <SidebarMenuButton type="submit" tooltip="Sign out" disabled={pending} aria-busy={pending || undefined}>
+      {pending ? <Spinner aria-hidden="true" /> : <LogOut aria-hidden="true" />}
+      <span>{pending ? "Signing out" : "Sign out"}</span>
+    </SidebarMenuButton>
   );
 }
