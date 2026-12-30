@@ -1,4 +1,6 @@
+import { MailCheck } from "lucide-react";
 import Link from "next/link";
+import { EmptyState } from "@/components/blocks/page";
 import { PageTitle } from "@/components/admin/panel";
 import { CrmSetup, CrmTabs } from "@/components/admin/crm/bits";
 import { DraftCard } from "@/components/admin/crm/agent-ui";
@@ -23,12 +25,15 @@ export default async function InboxPage() {
           ))}
         </div>
       ) : (
-        <section className="rounded-lg bg-paper p-5 md:p-7">
-          <h2 className="text-xl font-bold">Nothing to approve</h2>
-          <p className="mt-2 text-ink-soft">
-            Drafts arrive here when a reply comes in, when you ask the writer for one on a <Link className="link" href="/admin/crm/leads">lead&rsquo;s page</Link>, or when sequences are set to wait for approval in <Link className="link" href="/admin/crm/email">Email</Link>.
-          </p>
-        </section>
+        <EmptyState
+          icon={MailCheck}
+          title="Nothing to approve"
+          description={
+            <>
+              Drafts arrive here when a reply comes in, when you ask the writer for one on a <Link className="link" href="/admin/crm/leads">lead&rsquo;s page</Link>, or when sequences are set to wait for approval in <Link className="link" href="/admin/crm/email">Email</Link>.
+            </>
+          }
+        />
       )}
     </>
   );

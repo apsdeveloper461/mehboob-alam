@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { ChartSkeleton, Loading, StatGridSkeleton, TableSkeleton } from "@/components/blocks/skeletons";
 import { AnalyticsBoard, type Item } from "@/components/admin/analytics-board";
 import { PageTitle, Panel } from "@/components/admin/panel";
 import { analyticsConnected, readAnalytics, type Problem, type Row } from "@/lib/analytics";
@@ -20,9 +21,11 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       {connected ? (
         <Suspense
           fallback={
-            <p role="status" className="rounded-lg bg-paper p-8">
-              Getting your numbers from Vercel
-            </p>
+            <Loading label="Getting your numbers from Vercel">
+              <StatGridSkeleton />
+              <ChartSkeleton height={280} />
+              <TableSkeleton rows={6} columns={3} />
+            </Loading>
           }
         >
           <Report query={parseQuery(await searchParams, Date.now())} />

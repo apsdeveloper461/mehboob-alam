@@ -1,6 +1,11 @@
 "use client";
 
+import { CircleCheck, GitBranchPlus, TriangleAlert } from "lucide-react";
 import Link from "next/link";
+import { EmptyState } from "@/components/blocks/page";
+import { Loading, TableSkeleton } from "@/components/blocks/skeletons";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { importRepos, type Repo } from "@/app/admin/actions";
@@ -40,20 +45,31 @@ export function GithubImport({ user, known }: { user: string; known: string[] })
 
   if (!user) {
     return (
-      <p className="rounded-lg bg-paper p-8">
-        Add your GitHub link under{" "}
-        <Link href="/admin/profile" className="link font-semibold">
-          Profile and contact
-        </Link>{" "}
-        first.
-      </p>
+      <EmptyState
+        icon={GitBranchPlus}
+        title="Add your GitHub link first"
+        description="Projects are read from your public repositories, so the import needs to know who you are on GitHub."
+        action={
+          <Button asChild>
+            <Link href="/admin/profile">Open Profile and contact</Link>
+          </Button>
+        }
+      />
     );
   }
   if (!repos) {
     return (
-      <p role={error ? "alert" : "status"} className="rounded-lg bg-paper p-8">
-        {error || `Looking through ${user}'s repositories`}
-      </p>
+      error ? (
+        <Alert variant="destructive">
+          <TriangleAlert aria-hidden="true" />
+          <AlertTitle>GitHub didn&rsquo;t answer</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      ) : (
+        <Loading label={`Looking through ${user}'s repositories`}>
+          <TableSkeleton rows={6} columns={2} />
+        </Loading>
+      )
     );
   }
   const fresh = repos.filter((r) => !known.includes(r.html_url.toLowerCase()));
@@ -65,7 +81,7 @@ export function GithubImport({ user, known }: { user: string; known: string[] })
         </p>
       )}
       {fresh.length === 0 ? (
-        <p className="rounded-lg bg-paper p-8">All {repos.length} public repositories are already on the site.</p>
+        <EmptyState icon={CircleCheck} title="You're up to date" description={`All ${repos.length} public repositories are already on the site.`} />
       ) : (
         <>
           <ul className="divide-y divide-line rounded-lg bg-paper px-5 md:px-7">
