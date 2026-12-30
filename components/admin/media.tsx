@@ -19,7 +19,7 @@ async function prepare(file: File): Promise<File> {
   canvas.height = Math.round(bitmap.height * scale);
   canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/webp", 0.86));
-  // Browsers that can't write WebP hand back a PNG, which the server also accepts.
+  // Browsers that can't write WebP hand back a PNG; the server turns that into WebP too.
   return blob ? new File([blob], file.name, { type: blob.type }) : file;
 }
 
