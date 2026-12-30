@@ -84,16 +84,16 @@ export const STATUS_LABEL: Record<EmailStatus, string> = {
 export const settingsSchema = z
   .object({
     dailyCap: z.coerce.number().int().min(1, "At least 1.").max(100, "Resend's free plan stops at 100 a day."),
-    startHour: z.coerce.number().int().min(0).max(23),
-    endHour: z.coerce.number().int().min(1).max(24),
+    startHour: z.coerce.number().int("Use a whole number.").min(0, "The start hour can't be below 0.").max(23, "The start hour can't be above 23."),
+    endHour: z.coerce.number().int("Use a whole number.").min(1, "The end hour can't be below 1.").max(24, "The end hour can't be above 24."),
     weekdaysOnly: z.boolean(),
     defaultTimeZone: z.string().trim().refine(validZone, "Use a time zone such as Europe/London."),
     senderName: text(100).min(1, "Add your name."),
     postalAddress: text(200),
-    noReplyDays: z.coerce.number().int().min(0).max(60),
-    lostRevisitDays: z.coerce.number().int().min(0).max(730),
+    noReplyDays: z.coerce.number().int("Use a whole number.").min(0, "This can't be below 0.").max(60, "This can't be above 60."),
+    lostRevisitDays: z.coerce.number().int("Use a whole number.").min(0, "This can't be below 0.").max(730, "This can't be above 730."),
     welcomeTemplateId: z.coerce.number().int().positive().nullable(),
-    paymentCheckDays: z.coerce.number().int().min(0).max(60),
+    paymentCheckDays: z.coerce.number().int("Use a whole number.").min(0, "This can't be below 0.").max(60, "This can't be above 60."),
     sequenceApproval: z.boolean(),
   })
   .refine((s) => s.endHour > s.startHour, { message: "End after the start.", path: ["endHour"] });

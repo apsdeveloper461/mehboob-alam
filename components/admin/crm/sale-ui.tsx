@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useId, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import type { FormResult } from "@/app/admin/email-actions";
 import {
   addPaymentAction,
@@ -15,7 +15,8 @@ import {
   sendProposal,
   withdrawProposalAction,
 } from "@/app/admin/sale-actions";
-import { inputClass } from "@/components/admin/form";
+import { DateField, FormMessage, SelectField, SubmitButton, TextareaField, TextField, ZodForm } from "@/components/form";
+import { deliveredSchema, newProposalSchema, NONE, paymentSchema, proposalFormSchema } from "@/lib/schemas/crm";
 import type { Payment, PaymentPlan, Proposal } from "@/lib/crm/after-sale";
 import { formatDay, formatWhen, usd } from "@/lib/crm/schema";
 
@@ -68,31 +69,22 @@ const PLANS: [PaymentPlan, string][] = [
 ];
 
 export function NewProposal({ leadId, packages, current }: { leadId: number; packages: string[]; current: string }) {
-  const [state, action, pending] = useActionState(newProposal.bind(null, leadId), {} as FormResult);
-  const id = useId();
   return (
-    <form action={action} className="flex flex-wrap items-end gap-3">
-      <label htmlFor={id} className="block">
-        <span className="mb-1.5 block font-semibold">Start from</span>
-        <select id={id} name="package" defaultValue={packages.includes(current) ? current : packages[0]} className={inputClass}>
-          {packages.map((p) => (
-            <option key={p}>{p}</option>
-          ))}
-          <option value="">Nothing, write it myself</option>
-        </select>
-      </label>
-      <button disabled={pending} className="btn btn-solid min-h-10 py-1.5">
-        New proposal
-      </button>
-      <Status state={state} pending={pending} />
-    </form>
+    <ZodForm schema={newProposalSchema} action={newProposal.bind(null, leadId)} className="flex-row flex-wrap items-end gap-3">
+      <SelectField
+        name="package"
+        label="Start from"
+        defaultValue={packages.includes(current) ? current : (packages[0] ?? NONE)}
+        options={[...packages.map((p) => ({ value: p, label: p })), { value: NONE, label: "Nothing, write it myself" }]}
+        className="w-auto min-w-56"
+      />
+      <SubmitButton pendingLabel="Writing">New proposal</SubmitButton>
+    </ZodForm>
   );
 }
 
 export function ProposalCard({ proposal, url, agents }: { proposal: Proposal; url: string; agents: boolean }) {
-  const [state, action, pending] = useActionState(saveProposalAction.bind(null, proposal.id), {} as FormResult);
   const locked = proposal.status === "accepted" || proposal.status === "withdrawn";
-  const ids = { title: useId(), intro: useId(), scope: useId(), price: useId(), time: useId(), plan: useId(), until: useId() };
   return (
     <article className="rounded-md border border-ink/10 p-4">
       <header className="mb-4 flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -107,50 +99,21 @@ export function ProposalCard({ proposal, url, agents }: { proposal: Proposal; ur
       {locked ? (
         <p className="text-ink-soft">{proposal.status === "accepted" ? "Accepted proposals stay as they were accepted." : "Withdrawn: the link no longer opens."}</p>
       ) : (
-        <form key={proposal.updated_at} action={action} className="space-y-3">
-          <label htmlFor={ids.title} className="block font-semibold">
-            Title
-          </label>
-          <input id={ids.title} name="title" defaultValue={proposal.title} className={inputClass} />
-          <label htmlFor={ids.intro} className="block font-semibold">
-            Opening paragraph
-          </label>
-          <textarea id={ids.intro} name="intro" rows={4} defaultValue={proposal.intro} className={`${inputClass} resize-y`} />
-          <label htmlFor={ids.scope} className="block font-semibold">
-            What they get <span className="font-normal text-ink-soft">(one per line)</span>
-          </label>
-          <textarea id={ids.scope} name="scope" rows={Math.max(4, proposal.scope.length + 1)} defaultValue={proposal.scope.join("\n")} className={`${inputClass} resize-y`} />
+        <ZodForm key={proposal.updated_at} schema={proposalFormSchema} action={saveProposalAction.bind(null, proposal.id)} className="gap-3">
+          <TextField name="title" label="Title" defaultValue={proposal.title} maxLength={200} />
+          <TextareaField name="intro" label="Opening paragraph" optional rows={4} defaultValue={proposal.intro} maxLength={4000} />
+          <TextareaField name="scope" label="What they get" description="One per line." counter={false} rows={Math.max(4, proposal.scope.length + 1)} defaultValue={proposal.scope.join("\n")} />
           <div className="grid gap-3 sm:grid-cols-2">
-            <label htmlFor={ids.price} className="block">
-              <span className="mb-1.5 block font-semibold">Price in USD</span>
-              <input id={ids.price} name="price_usd" inputMode="numeric" defaultValue={proposal.price_usd} className={inputClass} />
-            </label>
-            <label htmlFor={ids.time} className="block">
-              <span className="mb-1.5 block font-semibold">Ready in</span>
-              <input id={ids.time} name="timeline" defaultValue={proposal.timeline} className={inputClass} />
-            </label>
-            <label htmlFor={ids.plan} className="block">
-              <span className="mb-1.5 block font-semibold">Payments</span>
-              <select id={ids.plan} name="payment_plan" defaultValue={proposal.payment_plan} className={inputClass}>
-                {PLANS.map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label htmlFor={ids.until} className="block">
-              <span className="mb-1.5 block font-semibold">Open until</span>
-              <input id={ids.until} name="valid_until" type="date" defaultValue={proposal.valid_until ?? ""} className={inputClass} />
-            </label>
+            <TextField name="price_usd" label="Price" prefix="$" suffix="USD" inputMode="numeric" defaultValue={String(proposal.price_usd)} />
+            <TextField name="timeline" label="Ready in" optional defaultValue={proposal.timeline} maxLength={200} />
+            <SelectField name="payment_plan" label="Payments" defaultValue={proposal.payment_plan} options={PLANS.map(([value, label]) => ({ value, label }))} />
+            <DateField name="valid_until" label="Open until" optional defaultValue={proposal.valid_until ?? ""} />
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <button disabled={pending} className="btn min-h-10 py-1.5">
-              Save
-            </button>
-            <Status state={state} pending={pending} />
-          </div>
-        </form>
+          <SubmitButton variant="outline" pendingLabel="Saving" className="self-start">
+            Save
+          </SubmitButton>
+          <FormMessage />
+        </ZodForm>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-ink/10 pt-4">
         {proposal.status !== "withdrawn" && (
@@ -206,62 +169,44 @@ export function PaymentRows({ payments, today, showLead }: { payments: (Payment 
 }
 
 export function AddPayment({ leadId }: { leadId: number }) {
-  const [state, action, pending] = useActionState(addPaymentAction.bind(null, leadId), {} as FormResult);
-  const ids = { label: useId(), amount: useId(), due: useId(), status: useId() };
   return (
-    <form key={state.ok ? state.stamp : "form"} action={action} className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr_1fr_auto] sm:items-end">
-      <label htmlFor={ids.label} className="block">
-        <span className="mb-1.5 block font-semibold">For</span>
-        <input id={ids.label} name="label" placeholder="Care Plan, January" className={inputClass} />
-      </label>
-      <label htmlFor={ids.amount} className="block">
-        <span className="mb-1.5 block font-semibold">USD</span>
-        <input id={ids.amount} name="amount_usd" inputMode="numeric" className={inputClass} />
-      </label>
-      <label htmlFor={ids.due} className="block">
-        <span className="mb-1.5 block font-semibold">Due</span>
-        <input id={ids.due} name="due_on" type="date" className={inputClass} />
-      </label>
-      <label htmlFor={ids.status} className="block">
-        <span className="mb-1.5 block font-semibold">Status</span>
-        <select id={ids.status} name="status" defaultValue="invoiced" className={inputClass}>
-          <option value="invoiced">Invoiced</option>
-          <option value="planned">Planned</option>
-        </select>
-      </label>
-      <button disabled={pending} className="btn min-h-10 py-1.5">
+    <ZodForm schema={paymentSchema} action={addPaymentAction.bind(null, leadId)} className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr_1fr_auto] sm:items-start">
+      <TextField name="label" label="For" placeholder="Care Plan, January" maxLength={200} />
+      <TextField name="amount_usd" label="Amount" prefix="$" inputMode="numeric" />
+      <DateField name="due_on" label="Due" optional />
+      <SelectField
+        name="status"
+        label="Status"
+        defaultValue="invoiced"
+        options={[
+          { value: "invoiced", label: "Invoiced" },
+          { value: "planned", label: "Planned" },
+        ]}
+      />
+      <SubmitButton variant="outline" className="sm:mt-7">
         Add
-      </button>
-      <span className="sm:col-span-5">
-        <Status state={state} pending={pending} />
-      </span>
-    </form>
+      </SubmitButton>
+    </ZodForm>
   );
 }
 
 /* ------------------------------------------------------ After delivery */
 
 export function Delivered({ leadId, deliveredOn, today }: { leadId: number; deliveredOn: string | null; today: string }) {
-  const [state, action, pending] = useActionState(deliveredAction.bind(null, leadId), {} as FormResult);
-  const id = useId();
   return (
-    <form action={action} className="space-y-3">
-      <p className="text-ink-soft">
+    <ZodForm schema={deliveredSchema} action={deliveredAction.bind(null, leadId)} className="gap-3">
+      <p className="text-muted-foreground">
         {deliveredOn
           ? `Delivered ${formatDay(deliveredOn)}. Testimonial and referral asks and a 3-month check-in are planned; each waits in Approve emails.`
           : "When it goes live: what's left is invoiced, and a testimonial ask (3 days), referral ask (2 weeks) and check-in (3 months) are planned."}
       </p>
-      <div className="flex flex-wrap items-end gap-3">
-        <label htmlFor={id} className="block">
-          <span className="mb-1.5 block font-semibold">Went live on</span>
-          <input id={id} name="on" type="date" defaultValue={deliveredOn ?? today} className={inputClass} />
-        </label>
-        <button disabled={pending} className="btn min-h-10 py-1.5">
+      <div className="flex flex-wrap items-start gap-3">
+        <DateField name="on" label="Went live on" defaultValue={deliveredOn ?? today} className="w-auto min-w-56" />
+        <SubmitButton variant="outline" pendingLabel="Planning" className="mt-7">
           {deliveredOn ? "Change and plan again" : "Mark as delivered"}
-        </button>
+        </SubmitButton>
       </div>
-      <Status state={state} pending={pending} />
-    </form>
+    </ZodForm>
   );
 }
 

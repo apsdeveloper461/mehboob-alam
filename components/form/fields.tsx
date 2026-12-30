@@ -9,6 +9,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, InputGroupText, InputGroupTextarea } from "@/components/ui/input-group";
+import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -47,6 +48,8 @@ function useFieldState(name: string, explicitError?: string) {
     error,
     invalid: Boolean(error),
     defaultValue: form?.values[name],
+    /** True when the server sent back what was typed: then a tick box that is missing was unticked. */
+    echoed: Boolean(form && Object.keys(form.values).length),
     validate: () => form?.validate(name),
     control: { id, name, "aria-invalid": Boolean(error) || undefined, "aria-describedby": describedBy },
   };
@@ -97,12 +100,12 @@ export function TextField({ name, label, description, error: explicitError, opti
         )}
         <InputGroupInput
           {...field.control}
-          defaultValue={input.value === undefined ? (input.defaultValue ?? field.defaultValue) : undefined}
+          {...input}
+          defaultValue={input.value === undefined ? (field.echoed ? (field.defaultValue ?? "") : input.defaultValue) : undefined}
           onBlur={(event) => {
             field.validate();
             onBlur?.(event);
           }}
-          {...input}
         />
         {(suffix || end) && (
           <InputGroupAddon align="inline-end">
@@ -140,7 +143,8 @@ type TextareaFieldProps = Base & Omit<React.ComponentProps<"textarea">, "name"> 
 
 export function TextareaField({ name, label, description, error: explicitError, optional, className, counter = true, onBlur, onChange, ...textarea }: TextareaFieldProps) {
   const field = useFieldState(name, explicitError);
-  const start = String(textarea.value ?? textarea.defaultValue ?? field.defaultValue ?? "");
+  const initial = textarea.value === undefined ? (field.echoed ? (field.defaultValue ?? "") : textarea.defaultValue) : undefined;
+  const start = String(textarea.value ?? initial ?? "");
   const [length, setLength] = useState(start.length);
   const showCount = counter && textarea.maxLength;
   return (
@@ -149,7 +153,10 @@ export function TextareaField({ name, label, description, error: explicitError, 
       <InputGroup>
         <InputGroupTextarea
           {...field.control}
-          defaultValue={textarea.value === undefined ? (textarea.defaultValue ?? field.defaultValue) : undefined}
+          {...textarea}
+          defaultValue={initial}
+          // The box grows with its text; rows sets how tall it starts.
+          style={{ minHeight: `${(textarea.rows ?? 3) * 1.5 + 1}rem`, ...textarea.style }}
           onBlur={(event) => {
             field.validate();
             onBlur?.(event);
@@ -158,7 +165,6 @@ export function TextareaField({ name, label, description, error: explicitError, 
             setLength(event.target.value.length);
             onChange?.(event);
           }}
-          {...textarea}
         />
         {showCount && (
           <InputGroupAddon align="block-end">
@@ -195,7 +201,7 @@ export function SelectField({ name, label, description, error: explicitError, op
       <Select
         name={name}
         value={value}
-        defaultValue={value === undefined ? (defaultValue ?? field.defaultValue) : undefined}
+        defaultValue={value === undefined ? (field.echoed ? field.defaultValue : defaultValue) || undefined : undefined}
         onValueChange={(next) => {
           onValueChange?.(next);
           queueMicrotask(field.validate);
@@ -232,7 +238,7 @@ export function RadioField({ name, label, description, error: explicitError, cla
       <RadioGroup
         name={name}
         value={value}
-        defaultValue={value === undefined ? (defaultValue ?? field.defaultValue) : undefined}
+        defaultValue={value === undefined ? (field.echoed ? field.defaultValue : defaultValue) : undefined}
         onValueChange={(next) => {
           onValueChange?.(next);
           queueMicrotask(field.validate);
@@ -272,7 +278,7 @@ export function CheckboxField({ name, label, description, error: explicitError, 
         {...field.control}
         value={value}
         checked={checked}
-        defaultChecked={checked === undefined ? (defaultChecked ?? field.defaultValue === "on") : undefined}
+        defaultChecked={checked === undefined ? (field.echoed ? field.defaultValue === "on" : defaultChecked) : undefined}
         onCheckedChange={(next) => {
           onCheckedChange?.(next === true);
           queueMicrotask(field.validate);
@@ -301,13 +307,35 @@ export function SwitchField({ name, label, description, error: explicitError, cl
       <Switch
         {...field.control}
         checked={checked}
-        defaultChecked={checked === undefined ? (defaultChecked ?? field.defaultValue === "on") : undefined}
+        defaultChecked={checked === undefined ? (field.echoed ? field.defaultValue === "on" : defaultChecked) : undefined}
         onCheckedChange={(next) => {
           onCheckedChange?.(next);
           queueMicrotask(field.validate);
         }}
         disabled={disabled}
       />
+    </Field>
+  );
+}
+
+/* --------------------------------------------------------------- File */
+
+/** A file picker. Files are never echoed back after an error, so the hint says to pick it again. */
+export function FileField({ name, label, description, error: explicitError, optional, className, onChange, ...input }: Base & Omit<React.ComponentProps<"input">, "name" | "type">) {
+  const field = useFieldState(name, explicitError);
+  return (
+    <Field data-invalid={field.invalid || undefined} className={className}>
+      <Label htmlFor={field.id} label={label} optional={optional} />
+      <Input
+        {...field.control}
+        {...input}
+        type="file"
+        onChange={(event) => {
+          onChange?.(event);
+          queueMicrotask(field.validate);
+        }}
+      />
+      <Hints id={field.id} description={description} error={field.error} />
     </Field>
   );
 }
@@ -319,10 +347,10 @@ type DateFieldProps = Base & { value?: string; defaultValue?: string; onValueCha
 /** A date picker that sends the day as YYYY-MM-DD under `name`. */
 export function DateField({ name, label, description, error: explicitError, optional, className, value, defaultValue, onValueChange, placeholder = "Pick a date", disabled }: DateFieldProps) {
   const field = useFieldState(name, explicitError);
-  const [own, setOwn] = useState(defaultValue ?? field.defaultValue ?? "");
+  const [own, setOwn] = useState((field.echoed ? field.defaultValue : defaultValue) ?? "");
   const [open, setOpen] = useState(false);
   const hidden = useRef<HTMLInputElement>(null);
-  const start = defaultValue ?? field.defaultValue ?? "";
+  const start = (field.echoed ? field.defaultValue : defaultValue) ?? "";
   // A form reset (for example after a successful send) clears the picked day too.
   useEffect(() => {
     const form = hidden.current?.form;

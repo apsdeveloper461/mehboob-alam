@@ -1,21 +1,21 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { BuildingIcon, GlobeIcon, MailIcon, UserIcon } from "lucide-react";
 import { runSiteCheck, type SiteCheckState } from "@/app/actions/site-check";
-
-const field =
-  "mt-1.5 w-full rounded-md border-2 border-line bg-white px-4 py-3 text-night transition-[border-color,box-shadow] duration-300 [color-scheme:light] placeholder:text-night/55 focus:border-cobalt focus:shadow-[0_0_0_4px_rgb(35_71_201/0.2)] focus:outline-none aria-[invalid=true]:border-pomegranate";
+import { CheckboxField, FormMessage, SubmitButton, TextField, ZodForm } from "@/components/form";
+import { siteCheckSchema } from "@/lib/schemas/public";
 
 /** The free website check on /hire: runs in about ten seconds and shows the result here. */
 export function SiteCheck() {
-  const [state, action, pending] = useActionState<SiteCheckState, FormData>(runSiteCheck, { status: "idle" });
+  const [done, setDone] = useState<SiteCheckState | null>(null);
   const result = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (state.status === "done") result.current?.focus();
-  }, [state]);
+    if (done) result.current?.focus();
+  }, [done]);
 
-  if (state.status === "done" && state.result) {
-    const r = state.result;
+  if (done?.result) {
+    const r = done.result;
     return (
       <div ref={result} tabIndex={-1} role="status" className="outline-none">
         <p className="flex flex-wrap items-baseline gap-x-4">
@@ -44,58 +44,25 @@ export function SiteCheck() {
     );
   }
 
-  const error = (key: "url" | "name" | "email" | "consent") =>
-    state.errors?.[key] ? (
-      <span id={`check-${key}-error`} className="mt-1.5 block font-semibold text-pomegranate">
-        {state.errors[key]}
-      </span>
-    ) : null;
-  const invalid = (key: "url" | "name" | "email") => ({ "aria-invalid": Boolean(state.errors?.[key]), "aria-describedby": state.errors?.[key] ? `check-${key}-error` : undefined });
-
   return (
-    <form action={action} noValidate className="grid max-w-3xl gap-5 sm:grid-cols-2">
-      <label className="block font-semibold sm:col-span-2">
-        Your website
-        <input name="url" inputMode="url" autoComplete="url" required maxLength={300} placeholder="yourbusiness.com" defaultValue={state.values?.url} {...invalid("url")} className={field} />
-        {error("url")}
-      </label>
-      <label className="block font-semibold">
-        Your name
-        <input name="name" autoComplete="name" required maxLength={100} defaultValue={state.values?.name} {...invalid("name")} className={field} />
-        {error("name")}
-      </label>
-      <label className="block font-semibold">
-        Email for the report
-        <input name="email" type="email" autoComplete="email" required maxLength={200} defaultValue={state.values?.email} {...invalid("email")} className={field} />
-        {error("email")}
-      </label>
-      <label className="block font-semibold sm:col-span-2">
-        Business name <span className="font-normal text-ink-soft">(optional)</span>
-        <input name="business" autoComplete="organization" maxLength={200} defaultValue={state.values?.business} className={field} />
-      </label>
-      <label className="flex items-start gap-3 sm:col-span-2">
-        <input type="checkbox" name="consent" className="mt-1 size-5 shrink-0 accent-cobalt" aria-describedby={state.errors?.consent ? "check-consent-error" : undefined} />
-        <span>
-          Email me the report, and Mehboob may follow up about it once. No mailing list.
-          {error("consent")}
-        </span>
-      </label>
+    <ZodForm schema={siteCheckSchema} action={runSiteCheck} feedback="none" onSuccess={setDone} className="grid max-w-3xl gap-5 sm:grid-cols-2">
+      <TextField name="url" label="Your website" icon={GlobeIcon} inputMode="url" autoComplete="url" maxLength={300} placeholder="yourbusiness.com" className="sm:col-span-2" />
+      <TextField name="name" label="Your name" icon={UserIcon} autoComplete="name" maxLength={100} />
+      <TextField name="email" label="Email for the report" type="email" icon={MailIcon} autoComplete="email" maxLength={200} />
+      <TextField name="business" label="Business name" optional icon={BuildingIcon} autoComplete="organization" maxLength={200} className="sm:col-span-2" />
+      <CheckboxField name="consent" label="Email me the report, and Mehboob may follow up about it once. No mailing list." className="sm:col-span-2" />
       <div className="absolute -left-[9999px]" aria-hidden="true">
         <label>
           Website
           <input name="website" tabIndex={-1} autoComplete="off" />
         </label>
       </div>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 sm:col-span-2">
-        <button disabled={pending} data-magnet className="btn btn-solid disabled:opacity-70">
-          {pending ? "Checking your site" : "Check my website"}
-        </button>
-        {state.status === "error" && !state.errors && (
-          <p role="alert" className="font-semibold text-pomegranate">
-            {state.message}
-          </p>
-        )}
+      <div className="flex flex-col gap-4 sm:col-span-2">
+        <SubmitButton variant="tile" size="xl" pendingLabel="Checking your site" data-magnet className="self-start">
+          Check my website
+        </SubmitButton>
+        <FormMessage />
       </div>
-    </form>
+    </ZodForm>
   );
 }

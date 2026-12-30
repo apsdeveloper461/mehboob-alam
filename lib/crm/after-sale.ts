@@ -1,6 +1,11 @@
 import "server-only";
 import { z } from "zod";
 import { PACKAGES } from "@/lib/offer";
+import type { SiteCheckInput } from "@/lib/schemas/public";
+import { paymentSchema, proposalSchema } from "@/lib/schemas/crm";
+
+// The form schemas live with the forms, so the browser can check them too.
+export { paymentSchema, proposalSchema };
 import { absolute } from "@/lib/site";
 import { supabase } from "@/lib/supabase";
 import { agentsReady, draftEmail, writeProposalText } from "./agents";
@@ -35,18 +40,10 @@ export function siteScore(report: SiteReport) {
   return Math.max(0, 100 - report.problems.reduce((sum, p) => sum + (weight[p.key] ?? 5), 0));
 }
 
-export const siteCheckSchema = z.object({
-  url: z.string().trim().min(4, "Add your website address.").max(300),
-  name: z.string().trim().min(1, "Add your name.").max(100),
-  email: z.email("That email doesn't look right.").max(200),
-  business: z.string().trim().max(200),
-  consent: z.literal(true, "Tick the box so I can send you the report."),
-});
-
 export type SiteCheckResult = { report: SiteReport; score: number; emailed: boolean };
 
 /** Runs the check a visitor asked for, emails them the report and adds them as a scored lead. */
-export async function websiteCheck(input: z.infer<typeof siteCheckSchema>): Promise<SiteCheckResult> {
+export async function websiteCheck(input: Pick<SiteCheckInput, "url" | "name" | "email" | "business">): Promise<SiteCheckResult> {
   const report = await checkSite(input.url);
   const score = siteScore(report);
   if (report.error) return { report, score, emailed: false };
@@ -153,15 +150,6 @@ export type Proposal = {
   updated_at: string;
 };
 
-export const proposalSchema = z.object({
-  title: z.string().trim().min(1, "Add a title.").max(200),
-  intro: z.string().trim().max(4000),
-  scope: z.array(z.string().trim().min(1).max(300)).min(1, "List at least one thing they get.").max(30),
-  price_usd: z.coerce.number().int("Use a whole number.").min(0).max(1_000_000),
-  timeline: z.string().trim().max(200),
-  payment_plan: z.enum(["half", "thirds", "full"]),
-  valid_until: z.union([z.literal(""), z.iso.date("Pick a date.")]),
-});
 
 const PROPOSAL_COLUMNS = "id,lead_id,token,package,title,intro,scope,price_usd,timeline,payment_plan,valid_until,status,viewed_at,accepted_at,accepted_name,created_at,updated_at";
 
@@ -294,12 +282,6 @@ export type Payment = {
   created_at: string;
 };
 
-export const paymentSchema = z.object({
-  label: z.string().trim().min(1, "Say what it's for.").max(200),
-  amount_usd: z.coerce.number().int("Use a whole number.").min(1, "Add the amount.").max(1_000_000),
-  due_on: z.union([z.literal(""), z.iso.date("Pick a date.")]),
-  status: z.enum(["planned", "invoiced"]),
-});
 
 const PAYMENT_COLUMNS = "id,lead_id,proposal_id,label,amount_usd,due_on,status,paid_on,reminded_at,note,created_at";
 
