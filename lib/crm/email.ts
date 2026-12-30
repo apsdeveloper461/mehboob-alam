@@ -200,6 +200,9 @@ export const fillValues = (lead: Lead, settings: CrmSettings) => ({
   business: lead.business,
   opener: lead.opener,
   my_name: settings.senderName,
+  // Personal links: a visit shows up on the lead's history (see /r/[token]).
+  prices_link: lead.token ? absolute(`/r/${lead.token}`) : absolute("/hire"),
+  work_link: lead.token ? absolute(`/r/${lead.token}?to=%2Fwork`) : absolute("/work"),
 });
 
 /** Your name and address, plus the unsubscribe link, under every email. */

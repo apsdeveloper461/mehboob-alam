@@ -73,6 +73,14 @@ The agents read and draft; you approve. Every email they write waits in **Sales 
 
 Turn them on with `npm run admin:agents`, which asks for an Anthropic API key from the Claude Console and saves it here and in Vercel. Each agent can be switched off under **Sales → Email → Agents**. They use `claude-opus-5-6`, which needs the Console organization to keep 30-day data retention. Set a monthly spend limit in the Console.
 
+## CRM after the first reply
+
+- **Free website check** on `/hire#check`: a visitor enters their site and gets a score and what to fix, on the page and by email. They're added as a lead with the score, and the research agent reads their site on the next hourly pass. Limited to three checks an hour per visitor; only public addresses are fetched.
+- **Personal links**: `/r/<token>` opens the prices page (or `?to=/work`) and notes the visit on the lead's history. A prices visit puts "follow up" on today's list. Use `{{prices_link}}` and `{{work_link}}` in templates. Mail scanners and link previews aren't counted.
+- **Proposals**: on a lead's page, start one from a package, edit it (or let the writer agent rewrite it), mark it sent and email the link. `/proposal/<token>` shows what, when and how much with an Accept button. Accepting plans the payments; no money is taken on the site.
+- **Payments** (Sales → Payments): owed, late, still to invoice and paid this month. Late invoices get a polite reminder draft in Approve emails, at most once a week. The first payment moves the lead to Won.
+- **After the project**: "Mark as delivered" invoices what's left and plans a testimonial ask (3 days), a referral ask (2 weeks) and a check-in (3 months), each as a draft to approve.
+
 ## Settings on Vercel
 
 | Name | Purpose |

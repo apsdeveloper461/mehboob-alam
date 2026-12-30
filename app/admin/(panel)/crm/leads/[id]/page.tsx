@@ -5,13 +5,16 @@ import { DeleteLead, NoteForm, StepDone, Timeline } from "@/components/admin/crm
 import { LeadForm } from "@/components/admin/crm/lead-form";
 import { requireAdmin } from "@/lib/auth";
 import { crmConnected, getLead, listActivities } from "@/lib/crm/db";
-import { formatWhen, sourceLabel, usd } from "@/lib/crm/schema";
+import { formatWhen, sourceLabel, todayHere, usd } from "@/lib/crm/schema";
 import { ComposeEmail, EmailList, SequenceControl } from "@/components/admin/crm/email-ui";
 import { fillValues, getSettings, leadEnrollments, listEmails, listSequences, listTemplates, whyNotEmail } from "@/lib/crm/email";
 import { isUk } from "@/lib/crm/email-schema";
 import { mailReady } from "@/lib/crm/mail";
 import { CallBrief, DraftWithAgent, ResearchPanel } from "@/components/admin/crm/agent-ui";
 import { agentsReady } from "@/lib/crm/agents";
+import { AddPayment, Delivered, NewProposal, PaymentRows, PersonalLinks, ProposalCard } from "@/components/admin/crm/sale-ui";
+import { leadPayments, listProposals, personalLink, proposalUrl } from "@/lib/crm/after-sale";
+import { PACKAGES } from "@/lib/offer";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
@@ -26,6 +29,9 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   if (!Number.isSafeInteger(id) || id < 1) notFound();
   const [lead, history, emails, templates, sequences, enrollments, settings] = await Promise.all([getLead(id), listActivities(id), listEmails(id), listTemplates(), listSequences(), leadEnrollments(id), getSettings()]);
   if (!lead) notFound();
+  const [proposals, payments] = await Promise.all([listProposals(id), leadPayments(id)]);
+  const today = todayHere();
+  const showSale = proposals.length > 0 || payments.length > 0 || ["replied", "call_booked", "proposal_sent", "won"].includes(lead.stage);
   const blocked = mailReady() ? await whyNotEmail(lead, false) : "Email isn't set up yet. See Sales → Email.";
   const replyId = Number((await searchParams).reply);
   const replyTo = emails.find((e) => e.id === replyId && e.direction === "in");
@@ -65,6 +71,8 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
         <StagePill stage={lead.stage} />
         {lead.value_usd > 0 && <span className="text-xl font-bold">{usd(lead.value_usd)}</span>}
         {lead.call_at && <span className="font-semibold">Call {formatWhen(lead.call_at)}</span>}
+        {lead.site_score != null && <span>Site check {lead.site_score}/100</span>}
+        {lead.last_visit_at && <span>Last visit {formatWhen(lead.last_visit_at)}</span>}
         <span>
           Next: <DueText lead={lead} />
         </span>
@@ -86,7 +94,37 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               <CallBrief lead={lead} ready={agents} />
             </section>
           )}
+          {showSale && (
+            <section id="proposal" className="rounded-lg bg-paper p-5 md:p-7">
+              <h2 className="mb-4 text-xl font-bold">Proposals</h2>
+              <div className="space-y-4">
+                {proposals.map((p) => (
+                  <ProposalCard key={p.id} proposal={p} url={proposalUrl(p)} agents={agents} />
+                ))}
+                <NewProposal leadId={lead.id} packages={PACKAGES.map((p) => p.name)} current={lead.package} />
+              </div>
+            </section>
+          )}
+          {showSale && (
+            <section id="payments" className="rounded-lg bg-paper p-5 md:p-7">
+              <h2 className="mb-2 text-xl font-bold">Payments</h2>
+              <PaymentRows payments={payments} today={today} />
+              <div className="mt-5 border-t border-ink/10 pt-5">
+                <AddPayment leadId={lead.id} />
+              </div>
+            </section>
+          )}
+          {(lead.stage === "won" || lead.delivered_on) && (
+            <section className="rounded-lg bg-paper p-5 md:p-7">
+              <h2 className="mb-4 text-xl font-bold">After the project</h2>
+              <Delivered leadId={lead.id} deliveredOn={lead.delivered_on} today={today} />
+            </section>
+          )}
           <LeadForm lead={lead} />
+          <section className="rounded-lg bg-paper p-5 md:p-7">
+            <h2 className="mb-4 text-xl font-bold">Personal links</h2>
+            <PersonalLinks prices={personalLink(lead)} work={personalLink(lead, "/work")} lastVisit={lead.last_visit_at} />
+          </section>
         </div>
         <div className="space-y-6">
           <section id="write" className="rounded-lg bg-paper p-5 md:p-7">

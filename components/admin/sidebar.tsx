@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, ListOrdered, Mail, MailCheck, Upload, BriefcaseBusiness, ChartColumn, ExternalLink, FolderGit2, GitBranchPlus, History, House, Images, Inbox, Kanban, Layers, LogOut, Menu, Search, Target, Type, UserRound, UsersRound, Wrench, X } from "lucide-react";
+import { FileText, ListOrdered, Mail, MailCheck, Upload, Wallet, BriefcaseBusiness, ChartColumn, ExternalLink, FolderGit2, GitBranchPlus, History, House, Images, Inbox, Kanban, Layers, LogOut, Menu, Search, Target, Type, UserRound, UsersRound, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -17,6 +17,7 @@ const GROUPS: readonly (readonly [title: string | null, items: readonly Item[]])
     [
       ["/admin/crm", "Sales today", Target],
       ["/admin/crm/pipeline", "Pipeline", Kanban],
+      ["/admin/crm/payments", "Payments", Wallet],
       ["/admin/crm/leads", "Leads", UsersRound],
       ["/admin/crm/inbox", "Approve emails", MailCheck],
       ["/admin/crm/import", "Add leads faster", Upload],
