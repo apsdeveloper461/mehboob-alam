@@ -121,3 +121,15 @@ export async function readAnalytics(query: Query): Promise<{ report: Report } | 
     throw error;
   }
 }
+
+/** Only the total and the count per step, for the Overview: two requests instead of the full report's dozen. */
+export async function readVisitTrend(query: Query): Promise<{ total: Counts; steps: (Counts & { at: number })[] } | { problem: Problem }> {
+  try {
+    const [total, byStep] = await Promise.all([askTotal(query, {}), ask(query.step, query, {})]);
+    const counted = new Map(byStep.map((r) => [Date.parse(String(r.timestamp)), r]));
+    return { total, steps: stepsIn(query).map((at) => ({ at, visitors: counted.get(at)?.visitors ?? 0, pageviews: counted.get(at)?.pageviews ?? 0 })) };
+  } catch (error) {
+    if (error instanceof AnalyticsError) return { problem: error.problem };
+    throw error;
+  }
+}
