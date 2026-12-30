@@ -3,7 +3,8 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { endSession, passwordIsSet, requireAdmin, startSession, verifyLogin } from "@/lib/auth";
+import { clearPending, endSession, hasPending, passwordIsSet, requireAdmin, startPending, startSession, verifyLogin } from "@/lib/auth";
+import { checkSecondStep, twoStepOn } from "@/lib/two-step";
 import { assertUnchanged, ConflictError, CONTENT_TAG, fingerprint, readContentFresh, readVersion, saveContent } from "@/lib/content";
 import { projectSchema, sectionSchemas, type Content, type LayerKey, type Project, type SectionKey } from "@/lib/content/schema";
 import { storageMode } from "@/lib/content/storage";
@@ -11,7 +12,7 @@ import { removeMessage, setMessageRead } from "@/lib/messages";
 import { clearAttempts, countAttempt, minutesBlocked } from "@/lib/rate-limit";
 import { listUploads, removeUpload, saveUpload } from "@/lib/uploads";
 import { echoValues, formError, parseForm, type FormState } from "@/lib/forms";
-import { loginSchema } from "@/lib/schemas/public";
+import { loginSchema, secondStepSchema } from "@/lib/schemas/public";
 
 export type SaveResult =
   | { ok: true; base: string; goTo?: string }
@@ -48,8 +49,34 @@ export async function login(_: LoginState, form: FormData): Promise<LoginState> 
     return { ok: false, errors: { password: "That email and password don't match." }, values: echoValues(form), stamp: Date.now() };
   }
   await clearAttempts("login");
-  await startSession();
+  if (await twoStepOn()) {
+    await startPending();
+    redirect("/admin/login/verify");
+  }
+  await startSession({ twoStep: false });
   redirect("/admin");
+}
+
+/** The second step of signing in, after a correct password. */
+export async function verifySecondStep(_: FormState, form: FormData): Promise<FormState> {
+  if (!(await hasPending())) return formError("That took too long. Sign in with your password again.");
+  const parsed = parseForm(secondStepSchema, form);
+  if (!parsed.success) return parsed.state;
+  const wait = await minutesBlocked("two-step", 6);
+  if (wait > 0) return formError(`Too many tries. Wait ${wait} ${wait === 1 ? "minute" : "minutes"} and try again.`);
+  const how = await checkSecondStep(parsed.data.code);
+  if (!how) {
+    await countAttempt("two-step", 15);
+    return { ok: false, errors: { code: "That code didn’t work. Codes change every 30 seconds, and each works once." }, stamp: Date.now() };
+  }
+  await clearAttempts("two-step");
+  await startSession({ twoStep: true });
+  redirect(how === "recovery" ? "/admin/security?used=recovery" : "/admin");
+}
+
+export async function cancelSecondStep() {
+  await clearPending();
+  redirect("/admin/login");
 }
 
 export async function logout() {
