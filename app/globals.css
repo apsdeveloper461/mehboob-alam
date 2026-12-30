@@ -212,6 +212,11 @@
   .link:hover {
     text-decoration-color: currentColor;
   }
+  /* A button waiting on the server, or not usable yet, fades and stops reacting until it is. */
+  :is(.btn, button.link):disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
 }
 
 /* ---------------------------------------------------------------- Headline */

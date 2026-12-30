@@ -1,6 +1,5 @@
-import { DashboardSkeleton } from "@/components/blocks/skeletons";
+import { AnalyticsSkeleton } from "@/components/admin/page-skeletons";
 
-/** Shown while Analytics gets its data. */
 export default function Loading() {
-  return <DashboardSkeleton />;
+  return <AnalyticsSkeleton />;
 }

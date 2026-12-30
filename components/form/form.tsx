@@ -3,6 +3,7 @@
 import { createContext, Fragment, useActionState, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { z } from "zod";
 import { CircleAlertIcon } from "lucide-react";
+import { useFormStatus } from "react-dom";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -145,10 +146,15 @@ export function FormMessage({ success = false, className }: { success?: boolean;
   );
 }
 
-/** A submit button that shows a spinner and blocks double sends while the form is saving. */
+/**
+ * A submit button that shows a spinner and blocks double sends while the form
+ * is saving. Inside a ZodForm it follows that form; inside a plain
+ * <form action> it follows the browser form's own status.
+ */
 export function SubmitButton({ children, pendingLabel, disabled, ...props }: React.ComponentProps<typeof Button> & { pendingLabel?: string }) {
   const form = useZodForm();
-  const pending = form?.pending ?? false;
+  const status = useFormStatus();
+  const pending = form ? form.pending : status.pending;
   return (
     <Button type="submit" disabled={pending || disabled} aria-busy={pending || undefined} {...props}>
       {pending && <Spinner data-icon="inline-start" />}

@@ -18,15 +18,29 @@ export function Loading({ label = "Loading", children, className }: { label?: st
   );
 }
 
-export function PageHeaderSkeleton({ actions = true }: { actions?: boolean }) {
+/**
+ * The title block of a page. `actions` is how many buttons sit on the right
+ * (true means one), `lines` how many lines the description runs to, and
+ * `crumbs` adds the breadcrumb line above the title.
+ */
+export function PageHeaderSkeleton({ actions = true, lines = 1, crumbs = false }: { actions?: boolean | number; lines?: number; crumbs?: boolean }) {
+  const buttons = actions === true ? 1 : actions === false ? 0 : actions;
   return (
     <div className="@container"><div className="flex flex-col gap-4 @2xl:flex-row @2xl:items-end @2xl:justify-between">
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-4 w-32" />
-        <Skeleton className="h-8 w-64 max-w-full" />
-        <Skeleton className="h-4 w-96 max-w-full" />
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        {crumbs && <Skeleton className="h-4 w-32" />}
+        <Skeleton className="h-9 w-56 max-w-full" />
+        {Array.from({ length: lines }, (_, i) => (
+          <Skeleton key={i} className={cn("h-5 max-w-full", i === lines - 1 && lines > 1 ? "w-64" : "w-96")} />
+        ))}
       </div>
-      {actions && <Skeleton className="h-8 w-28" />}
+      {buttons > 0 && (
+        <div className="flex gap-2">
+          {Array.from({ length: buttons }, (_, i) => (
+            <Skeleton key={i} className="h-8 w-28" />
+          ))}
+        </div>
+      )}
     </div></div>
   );
 }
