@@ -15,6 +15,8 @@ import {
   sendProposal,
   withdrawProposalAction,
 } from "@/app/admin/sale-actions";
+import { ConfirmDialog } from "@/components/blocks/actions";
+import { Button } from "@/components/ui/button";
 import { DateField, FormMessage, SelectField, SubmitButton, TextareaField, TextField, ZodForm } from "@/components/form";
 import { deliveredSchema, newProposalSchema, NONE, paymentSchema, proposalFormSchema } from "@/lib/schemas/crm";
 import type { Payment, PaymentPlan, Proposal } from "@/lib/crm/after-sale";
@@ -124,7 +126,19 @@ export function ProposalCard({ proposal, url, agents }: { proposal: Proposal; ur
         {proposal.status !== "withdrawn" && proposal.status !== "draft" && <CopyButton text={url} label="Copy the link" />}
         {!locked && agents && <ActionButton run={() => proposalWithAgent(proposal.id)} label="Rewrite with the agent" />}
         {proposal.status === "draft" && <ActionButton run={() => sendProposal(proposal.id)} label="Mark as sent" solid />}
-        {(proposal.status === "sent" || proposal.status === "draft") && <ActionButton run={() => withdrawProposalAction(proposal.id)} label="Withdraw" />}
+        {(proposal.status === "sent" || proposal.status === "draft") && (
+          <ConfirmDialog
+            trigger={
+              <Button type="button" variant="ghost" className="text-destructive">
+                Withdraw
+              </Button>
+            }
+            title={`Withdraw "${proposal.title}"?`}
+            description="The link stops opening for them. This can't be undone; write a new proposal to offer it again."
+            confirmLabel="Withdraw proposal"
+            onConfirm={() => withdrawProposalAction(proposal.id)}
+          />
+        )}
       </div>
       {proposal.status === "draft" && <p className="mt-3 text-sm text-ink-soft">Drafts don&apos;t open for anyone else. Mark it as sent, then copy the link into an email.</p>}
     </article>

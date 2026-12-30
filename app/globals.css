@@ -1431,8 +1431,11 @@ html[data-motion] .chips[data-in] > li {
   shadcn/ui reads these names. Each one points at a design system colour,
   so every component takes the brand look, and dark mode flips with the
   brand colours themselves (they change under [data-theme="dark"]).
+  Declared again on every [data-theme] scope, so a part kept light inside a
+  dark page (the CMS) gets light kit colours too.
 */
-:root {
+:root,
+[data-theme] {
   --background: var(--color-glaze);
   --foreground: var(--color-ink);
   --card: var(--color-paper);
@@ -1459,14 +1462,15 @@ html[data-motion] .chips[data-in] > li {
   --chart-4: #d23c5b;
   --chart-5: #7b3fb4;
   --radius: 0.5rem;
-  --sidebar: var(--color-paper);
-  --sidebar-foreground: var(--color-ink);
-  --sidebar-primary: var(--color-ink);
-  --sidebar-primary-foreground: var(--color-invert);
-  --sidebar-accent: color-mix(in oklab, var(--color-cobalt) 12%, var(--color-paper));
-  --sidebar-accent-foreground: var(--color-ink);
-  --sidebar-border: var(--color-line);
-  --sidebar-ring: var(--color-saffron);
+  /* The admin sidebar is night blue in both themes: white text, saffron mark and badges. */
+  --sidebar: #0d1a57;
+  --sidebar-foreground: #fff;
+  --sidebar-primary: #f4b223;
+  --sidebar-primary-foreground: #0d1a57;
+  --sidebar-accent: rgb(255 255 255 / 0.12);
+  --sidebar-accent-foreground: #fff;
+  --sidebar-border: rgb(255 255 255 / 0.16);
+  --sidebar-ring: #f4b223;
 }
 [data-theme="dark"] {
   --chart-1: #6684f5;
@@ -1495,4 +1499,10 @@ html[data-motion] .chips[data-in] > li {
   --muted-foreground: #4a5a8c;
   --destructive: #d23c5b;
   --input: #c8d4e6;
+}
+
+/* The page you are on: a white pill with night text, as the brand's menu has always shown it. */
+[data-slot="sidebar"] [data-sidebar="menu-button"][data-active="true"] {
+  background: #fff;
+  color: #0d1a57;
 }

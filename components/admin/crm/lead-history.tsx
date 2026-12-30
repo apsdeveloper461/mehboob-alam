@@ -1,8 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { addNote, completeStep, removeActivity, removeLead } from "@/app/admin/crm-actions";
+import { Trash2 } from "lucide-react";
+import { ConfirmDialog } from "@/components/blocks/actions";
 import { RadioField, SubmitButton, TextareaField, ZodForm } from "@/components/form";
+import { Button } from "@/components/ui/button";
 import { noteSchema } from "@/lib/schemas/crm";
 import { ACTIVITY_KINDS, activityLabel, formatWhen, type Activity, type Lead } from "@/lib/crm/schema";
 
@@ -53,23 +56,18 @@ export function StepDone({ lead }: { lead: Lead }) {
 }
 
 export function DeleteLead({ lead }: { lead: Lead }) {
-  const [asking, setAsking] = useState(false);
-  const [busy, start] = useTransition();
-  if (!asking)
-    return (
-      <button type="button" className="link text-pomegranate" onClick={() => setAsking(true)}>
-        Delete this lead
-      </button>
-    );
   return (
-    <p className="flex flex-wrap items-center gap-4">
-      <span>Delete {lead.name} and all their history? This can&rsquo;t be undone.</span>
-      <button type="button" className="link" onClick={() => setAsking(false)}>
-        Keep
-      </button>
-      <button type="button" className="link font-semibold text-pomegranate" disabled={busy} onClick={() => start(() => removeLead(lead.id))}>
-        Delete for good
-      </button>
-    </p>
+    <ConfirmDialog
+      trigger={
+        <Button type="button" variant="ghost" className="text-destructive">
+          <Trash2 data-icon="inline-start" />
+          Delete this lead
+        </Button>
+      }
+      title={`Delete ${lead.name}?`}
+      description="Their notes, emails, proposals and payments go with them. This can't be undone."
+      confirmLabel="Delete lead"
+      onConfirm={() => removeLead(lead.id)}
+    />
   );
 }

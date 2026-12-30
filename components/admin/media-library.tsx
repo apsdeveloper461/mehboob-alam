@@ -2,8 +2,9 @@
 
 import { FileText } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { deleteMedia } from "@/app/admin/actions";
+import { ConfirmDialog } from "@/components/blocks/actions";
+import { Button } from "@/components/ui/button";
 import type { MediaItem } from "@/lib/uploads";
 import { DropZone } from "./media";
 
@@ -11,14 +12,9 @@ const size = (bytes: number) => (bytes > 1_000_000 ? `${(bytes / 1_000_000).toFi
 
 export function MediaLibrary({ items }: { items: MediaItem[] }) {
   const router = useRouter();
-  const [asking, setAsking] = useState("");
-  const [note, setNote] = useState("");
   return (
     <>
       <DropZone accept="image/*,application/pdf" multiple onDone={() => router.refresh()} className="mb-6 rounded-md bg-paper p-4" />
-      <p role="status" className="mb-4 font-semibold text-pomegranate empty:hidden">
-        {note}
-      </p>
       {items.length === 0 ? (
         <p className="rounded-lg bg-paper p-8">Nothing uploaded yet. Pictures you add to projects show up here too.</p>
       ) : (
@@ -40,29 +36,19 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
                 <span>
                   {size(m.size)}. {m.usedIn.length ? `Used in ${m.usedIn.join(", ")}` : "Not used"}
                 </span>
-                {m.usedIn.length === 0 &&
-                  (asking === m.src ? (
-                    <span className="flex gap-3">
-                      <button type="button" className="link" onClick={() => setAsking("")}>
-                        Keep
-                      </button>
-                      <button
-                        type="button"
-                        className="link font-semibold text-pomegranate"
-                        onClick={async () => {
-                          const result = await deleteMedia(m.src);
-                          setNote(result.ok ? "" : result.message);
-                          setAsking("");
-                        }}
-                      >
-                        Delete for good
-                      </button>
-                    </span>
-                  ) : (
-                    <button type="button" className="link" onClick={() => setAsking(m.src)} aria-label={`Delete ${m.src.slice(7)}`}>
-                      Delete
-                    </button>
-                  ))}
+                {m.usedIn.length === 0 && (
+                  <ConfirmDialog
+                    trigger={
+                      <Button variant="ghost" size="sm" className="text-destructive" aria-label={`Delete ${m.src.slice(7)}`}>
+                        Delete
+                      </Button>
+                    }
+                    title={`Delete ${m.src.slice(7)}?`}
+                    description="Nothing on the site uses it. It's removed for good."
+                    confirmLabel="Delete file"
+                    onConfirm={() => deleteMedia(m.src)}
+                  />
+                )}
               </div>
             </li>
           ))}

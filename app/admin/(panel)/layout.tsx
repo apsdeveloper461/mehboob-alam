@@ -1,21 +1,32 @@
-import { Sidebar } from "@/components/admin/sidebar";
+import { cookies } from "next/headers";
+import { AppSidebar } from "@/components/admin/app-sidebar";
+import { TopBar } from "@/components/admin/top-bar";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { requireAdmin } from "@/lib/auth";
 import { storageMode } from "@/lib/content/storage";
 import { countUnread } from "@/lib/messages";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
+  const [unread, jar] = await Promise.all([countUnread(), cookies()]);
+  // The sidebar remembers whether it was folded to icons.
+  const open = jar.get("sidebar_state")?.value !== "false";
   return (
-    <>
-      <Sidebar unread={await countUnread()} />
-      <main className="min-h-dvh px-5 py-8 md:px-10 md:py-10 lg:ml-64">
-        {storageMode === "none" && (
-          <p role="alert" className="mb-8 rounded-md bg-pomegranate px-5 py-4 font-semibold text-white">
-            Changes can&rsquo;t be saved yet. Run npm run admin:crm to connect Supabase, then redeploy.
-          </p>
-        )}
-        {children}
-      </main>
-    </>
+    <SidebarProvider defaultOpen={open}>
+      <AppSidebar unread={unread} />
+      <SidebarInset>
+        <TopBar />
+        <div className="w-full min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8">
+          {storageMode === "none" && (
+            <Alert variant="destructive" className="mb-8">
+              <AlertTitle>Changes can&rsquo;t be saved yet</AlertTitle>
+              <AlertDescription>Run npm run admin:crm to connect Supabase, then redeploy.</AlertDescription>
+            </Alert>
+          )}
+          {children}
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }
