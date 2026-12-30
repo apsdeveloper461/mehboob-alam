@@ -2,20 +2,27 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { BlobError, BlobNotFoundError, BlobPreconditionFailedError, del, get, list, put } from "@vercel/blob";
+import { supabase, supabaseConnected } from "@/lib/supabase";
 
 /**
- * Where the CMS keeps things: a private Vercel Blob store when deployed, or the
- * git-ignored .data folder when running locally without one.
+ * Where the CMS keeps things: Supabase when deployed (the table site_files for content,
+ * history, messages and rate limits, and the private bucket site-uploads for pictures and
+ * PDFs), or the git-ignored .data folder when running locally. Locally, SITE_STORAGE=supabase
+ * uses the live project instead, so trying things out never changes the live site by accident.
  */
-const blobReady = Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
-const localReady = !process.env.VERCEL;
+const onVercel = Boolean(process.env.VERCEL);
+const useSupabase = supabaseConnected() && (onVercel || process.env.SITE_STORAGE === "supabase");
 const LOCAL_ROOT = path.join(process.cwd(), ".data");
+const BUCKET = "site-uploads";
+const TABLE = "site_files";
 
-export const storageMode: "blob" | "local" | "none" = blobReady ? "blob" : localReady ? "local" : "none";
+export const storageMode: "supabase" | "local" | "none" = useSupabase ? "supabase" : !onVercel ? "local" : "none";
 
-/** Preview deployments share the store with the live site, so they keep to a folder of their own. */
+/** Preview deployments share the project with the live site, so they keep to a folder of their own. */
 const SPACE = process.env.VERCEL_ENV === "preview" ? "preview/" : "";
+
+/** Pictures and PDFs go to Storage; everything else is text and goes in the table. */
+const isUpload = (key: string) => key.startsWith("uploads/");
 
 function localPath(key: string) {
   const full = path.resolve(LOCAL_ROOT, key);
@@ -43,22 +50,38 @@ export function contentTypeFor(key: string) {
   return TYPES[key.split(".").pop()?.toLowerCase() ?? ""] ?? "application/octet-stream";
 }
 
+const notConnected = () => new Error("Storage isn't connected. Run npm run admin:crm to connect Supabase, then redeploy.");
+
+/** Supabase answers with { data, error }; this turns an error into a thrown one. */
+function must<T>(result: { data: T | null; error: { message: string } | null }): T {
+  if (result.error) throw new Error(`Supabase: ${result.error.message}`);
+  return result.data as T;
+}
+
+/** Storage says "not found" in a few ways, depending on the version. */
+const missing = (error: unknown) => {
+  const e = error as { statusCode?: string | number; status?: number; message?: string; originalError?: { status?: number } } | null;
+  return Boolean(e && (String(e.statusCode) === "404" || e.status === 404 || e.status === 400 || e.originalError?.status === 404 || /not.?found/i.test(e.message ?? "")));
+};
+
 export async function readFile(key: string): Promise<StoredFile | null> {
-  if (storageMode === "blob") {
-    try {
-      const result = await get(SPACE + key, { access: "private", useCache: false });
-      if (!result || !result.stream) return null;
-      return {
-        stream: result.stream as ReadableStream<Uint8Array>,
-        contentType: result.blob.contentType ?? contentTypeFor(key),
-        size: result.blob.size ?? 0,
-        // Compressed downloads carry a weak tag (W/), which conditional writes refuse.
-        etag: result.blob.etag.replace(/^W\//, ""),
-      };
-    } catch (error) {
-      if (error instanceof BlobNotFoundError) return null;
-      throw error;
+  if (storageMode === "supabase") {
+    if (isUpload(key)) {
+      const { data, error } = await supabase().storage.from(BUCKET).download(SPACE + key);
+      if (error) {
+        if (missing(error)) return null;
+        throw new Error(`Supabase Storage: ${error.message}`);
+      }
+      return { stream: data.stream() as ReadableStream<Uint8Array>, contentType: contentTypeFor(key), size: data.size, etag: `${data.size}` };
     }
+    const row = must(await supabase().from(TABLE).select("body,content_type,size,etag").eq("key", SPACE + key).maybeSingle()) as {
+      body: string;
+      content_type: string;
+      size: number;
+      etag: string;
+    } | null;
+    if (!row) return null;
+    return { stream: new Blob([row.body]).stream(), contentType: row.content_type, size: row.size, etag: row.etag };
   }
   if (storageMode === "local") {
     try {
@@ -93,22 +116,29 @@ export async function readTagged<T>(key: string): Promise<{ value: T; etag: stri
  * exist yet when `expect` is null. Otherwise throws ChangedMeanwhileError.
  */
 export async function writeFile(key: string, body: Uint8Array | string, contentType = contentTypeFor(key), expect?: string | null) {
-  if (storageMode === "none") {
-    throw new Error("Storage isn't connected. Connect a Blob store to this project in Vercel, then redeploy.");
-  }
-  if (storageMode === "blob") {
-    try {
-      await put(SPACE + key, typeof body === "string" ? body : Buffer.from(body), {
-        access: "private",
-        addRandomSuffix: false,
-        allowOverwrite: expect !== null,
-        contentType,
-        ...(expect && { ifMatch: expect }),
-      });
-    } catch (error) {
-      const taken = expect === null && error instanceof BlobError && /already exists/i.test(error.message);
-      if (error instanceof BlobPreconditionFailedError || taken) throw new ChangedMeanwhileError();
-      throw error;
+  if (storageMode === "none") throw notConnected();
+  if (storageMode === "supabase") {
+    if (isUpload(key)) {
+      const { error } = await supabase()
+        .storage.from(BUCKET)
+        .upload(SPACE + key, typeof body === "string" ? new TextEncoder().encode(body) : body, { contentType, upsert: true, cacheControl: "31536000" });
+      if (error) throw new Error(`Supabase Storage: ${error.message}`);
+      return;
+    }
+    const text = typeof body === "string" ? body : new TextDecoder().decode(body);
+    const row = { key: SPACE + key, body: text, content_type: contentType, size: Buffer.byteLength(text), etag: hashOf(text), updated_at: new Date().toISOString() };
+    const table = supabase().from(TABLE);
+    if (expect === undefined) {
+      must(await table.upsert(row).select("key"));
+    } else if (expect === null) {
+      const { error } = await table.insert(row).select("key");
+      if (error) {
+        if (error.code === "23505") throw new ChangedMeanwhileError();
+        throw new Error(`Supabase: ${error.message}`);
+      }
+    } else {
+      const changed = must(await table.update(row).eq("key", row.key).eq("etag", expect).select("key")) as { key: string }[];
+      if (changed.length === 0) throw new ChangedMeanwhileError();
     }
     return;
   }
@@ -118,22 +148,38 @@ export async function writeFile(key: string, body: Uint8Array | string, contentT
   await fs.writeFile(full, body);
 }
 
-export const writeJson = (key: string, value: unknown) =>
-  writeFile(key, JSON.stringify(value), "application/json");
+export const writeJson = (key: string, value: unknown) => writeFile(key, JSON.stringify(value), "application/json");
 
 export type StoredItem = { key: string; size: number; uploadedAt: string };
 
+const PAGE = 1000;
+
 export async function listFiles(prefix: string): Promise<StoredItem[]> {
-  if (storageMode === "blob") {
+  if (storageMode === "supabase") {
     const items: StoredItem[] = [];
-    let cursor: string | undefined;
-    do {
-      const page = await list({ prefix: SPACE + prefix, cursor, limit: 1000 });
-      for (const b of page.blobs) {
-        items.push({ key: b.pathname.slice(SPACE.length), size: b.size, uploadedAt: new Date(b.uploadedAt).toISOString() });
+    if (isUpload(prefix)) {
+      const folder = (SPACE + prefix).replace(/\/$/, "");
+      for (let offset = 0; ; offset += PAGE) {
+        const page = must(await supabase().storage.from(BUCKET).list(folder, { limit: PAGE, offset, sortBy: { column: "name", order: "asc" } }));
+        for (const f of page) {
+          // Folders come back without an id; Supabase also keeps a placeholder file in empty folders.
+          if (!f.id || f.name === ".emptyFolderPlaceholder") continue;
+          items.push({ key: `${prefix}${f.name}`, size: Number(f.metadata?.size ?? 0), uploadedAt: new Date(f.created_at ?? f.updated_at ?? Date.now()).toISOString() });
+        }
+        if (page.length < PAGE) break;
       }
-      cursor = page.hasMore ? page.cursor : undefined;
-    } while (cursor);
+      return items;
+    }
+    const like = `${(SPACE + prefix).replace(/[\\%_]/g, "\\$&")}%`;
+    for (let from = 0; ; from += PAGE) {
+      const rows = must(await supabase().from(TABLE).select("key,size,updated_at").like("key", like).order("key").range(from, from + PAGE - 1)) as {
+        key: string;
+        size: number;
+        updated_at: string;
+      }[];
+      for (const r of rows) items.push({ key: r.key.slice(SPACE.length), size: r.size, uploadedAt: new Date(r.updated_at).toISOString() });
+      if (rows.length < PAGE) break;
+    }
     return items;
   }
   if (storageMode === "local") {
@@ -154,6 +200,14 @@ export async function listFiles(prefix: string): Promise<StoredItem[]> {
 }
 
 export async function deleteFile(key: string) {
-  if (storageMode === "blob") await del(SPACE + key);
-  else if (storageMode === "local") await fs.rm(localPath(key), { force: true });
+  if (storageMode === "supabase") {
+    if (isUpload(key)) {
+      const { error } = await supabase().storage.from(BUCKET).remove([SPACE + key]);
+      if (error) throw new Error(`Supabase Storage: ${error.message}`);
+    } else {
+      must(await supabase().from(TABLE).delete().eq("key", SPACE + key).select("key"));
+    }
+  } else if (storageMode === "local") {
+    await fs.rm(localPath(key), { force: true });
+  }
 }

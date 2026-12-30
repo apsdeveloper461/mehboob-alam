@@ -1,5 +1,5 @@
 import "server-only";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { supabase, supabaseConnected } from "@/lib/supabase";
 import {
   OPEN_STAGES,
   ZONE_OFFSET,
@@ -15,22 +15,9 @@ import {
   type Stage,
 } from "./schema";
 
-/**
- * The CRM lives in Supabase and is only ever reached from the server, with the secret key.
- * Set both with `npm run admin:crm`. The key never goes to the browser.
- */
-const settings = () => ({ url: process.env.SUPABASE_URL ?? "", key: process.env.SUPABASE_SECRET_KEY ?? "" });
-
-export const crmConnected = () => Boolean(settings().url && settings().key);
-
-let client: SupabaseClient | null = null;
-function db() {
-  if (!crmConnected()) throw new Error("The CRM isn't connected. Run npm run admin:crm.");
-  client ??= createClient(settings().url, settings().key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  return client;
-}
+/** The CRM shares the site's Supabase project; see lib/supabase.ts. */
+export const crmConnected = supabaseConnected;
+const db = supabase;
 
 /** Supabase answers with { data, error }; this turns an error into a thrown one. */
 function must<T>(result: { data: T | null; error: { message: string } | null }): T {

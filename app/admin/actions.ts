@@ -35,7 +35,7 @@ export type LoginState = { error?: string };
 
 export async function login(_: LoginState, form: FormData): Promise<LoginState> {
   if (!passwordIsSet()) return { error: "No password has been set yet." };
-  if (storageMode === "none") return { error: "Storage isn't connected. Connect a Blob store to this project in Vercel, then redeploy." };
+  if (storageMode === "none") return { error: "Storage isn't connected. Run npm run admin:crm to connect Supabase, then redeploy." };
   const wait = await minutesBlocked("login", 8);
   if (wait > 0) return { error: `Too many tries. Wait ${wait} ${wait === 1 ? "minute" : "minutes"} and try again.` };
   if (!verifyLogin(String(form.get("email") ?? "").slice(0, 200), String(form.get("password") ?? "").slice(0, 200))) {
