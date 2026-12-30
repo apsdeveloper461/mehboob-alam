@@ -80,7 +80,9 @@ export function ZodForm({ schema, action, initialState = initialFormState, feedb
 
   const check = useCallback(() => {
     if (!form.current) return null;
-    const result = schema.safeParse(formDataToObject(new FormData(form.current, submitter.current)));
+    // The last-clicked button may have been replaced since (a re-render, a field swap); FormData refuses one outside the form.
+    const button = submitter.current?.form === form.current ? submitter.current : null;
+    const result = schema.safeParse(formDataToObject(new FormData(form.current, button)));
     return result.success ? {} : fieldErrors(result.error);
   }, [schema]);
 

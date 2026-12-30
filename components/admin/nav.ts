@@ -15,6 +15,7 @@ import {
   Mail,
   MailCheck,
   Search,
+  ShieldCheck,
   Target,
   Type,
   Upload,
@@ -66,6 +67,7 @@ export const NAV: NavGroup[] = [
       { href: "/admin/analytics", label: "Analytics", icon: ChartColumn, keywords: "visitors views" },
       { href: "/admin/history", label: "History", icon: History, keywords: "changes undo" },
       { href: "/admin/kit", label: "Component kit", icon: Blocks, keywords: "ui design system" },
+      { href: "/admin/security", label: "Sign-in and devices", icon: ShieldCheck, keywords: "security two-step 2fa authenticator sessions sign out everywhere" },
     ],
   },
 ];

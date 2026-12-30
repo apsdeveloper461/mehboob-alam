@@ -48,3 +48,18 @@ export const loginSchema = z.object({
   email: z.string().trim().min(1, "Add your email.").max(200),
   password: z.string().min(1, "Type your password.").max(200),
 });
+
+/** The second step: six digits from the authenticator app, or a recovery code such as "k7rp-2mxq". */
+export const secondStepSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(1, "Type the code from your app.")
+    .max(20)
+    .regex(/^(\d{6}|[a-z0-9]{4}-?[a-z0-9]{4})$/i, "Use the 6 digits from your app, or a recovery code."),
+});
+
+/** A code from the app, to prove it is set up or to change two-step settings. */
+export const appCodeSchema = z.object({
+  code: z.string().trim().regex(/^\d{6}$/, "Type the 6 digits from your app."),
+});
