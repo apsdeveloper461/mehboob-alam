@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
+import { ArrowDown, ArrowUp, FolderSearch, GripVertical } from "lucide-react";
+import { EmptyState } from "@/components/blocks/page";
 import { Reorder, useDragControls } from "motion/react";
 import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
@@ -94,7 +95,7 @@ export function ProjectList({ rows: saved, start }: { rows: Row[]; start: Show }
       </div>
       {filtered && visible.length > 1 && <p className="mb-3 text-sm text-ink-soft">Show all projects to change their order.</p>}
       {visible.length === 0 ? (
-        <p className="rounded-lg bg-paper p-8">Nothing here.</p>
+        <EmptyState icon={FolderSearch} title="No projects match" description="Try another filter, or show all projects." />
       ) : (
         <Reorder.Group axis="y" values={visible} onReorder={(next) => !filtered && setOrder(next)} className="space-y-2">
           {visible.map((slug, i) => (

@@ -1,6 +1,7 @@
 "use client";
 
-import { FileText } from "lucide-react";
+import { FileText, Images } from "lucide-react";
+import { EmptyState } from "@/components/blocks/page";
 import { useRouter } from "next/navigation";
 import { deleteMedia } from "@/app/admin/actions";
 import { ConfirmDialog } from "@/components/blocks/actions";
@@ -16,7 +17,7 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
     <>
       <DropZone accept="image/*,application/pdf" multiple onDone={() => router.refresh()} className="mb-6 rounded-md bg-paper p-4" />
       {items.length === 0 ? (
-        <p className="rounded-lg bg-paper p-8">Nothing uploaded yet. Pictures you add to projects show up here too.</p>
+        <EmptyState icon={Images} title="Nothing uploaded yet" description="Drop files above. Pictures you add to projects show up here too." />
       ) : (
         <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
           {items.map((m) => (
