@@ -15,7 +15,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   return (
     <SidebarProvider defaultOpen={open}>
       <AppSidebar unread={unread} />
-      <SidebarInset>
+      {/* min-w-0 lets the content column shrink to the space beside the sidebar instead of growing to its widest child. */}
+      <SidebarInset className="min-w-0">
         <TopBar />
         <div className="w-full min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8">
           {storageMode === "none" && (

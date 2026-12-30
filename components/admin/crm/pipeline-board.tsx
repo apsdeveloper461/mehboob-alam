@@ -31,7 +31,7 @@ export function PipelineBoard({ leads }: { leads: Lead[] }) {
           {error}
         </p>
       )}
-      <div className="-mx-5 overflow-x-auto px-5 pb-4 md:-mx-10 md:px-10">
+      <div className="-mx-4 overflow-x-auto px-4 pb-4 md:-mx-8 md:px-8">
         <div className="grid min-w-max grid-flow-col auto-cols-[17rem] gap-4">
           {STAGES.map(([stage, label, hint]) => {
             const cards = shown.filter((l) => l.stage === stage);

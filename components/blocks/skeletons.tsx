@@ -20,14 +20,14 @@ export function Loading({ label = "Loading", children, className }: { label?: st
 
 export function PageHeaderSkeleton({ actions = true }: { actions?: boolean }) {
   return (
-    <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div className="@container"><div className="flex flex-col gap-4 @2xl:flex-row @2xl:items-end @2xl:justify-between">
       <div className="flex flex-col gap-2">
         <Skeleton className="h-4 w-32" />
         <Skeleton className="h-8 w-64 max-w-full" />
         <Skeleton className="h-4 w-96 max-w-full" />
       </div>
       {actions && <Skeleton className="h-8 w-28" />}
-    </div>
+    </div></div>
   );
 }
 

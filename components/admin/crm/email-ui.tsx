@@ -347,7 +347,7 @@ export function SettingsForm({ settings, templates }: { settings: CrmSettings; t
   );
   return (
     <ZodForm schema={settingsFormSchema} action={saveSettingsAction} className="gap-6">
-      <div className="grid gap-5 md:grid-cols-3">
+      <div className="grid gap-5 lg:grid-cols-3">
         {num("dailyCap", "Automatic emails a day", "Start around 20. Your own emails don't count.")}
         {num("startHour", "Send from (hour)", "In the lead's time zone.")}
         {num("endHour", "Send until (hour)")}
