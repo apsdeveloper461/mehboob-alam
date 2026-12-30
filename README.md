@@ -43,6 +43,38 @@ It checks the token, saves it for this computer and for the live site, then rede
 | `public/projects/<slug>` | A project's cover and screenshots |
 | `scripts/covers/build.mjs` | Makes the covers: `npm run covers -- <slug>` |
 
+## Component kit
+
+Every screen is built from one kit: [shadcn/ui](https://ui.shadcn.com) components (Radix, `components.json`) wearing the Mehboob Alam design system. To see all of it, sign in and open **/admin/kit**.
+
+- `components/ui/`: the shadcn components, added with `npx shadcn@latest add <name>`. Their colour names (`--primary`, `--card`, `--chart-1` …) point at the brand colours at the bottom of `app/globals.css`, so dark mode follows the site's own switch (`data-theme`). Extra button variants `tile`, `tile-light`, `line` and size `xl`; badge tones `success`, `warning`, `info`.
+- `components/form/`: `ZodForm` and its fields (`TextField`, `PasswordField` with show/hide, `TextareaField`, `SelectField`, `RadioField`, `CheckboxField`, `SwitchField`, `DateField`, `CodeField`, `SubmitButton`). One Zod schema checks the form in the browser and again on the server with `parseForm` (`lib/forms.ts`); each field shows its own error. Shared rules with plain messages are in `lib/validation.ts`.
+- `components/blocks/`: page pieces for the site and the admin: `PageHeader`, `Section`, `StatCard`, `EmptyState`, `StatusBadge`, `DataTable` (search, sort, pages, cards on phones), chart cards (`AreaChartCard`, `BarChartCard`, `LineChartCard`, `DonutChartCard`, each with a table view), `ConfirmDialog`, `ActionButton`, `CopyButton` and loading skeletons.
+- Toasts use `toast()` from `sonner`; icons come from `lucide-react`.
+
+A form, start to finish:
+
+```tsx
+// lib/schemas.ts (shared by browser and server)
+export const contactSchema = z.object({ name: text("your name"), email });
+
+// app/actions/contact.ts
+"use server";
+export async function sendContact(_: FormState, form: FormData) {
+  const parsed = parseForm(contactSchema, form);
+  if (!parsed.success) return parsed.state;
+  // … use parsed.data
+  return formSuccess("Thanks, I'll reply within a day.");
+}
+
+// the page
+<ZodForm schema={contactSchema} action={sendContact}>
+  <TextField name="name" label="Name" />
+  <TextField name="email" label="Email" type="email" />
+  <SubmitButton>Send</SubmitButton>
+</ZodForm>
+```
+
 ## Where the data lives
 
 Everything saved in the CMS lives in the Supabase project: content, its history, messages and the CRM in tables, uploaded pictures and PDFs in the private `site-uploads` bucket. Only the server reaches it, with the secret key. Running locally, the CMS keeps its own copy in the git-ignored `.data` folder; add `SITE_STORAGE=supabase` to `.env.local` to work on the live data instead.

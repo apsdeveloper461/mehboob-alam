@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, ListOrdered, Mail, MailCheck, Upload, Wallet, BriefcaseBusiness, ChartColumn, ExternalLink, FolderGit2, GitBranchPlus, History, House, Images, Inbox, Kanban, Layers, LogOut, Menu, Search, Target, Type, UserRound, UsersRound, Wrench, X } from "lucide-react";
+import { Blocks, FileText, ListOrdered, Mail, MailCheck, Upload, Wallet, BriefcaseBusiness, ChartColumn, ExternalLink, FolderGit2, GitBranchPlus, History, House, Images, Inbox, Kanban, Layers, LogOut, Menu, Search, Target, Type, UserRound, UsersRound, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -46,6 +46,7 @@ const GROUPS: readonly (readonly [title: string | null, items: readonly Item[]])
     [
       ["/admin/analytics", "Analytics", ChartColumn],
       ["/admin/history", "History", History],
+      ["/admin/kit", "Component kit", Blocks],
     ],
   ],
 ];
