@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { deleteProject, saveProject } from "@/app/admin/actions";
+import { ConfirmDialog } from "@/components/blocks/actions";
 import { LayerStack } from "@/components/site/layer-stack";
+import { Button } from "@/components/ui/button";
 import { KIND_LABELS, KINDS, LAYER_LABELS, LAYERS, projectSchema, type LayerKey, type Project } from "@/lib/content/schema";
 import { layersOf, tileFor } from "@/lib/projects";
 import { Editor, Field, inputClass, Lines, SelectField, SwitchField, TagsField, TextArea, TextField, useField, useForm } from "./form";
@@ -174,37 +176,28 @@ function LivePreview() {
 
 function Actions({ slug }: { slug: string }) {
   const router = useRouter();
-  const [asking, setAsking] = useState(false);
-  const [error, setError] = useState("");
-  if (asking) {
-    return (
-      <>
-        <p className="font-semibold">{error || "Delete this project? You can bring it back from History."}</p>
-        <button type="button" className="btn btn-line min-h-11 py-2" onClick={() => setAsking(false)}>
-          Keep it
-        </button>
-        <button
-          type="button"
-          className="btn min-h-11 bg-pomegranate py-2 text-white"
-          onClick={async () => {
-            const result = await deleteProject(slug);
-            if (result.ok) router.replace("/admin/projects");
-            else setError(result.message);
-          }}
-        >
-          Delete project
-        </button>
-      </>
-    );
-  }
   return (
     <>
-      <button type="button" className="link font-semibold text-pomegranate" onClick={() => setAsking(true)}>
-        Delete
-      </button>
-      <Link href={`/admin/preview/${slug}`} target="_blank" className="link font-semibold">
-        Preview page
-      </Link>
+      <ConfirmDialog
+        trigger={
+          <Button type="button" variant="ghost" className="text-destructive">
+            Delete
+          </Button>
+        }
+        title="Delete this project?"
+        description="It leaves the live site at once. You can bring it back from History."
+        confirmLabel="Delete project"
+        onConfirm={async () => {
+          const result = await deleteProject(slug);
+          if (result.ok) router.replace("/admin/projects");
+          return result;
+        }}
+      />
+      <Button asChild variant="link">
+        <Link href={`/admin/preview/${slug}`} target="_blank">
+          Preview page
+        </Link>
+      </Button>
     </>
   );
 }

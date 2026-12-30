@@ -1,4 +1,7 @@
+import { UserPlus } from "lucide-react";
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { formatDay, formatWhen, sourceLabel, stageLabel, todayHere, usd, type Lead } from "@/lib/crm/schema";
 
 /** Shown in place of the CRM until Supabase is connected. */
@@ -22,10 +25,10 @@ export function CrmSetup() {
   );
 }
 
+/** Where a lead is in the pipeline. The word carries it; the colour only groups won, lost and the hot stages. */
 export function StagePill({ stage }: { stage: string }) {
-  const tone =
-    stage === "won" ? "bg-[#d8f1e4] text-[#0a5a3a]" : stage === "lost" ? "bg-[#f6dde3] text-[#8f2039]" : stage === "call_booked" || stage === "proposal_sent" ? "bg-[#fdf0cf] text-[#7a5300]" : "bg-glaze text-ink";
-  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-sm font-semibold ${tone}`}>{stageLabel(stage)}</span>;
+  const variant = stage === "won" ? "success" : stage === "lost" ? "destructive" : stage === "call_booked" || stage === "proposal_sent" ? "warning" : "secondary";
+  return <Badge variant={variant}>{stageLabel(stage)}</Badge>;
 }
 
 export function DueText({ lead }: { lead: Lead }) {
@@ -76,15 +79,22 @@ export function CrmTabs({ current }: { current: CrmTab }) {
     ["email", "/admin/crm/email", "Email"],
   ];
   return (
-    <nav aria-label="Sales" className="mb-8 flex flex-wrap gap-2">
-      {tabs.map(([key, href, label]) => (
-        <Link key={key} href={href} aria-current={current === key ? "page" : undefined} className={`rounded-md px-4 py-2 font-semibold ${current === key ? "bg-ink text-paper" : "bg-paper hover:bg-glaze"}`}>
-          {label}
+    <nav aria-label="Sales" className="mb-6 flex flex-wrap items-center gap-2">
+      <div className="inline-flex flex-wrap gap-1 rounded-lg bg-muted p-1">
+        {tabs.map(([key, href, label]) => (
+          <Button key={key} asChild size="sm" variant={current === key ? "default" : "ghost"}>
+            <Link href={href} aria-current={current === key ? "page" : undefined}>
+              {label}
+            </Link>
+          </Button>
+        ))}
+      </div>
+      <Button asChild className="ml-auto">
+        <Link href="/admin/crm/leads/new">
+          <UserPlus data-icon="inline-start" />
+          Add a lead
         </Link>
-      ))}
-      <Link href="/admin/crm/leads/new" className="btn btn-solid ml-auto min-h-10 py-1.5">
-        Add a lead
-      </Link>
+      </Button>
     </nav>
   );
 }

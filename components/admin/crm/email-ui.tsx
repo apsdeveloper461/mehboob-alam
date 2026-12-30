@@ -22,6 +22,7 @@ import {
 import { Field, inputClass } from "@/components/admin/form";
 import { FormMessage, SelectField, SubmitButton, SwitchField, TextareaField, TextField, ZodForm } from "@/components/form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ConfirmDialog } from "@/components/blocks/actions";
 import { Button } from "@/components/ui/button";
 import { FieldLegend, FieldSet } from "@/components/ui/field";
 import { doNotContactSchema, NONE, sendEmailSchema, settingsFormSchema, templateSchema } from "@/lib/schemas/crm";
@@ -218,7 +219,6 @@ export function SequenceEditor({ sequence, templates }: { sequence?: Sequence; t
   );
   const [result, setResult] = useState<FormResult>({});
   const [busy, start] = useTransition();
-  const [asking, setAsking] = useState(false);
   const set = (i: number, change: Partial<DraftStep>) => setSteps(steps.map((s, j) => (j === i ? { ...s, ...change } : s)));
   const nameId = useId();
 
@@ -280,22 +280,22 @@ export function SequenceEditor({ sequence, templates }: { sequence?: Sequence; t
         <button type="button" className="btn btn-solid min-h-10 py-1.5" disabled={busy || !templates.length} onClick={save}>
           {sequence ? "Save changes" : "Create sequence"}
         </button>
-        {sequence &&
-          (asking ? (
-            <span className="flex gap-3">
-              Delete it? Leads in it stop.
-              <button type="button" className="link" onClick={() => setAsking(false)}>
-                Keep
-              </button>
-              <button type="button" className="link font-semibold text-pomegranate" onClick={() => start(async () => { await removeSequence(sequence.id); router.push("/admin/crm/sequences"); })}>
+        {sequence && (
+          <ConfirmDialog
+            trigger={
+              <Button type="button" variant="ghost" className="text-destructive">
                 Delete
-              </button>
-            </span>
-          ) : (
-            <button type="button" className="link text-pomegranate" onClick={() => setAsking(true)}>
-              Delete
-            </button>
-          ))}
+              </Button>
+            }
+            title={`Delete the sequence "${sequence.name}"?`}
+            description="Leads in it stop getting its emails and reminders. This can't be undone."
+            confirmLabel="Delete sequence"
+            onConfirm={async () => {
+              await removeSequence(sequence.id);
+              router.push("/admin/crm/sequences");
+            }}
+          />
+        )}
         <p role="status" className={result.ok ? "text-ink-soft" : "font-semibold text-pomegranate"}>
           {busy ? "Saving" : result.message}
         </p>
@@ -308,8 +308,6 @@ export function SequenceEditor({ sequence, templates }: { sequence?: Sequence; t
 /* -------------------------------------------------------------- Templates */
 
 export function TemplateEditor({ template }: { template?: Template }) {
-  const [busy, start] = useTransition();
-  const [error, setError] = useState("");
   return (
     <ZodForm schema={templateSchema} action={saveTemplateAction.bind(null, template?.id ?? null)} className="gap-4">
       <div className="grid gap-4 md:grid-cols-2">
@@ -320,22 +318,21 @@ export function TemplateEditor({ template }: { template?: Template }) {
       <div className="flex flex-wrap items-center gap-4">
         <SubmitButton pendingLabel="Saving">{template ? "Save changes" : "Add template"}</SubmitButton>
         {template && (
-          <Button
-            type="button"
-            variant="link"
-            className="text-destructive"
-            disabled={busy}
-            onClick={() =>
-              start(async () => {
-                if (!confirm(`Delete "${template.name}"?`)) return;
-                setError((await removeTemplate(template.id)).error ?? "");
-              })
+          <ConfirmDialog
+            trigger={
+              <Button type="button" variant="ghost" className="text-destructive">
+                Delete
+              </Button>
             }
-          >
-            Delete
-          </Button>
+            title={`Delete the template "${template.name}"?`}
+            description="Sequences that use it skip that step. This can't be undone."
+            confirmLabel="Delete template"
+            onConfirm={async () => {
+              const { error } = await removeTemplate(template.id);
+              return error ? { ok: false, message: error } : { ok: true, message: "Template deleted." };
+            }}
+          />
         )}
-        {error && <p className="font-semibold text-destructive">{error}</p>}
       </div>
       <FormMessage />
     </ZodForm>

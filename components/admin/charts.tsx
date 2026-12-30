@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import { count } from "@/lib/format";
+import { StatCard } from "@/components/blocks/page";
+import { Progress } from "@/components/ui/progress";
 
 
 /** Round steps up to just past the highest value: 0, 5, 10 or 0, 200, 400… */
@@ -160,25 +162,22 @@ export function BarList({ rows, empty }: { rows: Bar[]; empty: string }) {
 }
 
 /** A big number with what it is and, when given, how it compares. */
+/** One number with what it means, drawn as the kit's StatCard; progress shows a bar toward a target. */
 export function Stat({ label, value, detail, href, progress }: { label: string; value: string; detail?: string; href?: string; progress?: number }) {
-  const body = (
-    <>
-      <span className="block font-semibold">{label}</span>
-      <span className="mt-1 block text-4xl font-bold">{value}</span>
-      {detail && <span className="mt-1 block text-sm text-ink-soft">{detail}</span>}
-      {progress !== undefined && (
-        <span className="mt-3 block h-2 overflow-hidden rounded-full bg-glaze" role="img" aria-label={`${Math.round(Math.min(progress, 1) * 100)}% of the target`}>
-          <span className={`block h-full rounded-full ${progress >= 1 ? "bg-[#0f9d9a]" : "bg-cobalt"}`} style={{ width: `${Math.min(progress, 1) * 100}%` }} />
-        </span>
-      )}
-    </>
-  );
-  const shape = "block h-full rounded-lg bg-paper p-5";
-  return href ? (
-    <Link href={href} className={`${shape} transition-shadow hover:shadow-[0_0_0_2px_var(--color-cobalt)]`}>
-      {body}
-    </Link>
-  ) : (
-    <div className={shape}>{body}</div>
+  const share = progress === undefined ? undefined : Math.round(Math.min(progress, 1) * 100);
+  return (
+    <StatCard
+      label={label}
+      value={value}
+      href={href}
+      detail={
+        detail || share !== undefined ? (
+          <div className="flex w-full flex-col gap-2">
+            {detail && <span>{detail}</span>}
+            {share !== undefined && <Progress value={share} aria-label={`${share}% of the target`} />}
+          </div>
+        ) : undefined
+      }
+    />
   );
 }
