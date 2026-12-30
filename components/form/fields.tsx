@@ -195,6 +195,8 @@ type SelectFieldProps = Base & {
 
 export function SelectField({ name, label, description, error: explicitError, optional, className, options, placeholder = "Choose one", value, defaultValue, onValueChange, disabled, required }: SelectFieldProps) {
   const field = useFieldState(name, explicitError);
+  // A large form opens its list under the box, as wide as the box, instead of over it.
+  const large = useZodForm()?.size === "lg";
   return (
     <Field data-invalid={field.invalid || undefined} className={className}>
       <Label htmlFor={field.id} label={label} optional={optional} />
@@ -212,7 +214,7 @@ export function SelectField({ name, label, description, error: explicitError, op
         <SelectTrigger id={field.id} aria-invalid={field.control["aria-invalid"]} aria-describedby={field.control["aria-describedby"]} className="w-full">
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent {...(large ? { position: "popper" as const, sideOffset: 6, "data-size": "lg" } : {})}>
           <SelectGroup>
             {options.map((option) => (
               <SelectItem key={option.value} value={option.value} disabled={option.disabled}>

@@ -10,12 +10,12 @@ import { StarMark } from "@/components/site/star-mark";
 import { WorkCard } from "@/components/site/work-card";
 import { getContent, getPublishedProjects } from "@/lib/content";
 import { LAYERS } from "@/lib/content/schema";
-import { BOOKING_URL, CALL_MINUTES, CARE_PLAN, CLIENTS, PACKAGES, QUESTIONS, STEPS } from "@/lib/offer";
+import { BOOKING_URL, CALL_MINUTES, CARE_PLAN, CLIENTS, INDUSTRIES, LAUNCH_NOTE, MONTHLY_DEVELOPER, PACKAGE_GROUPS, PACKAGES, PRODUCT_PLAN, QUESTIONS, STEPS } from "@/lib/offer";
 import { toCard } from "@/lib/projects";
 import { SITE_URL } from "@/lib/site";
 
-const TITLE = "Websites, apps and AI helpers for small businesses";
-const DESCRIPTION = `Fixed-price websites, apps and AI chat helpers for clinics, shops and founders, ready in 1 to 4 weeks. Book a free ${CALL_MINUTES}-minute call.`;
+const TITLE = "Websites, apps, MVPs and AI for businesses of every size";
+const DESCRIPTION = `Fixed-price websites, MVPs, mobile apps, custom platforms and AI integrations for small businesses, startups and companies in any field. Book a free ${CALL_MINUTES}-minute call.`;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { profile } = await getContent();
@@ -63,7 +63,7 @@ export default async function HirePage() {
           {TITLE}
         </Heading>
         <p className="mt-7 max-w-[44ch] text-xl leading-relaxed md:text-2xl md:leading-relaxed" data-reveal>
-          You get a fixed price before any work starts and a finished product in 1 to 4 weeks. Half is paid to start, half when it&apos;s done.
+          A fixed price before any work starts. Quick wins go live in one to three weeks, full products in four to eight, with a preview every week.
         </p>
         <div className="mt-9 flex flex-wrap gap-x-4 gap-y-5" data-reveal>
           <BookCall />
@@ -76,50 +76,106 @@ export default async function HirePage() {
       <section id="packages" aria-labelledby="packages-heading" className="scroll-mt-20">
         <div className="shell">
           <h2 id="packages-heading" className="display-sm text-3xl md:text-5xl" data-reveal>
-            Three packages, one price each
+            Pick what you need
           </h2>
+          <p className="mt-4 max-w-[52ch] text-lg text-ink-soft" data-reveal>
+            Every package has one price, agreed in writing before work starts. Not sure which fits? The free call sorts it out.
+          </p>
+          <p className="mt-3 font-semibold" data-reveal>{LAUNCH_NOTE}</p>
         </div>
-        <ul className="mt-8 border-b border-line md:mt-12">
-          {PACKAGES.map((p, i) => (
-            <li key={p.name} data-layer={LAYERS[i % LAYERS.length]} className="fill-row group border-t border-line">
-              <div className="shell grid gap-x-12 gap-y-5 py-9 md:grid-cols-[1.25fr_1fr_auto] md:items-center md:py-12" data-reveal>
-                <div>
-                  <h3 className="display-sm text-3xl md:text-5xl">{p.name}</h3>
-                  {p.main && <p className="mt-2 font-semibold">Most clients start here</p>}
-                  <p className="fill-soft mt-3 max-w-[38ch] text-lg text-ink-soft">{p.gets}</p>
-                </div>
-                <ul className="fill-soft space-y-1.5 text-lg text-ink-soft">
-                  {p.includes.map((line) => (
-                    <li key={line} className="flex gap-3">
-                      <StarMark className="mt-1.5 size-4 shrink-0" />
-                      {line}
-                    </li>
-                  ))}
-                </ul>
-                <p className="flex items-baseline gap-4 md:flex-col md:items-end md:gap-1 md:text-right">
-                  <span className="display text-5xl tabular-nums md:text-7xl">{p.price}</span>
-                  <span className="fill-soft text-lg text-ink-soft">{p.time}</span>
-                </p>
-              </div>
-            </li>
+        <div className="shell mt-10" data-reveal>
+          <div className="grid gap-4 rounded-xl bg-paper p-7 md:grid-cols-[1fr_auto] md:items-center md:p-9">
+            <div>
+              <h3 className="text-2xl font-bold">Bigger project? Start with a {PRODUCT_PLAN.name}</h3>
+              <p className="mt-2 max-w-[56ch] text-lg text-ink-soft">
+                {PRODUCT_PLAN.gets}. {PRODUCT_PLAN.credit}
+              </p>
+            </div>
+            <p className="flex items-baseline gap-3 md:flex-col md:items-end md:gap-1">
+              <span className="display text-5xl tabular-nums">{PRODUCT_PLAN.price}</span>
+              <s className="text-lg text-ink-soft tabular-nums">
+                <span className="sr-only">Regular price </span>
+                {PRODUCT_PLAN.regular}
+              </s>
+            </p>
+          </div>
+        </div>
+        {PACKAGE_GROUPS.map((group, g) => (
+          <div key={group.title} className="mt-12 md:mt-16">
+            <div className="shell flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2" data-reveal>
+              <h3 className="text-2xl font-bold md:text-3xl">{group.title}</h3>
+              <p className="text-lg text-ink-soft">{group.intro}</p>
+            </div>
+            <ul className="mt-5 border-b border-line md:mt-6">
+              {group.packages.map((p, i) => (
+                <li key={p.name} id={p.id} data-layer={LAYERS[(g * group.packages.length + i) % LAYERS.length]} className="fill-row group scroll-mt-24 border-t border-line">
+                  <div className="shell grid gap-x-12 gap-y-5 py-9 md:grid-cols-[1.25fr_1fr_auto] md:items-center md:py-12" data-reveal>
+                    <div>
+                      <p className="fill-soft mb-2 text-ink-soft">{p.audience}</p>
+                      <h4 className="display-sm text-3xl md:text-5xl">{p.name}</h4>
+                      {p.main && <p className="mt-2 font-semibold">Most small businesses start here</p>}
+                      <p className="fill-soft mt-3 max-w-[38ch] text-lg text-ink-soft">{p.gets}</p>
+                    </div>
+                    <ul className="fill-soft space-y-1.5 text-lg text-ink-soft">
+                      {p.includes.map((line) => (
+                        <li key={line} className="flex gap-3">
+                          <StarMark className="mt-1.5 size-4 shrink-0" />
+                          {line}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 md:flex-col md:items-end md:gap-1 md:text-right">
+                      {p.price.startsWith("from ") && <span className="fill-soft text-lg text-ink-soft">from</span>}
+                      <span className="display text-5xl tabular-nums md:text-7xl">{p.price.replace(/^from /, "")}</span>
+                      <s className="fill-soft text-lg text-ink-soft tabular-nums">
+                        <span className="sr-only">Regular price </span>
+                        {p.regular.replace(/^from /, "")}
+                      </s>
+                      <span className="fill-soft text-lg text-ink-soft">{p.time}</span>
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+
+      <section aria-labelledby="ongoing-heading" className="shell pt-20 md:pt-28">
+        <h2 id="ongoing-heading" className="display-sm text-3xl md:text-5xl" data-reveal>
+          Keep it running
+        </h2>
+        <div className="mt-8 grid gap-6 md:mt-10 md:grid-cols-2">
+          {[CARE_PLAN, MONTHLY_DEVELOPER].map((plan) => (
+            <div key={plan.name} className="flex flex-col gap-3 rounded-xl bg-paper p-7 md:p-9" data-reveal>
+              <h3 className="text-2xl font-bold">{plan.name}</h3>
+              <p className="max-w-[40ch] text-lg text-ink-soft">{plan.gets}.</p>
+              <p className="mt-auto flex flex-wrap items-baseline gap-x-3 pt-3">
+                <span className="display text-4xl tabular-nums">{plan.price}</span>
+                <s className="text-lg text-ink-soft tabular-nums">
+                  <span className="sr-only">Regular price </span>
+                  {plan.regular}
+                </s>
+              </p>
+            </div>
           ))}
-        </ul>
-        <p className="shell mt-6 text-lg text-ink-soft" data-reveal>
-          After launch: the {CARE_PLAN.name}, {CARE_PLAN.gets.toLowerCase()}, for {CARE_PLAN.price}.
-        </p>
+        </div>
       </section>
 
       <section aria-labelledby="clients-heading" className="shell pt-20 md:pt-32">
         <h2 id="clients-heading" className="display-sm text-3xl md:text-5xl" data-reveal>
           Who I build for
         </h2>
-        <dl className="mt-8 grid gap-x-10 gap-y-10 md:mt-12 md:grid-cols-3">
+        <p className="mt-4 max-w-[60ch] text-lg text-ink-soft" data-reveal>
+          From one-person shops to companies with their own teams, in any field. Work so far covers {INDUSTRIES.slice(0, -1).join(", ").toLowerCase()} and {INDUSTRIES.at(-1)?.toLowerCase()}.
+        </p>
+        <dl className="mt-8 grid gap-x-10 gap-y-10 sm:grid-cols-2 md:mt-12 lg:grid-cols-3">
           {CLIENTS.map((c) => (
             <div key={c.who} className="border-t-2 border-ink pt-6" data-reveal>
               <dt className="text-2xl font-bold leading-snug">{c.who}</dt>
               <dd className="mt-3 text-lg text-ink-soft">{c.problem}</dd>
               <dd className="mt-4 font-semibold">
-                <a className="underline-grow" href="#packages">
+                <a className="underline-grow" href={c.href}>
                   {c.answer}
                 </a>
               </dd>

@@ -2,7 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { BOOKING_URL, CARE_PLAN, PACKAGES } from "@/lib/offer";
+import { BOOKING_URL, CARE_PLAN, LAUNCH_NOTE, MONTHLY_DEVELOPER, PACKAGES, PRODUCT_PLAN } from "@/lib/offer";
 import { supabase } from "@/lib/supabase";
 import { addActivities, dueLeads, getLead, listActivities, monthNumbers, stopSequences, updateLead, upcomingCalls } from "./db";
 import { addDraft, fillValues, getFlag, getSettings, listDrafts, listEmails, onJob, onPass, onReply, setFlag, suppress } from "./email";
@@ -25,10 +25,12 @@ const claude = () => (client ??= new Anthropic({ maxRetries: 2, timeout: 120_000
 
 /** What every agent knows about Mehboob's offer, kept first so the cache can reuse it. */
 const OFFER = [
-  "You work for Mehboob Alam, a freelance developer who builds websites and apps for small businesses (clinics, salons, shops, restaurants) and founders with half-built AI apps.",
-  "Packages:",
-  ...PACKAGES.map((p) => `- ${p.name} (${p.price}, ${p.time}): ${p.gets} Includes: ${p.includes.join("; ")}.`),
+  "You work for Mehboob Alam, a full-stack AI engineer who builds websites, MVPs and SaaS products, mobile apps, custom platforms and AI integrations for small businesses, startups and companies in any field.",
+  `Packages (${LAUNCH_NOTE}):`,
+  `- ${PRODUCT_PLAN.name} (${PRODUCT_PLAN.price}): ${PRODUCT_PLAN.gets}. ${PRODUCT_PLAN.credit} Suggest it for bigger or unclear projects.`,
+  ...PACKAGES.map((p) => `- ${p.name} (${p.price}, ${p.time}, ${p.audience.toLowerCase()}): ${p.gets} Includes: ${p.includes.join("; ")}.`),
   `- ${CARE_PLAN.name} (${CARE_PLAN.price}): ${CARE_PLAN.gets}.`,
+  `- ${MONTHLY_DEVELOPER.name} (${MONTHLY_DEVELOPER.price}): ${MONTHLY_DEVELOPER.gets}.`,
   `A free 30-minute call can be booked at ${BOOKING_URL}.`,
   "Never invent facts about a business, prices, results or clients. If you don't know, leave it out.",
 ].join("\n");
