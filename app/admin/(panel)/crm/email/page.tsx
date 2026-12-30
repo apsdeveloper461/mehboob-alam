@@ -8,6 +8,8 @@ import { crmConnected } from "@/lib/crm/db";
 import { dnsChecks, emailStats, getSettings, listSuppressions, listTemplates } from "@/lib/crm/email";
 import { fromAddress, mailReady, webhookReady } from "@/lib/crm/mail";
 import { count } from "@/lib/format";
+import { AgentSettingsForm } from "@/components/admin/crm/agent-ui";
+import { agentsReady, getAgentSettings, MODEL } from "@/lib/crm/agents";
 
 export const metadata = { title: "Email" };
 
@@ -17,10 +19,12 @@ export default async function EmailPage() {
   await requireAdmin();
   if (!crmConnected()) return <CrmSetup />;
   const [settings, templates, suppressions, stats, dns] = await Promise.all([getSettings(), listTemplates(), listSuppressions(), emailStats(30), dnsChecks()]);
+  const agentSettings = await getAgentSettings();
   const setup = [
     ["RESEND_API_KEY and MAIL_FROM", mailReady(), mailReady() ? `Sending as ${fromAddress()}` : "Add both in Vercel → Settings → Environment Variables."],
     ["RESEND_WEBHOOK_SECRET", webhookReady(), webhookReady() ? "Replies and bounces reach the CRM." : "Add a webhook in Resend pointing at /hooks/resend, then copy its signing secret."],
     ["CRON_SECRET", Boolean(process.env.CRON_SECRET), process.env.CRON_SECRET ? "The hourly pass can run." : "Add it in Vercel and as a GitHub repository secret."],
+    ["ANTHROPIC_API_KEY", agentsReady(), agentsReady() ? `Agents write with ${MODEL}.` : "Add it in Vercel to turn on research, drafting, reply sorting and call briefs."],
     ["Footer address", Boolean(settings.postalAddress), settings.postalAddress ? settings.postalAddress : "Add a postal address in the settings below."],
   ] as const;
   const bounceRate = stats.sent ? stats.bounced / stats.sent : 0;
@@ -88,6 +92,11 @@ export default async function EmailPage() {
         <h2 className="text-xl font-bold">Do not contact</h2>
         <p className="mt-1 mb-5 text-ink-soft">Nothing is ever sent to these addresses. Unsubscribes, hard bounces and spam reports are added on their own.</p>
         <DoNotContact list={suppressions} />
+      </section>
+      <section className="mt-6 rounded-lg bg-paper p-5 md:p-7">
+        <h2 className="text-xl font-bold">Agents</h2>
+        <p className="mt-1 mb-5 text-ink-soft">They read and draft. Every email they write waits in <Link className="link" href="/admin/crm/inbox">Approve</Link> until you send it.</p>
+        <AgentSettingsForm settings={agentSettings} />
       </section>
     </>
   );

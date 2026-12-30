@@ -33,7 +33,7 @@ function must<T>(result: { data: T | null; error: { message: string; code?: stri
 }
 
 const DAY = 86_400_000;
-const EMAIL_COLUMNS = "id,lead_id,direction,status,origin,to_email,from_email,subject,body,provider_id,message_id,in_reply_to,enrollment_id,send_at,sent_at,error,created_at";
+const EMAIL_COLUMNS = "id,lead_id,direction,status,origin,to_email,from_email,subject,body,provider_id,message_id,in_reply_to,enrollment_id,send_at,sent_at,error,reply_category,agent_note,created_at";
 
 /* --------------------------------------------------------------- Settings */
 
@@ -311,6 +311,67 @@ export async function queueEmail(lead: Lead, mail: { subject: string; body: stri
   );
 }
 
+/** An email that waits in the approval inbox until you send or reject it. */
+export async function addDraft(lead: Lead, mail: { subject: string; body: string; origin: EmailOrigin; enrollmentId?: number | null; inReplyTo?: string; note?: string; category?: string }) {
+  return (must(
+    await db()
+      .from("crm_emails")
+      .insert({
+        lead_id: lead.id,
+        direction: "out",
+        status: "draft",
+        origin: mail.origin,
+        to_email: lead.email,
+        from_email: fromAddress(),
+        subject: mail.subject.slice(0, 300),
+        body: mail.body.slice(0, 50000),
+        in_reply_to: mail.inReplyTo ?? "",
+        enrollment_id: mail.enrollmentId ?? null,
+        agent_note: (mail.note ?? "").slice(0, 1000),
+        reply_category: (mail.category ?? "").slice(0, 40),
+      })
+      .select("id")
+      .single(),
+  ) as { id: number }).id;
+}
+
+export async function listDrafts(): Promise<(Email & { lead_name: string; lead_business: string })[]> {
+  const rows = must(await db().from("crm_emails").select(`${EMAIL_COLUMNS},crm_leads(name,business)`).eq("status", "draft").order("created_at").limit(100)) as unknown as (Email & { crm_leads: { name: string; business: string } | null })[];
+  return rows.map(({ crm_leads, ...e }) => ({ ...e, lead_name: crm_leads?.name ?? "", lead_business: crm_leads?.business ?? "" }));
+}
+
+/** Sends an approved draft, as edited, and moves its sequence on if it came from one. */
+export async function approveDraft(id: number, edit: { subject: string; body: string }) {
+  const draft = await getEmail(id);
+  if (!draft || draft.status !== "draft") throw new Error("That draft was already sent or removed.");
+  const lead = draft.lead_id ? await getLead(draft.lead_id) : null;
+  if (!lead) throw new Error("The lead was deleted.");
+  const sent = await sendToLead(lead, { subject: edit.subject, body: edit.body, origin: draft.origin, automatic: false, emailId: id, enrollmentId: draft.enrollment_id, inReplyTo: draft.in_reply_to || undefined });
+  if (draft.enrollment_id) await advanceEnrollment(draft.enrollment_id);
+  return sent;
+}
+
+export async function rejectDraft(id: number) {
+  const draft = await getEmail(id);
+  await cancelEmail(id);
+  if (draft?.enrollment_id) await advanceEnrollment(draft.enrollment_id);
+}
+
+/** After a sequence draft is dealt with, the next step is planned from now. */
+async function advanceEnrollment(enrollmentId: number) {
+  const enrollment = must(await db().from("crm_enrollments").select("*").eq("id", enrollmentId).eq("status", "active").maybeSingle()) as Enrollment | null;
+  if (!enrollment) return;
+  const sequence = await getSequence(enrollment.sequence_id);
+  const step = sequence?.steps[enrollment.step];
+  const next = sequence?.steps[enrollment.step + 1];
+  const now = Date.now();
+  if (!step || !next) {
+    await db().from("crm_enrollments").update({ status: "done", step: enrollment.step + 1, updated_at: new Date(now).toISOString() }).eq("id", enrollmentId);
+    return;
+  }
+  await db().from("crm_enrollments").update({ step: enrollment.step + 1, next_at: new Date(now + (next.day - step.day) * DAY).toISOString(), updated_at: new Date(now).toISOString() }).eq("id", enrollmentId);
+}
+
 export async function cancelEmail(id: number) {
   must(await db().from("crm_emails").update({ status: "rejected" }).eq("id", id).in("status", ["draft", "queued"]).select("id"));
 }
@@ -333,8 +394,14 @@ export async function runAutomation(now = new Date()): Promise<RunReport> {
   await runSequences(now, settings, report).catch((e) => note("sequences", e));
   await runQueue(now, settings, report).catch((e) => note("queue", e));
   await runNoReplyRule(now, settings, report).catch((e) => note("no-reply rule", e));
+  for (const [name, pass] of passes) await pass(now, settings, report).catch((e) => note(name, e));
   return report;
 }
+
+/** Extra work for the hourly pass, added by later parts of the CRM (call briefs, the morning brief). */
+type Pass = (now: Date, settings: CrmSettings, report: RunReport) => Promise<void>;
+const passes = new Map<string, Pass>();
+export const onPass = (name: string, pass: Pass) => passes.set(name, pass);
 
 /** How many more automatic emails may go out today. */
 async function roomToday(settings: CrmSettings) {
@@ -404,14 +471,22 @@ async function runSequences(now: Date, settings: CrmSettings, report: RunReport)
         ) as { subject: string; message_id: string }[];
         const values = fillValues(lead, settings);
         const first = earlier[0];
-        await sendToLead(lead, {
+        const mail = {
           subject: first ? `Re: ${first.subject.replace(/^re:\s*/i, "")}` : fillIn(template.subject, values),
           body: fillIn(template.body, values),
-          origin: "sequence",
+          origin: "sequence" as const,
           automatic: true,
           enrollmentId: enrollment.id,
           inReplyTo: first?.message_id || undefined,
-        });
+        };
+        if (settings.sequenceApproval) {
+          // Waits in the approval inbox; the sequence moves on when it's sent or rejected.
+          await addDraft(lead, { ...mail, note: `Step ${enrollment.step + 1} of "${sequence.name}"` });
+          await later(new Date(now.getTime() + 30 * DAY));
+          report.waiting += 1;
+          continue;
+        }
+        await sendToLead(lead, mail);
         room -= 1;
         report.sent += 1;
       }

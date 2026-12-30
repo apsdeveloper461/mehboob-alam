@@ -388,6 +388,13 @@ export function SettingsForm({ settings, templates }: { settings: CrmSettings; t
         <label className="flex items-center gap-3 self-center font-semibold">
           <input type="checkbox" name="weekdaysOnly" defaultChecked={Boolean(v.weekdaysOnly)} className="size-5 accent-cobalt" /> Weekdays only
         </label>
+        <label className="flex items-start gap-3 font-semibold md:col-span-3">
+          <input type="checkbox" name="sequenceApproval" defaultChecked={Boolean(v.sequenceApproval)} className="mt-0.5 size-5 accent-cobalt" />
+          <span>
+            Sequence emails wait for my approval
+            <span className="block text-sm font-normal text-ink-soft">Each step goes to the inbox as a draft instead of sending by itself. The next step is planned once you send or reject it.</span>
+          </span>
+        </label>
       </div>
       <div className="grid gap-5 md:grid-cols-2">
         {str("senderName", "Your name in the footer")}

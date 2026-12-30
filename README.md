@@ -60,6 +60,19 @@ The CRM sends and receives email through [Resend](https://resend.com) (free plan
 
 `.github/workflows/crm-automation.yml` calls `/hooks/crm-run` every hour. It sends sequence and rule emails inside the lead's office hours and under the daily limit, and applies the follow-up rules. Replies, bounces and spam reports come back through `/hooks/resend`. Unsubscribes go through `/unsubscribe/<token>`, and those addresses are never emailed again.
 
+## CRM agents
+
+The agents read and draft; you approve. Every email they write waits in **Sales → Approve emails** until you send it.
+
+- **Research**: reads a lead's website (public addresses only), lists what could be better (speed, phones, online booking, contact), suggests an opening line and scores the fit.
+- **Writer**: drafts first emails and follow-ups from the lead's page.
+- **Replies**: sorts each reply (interested, question, not now, unsubscribe, away, referral, not a fit), drafts the answer and sets the next step. Away messages move the sequence past the return date; unsubscribe requests go on the do-not-contact list.
+- **Call briefs**: a one-page brief on the lead's page the day before each booked call.
+- **Morning brief**: one email a day with follow-ups due, drafts to approve, today's calls and the month against the targets.
+- **Faster lead entry**: CSV import that skips leads already in the CRM, and an Add to CRM bookmark (Sales → Add leads faster).
+
+Turn them on with `npm run admin:agents`, which asks for an Anthropic API key from the Claude Console and saves it here and in Vercel. Each agent can be switched off under **Sales → Email → Agents**. They use `claude-opus-5-6`, which needs the Console organization to keep 30-day data retention. Set a monthly spend limit in the Console.
+
 ## Settings on Vercel
 
 | Name | Purpose |
@@ -68,4 +81,5 @@ The CRM sends and receives email through [Resend](https://resend.com) (free plan
 | `ANALYTICS_TOKEN`, `ANALYTICS_PROJECT_ID`, `ANALYTICS_TEAM_ID` | Set by `npm run admin:analytics` |
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `CAL_WEBHOOK_SECRET`, `CRON_SECRET` | Set by `npm run admin:crm` |
 | `RESEND_API_KEY`, `MAIL_FROM`, `RESEND_WEBHOOK_SECRET` | Set by `npm run admin:email` |
+| `ANTHROPIC_API_KEY` | Set by `npm run admin:agents` |
 | `NEXT_PUBLIC_SITE_URL` | Optional. Set it if you move to your own domain. |
