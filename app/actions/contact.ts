@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { messageSchema, type Message } from "@/lib/content/schema";
 import { storageMode, writeJson } from "@/lib/content/storage";
+import { crmConnected, leadFromForm } from "@/lib/crm/db";
 import { countAttempt, minutesBlocked } from "@/lib/rate-limit";
 
 export type ContactState = {
@@ -42,6 +43,10 @@ export async function sendMessage(_previous: ContactState, form: FormData): Prom
     await countAttempt("contact", 60);
     const message: Message = parsed.data;
     await writeJson(`messages/new/${now.toISOString().replace(/[:.]/g, "-")}-${message.id}.json`, message);
+    // The message is safe in the inbox already, so a CRM hiccup never fails the form.
+    if (crmConnected()) {
+      await leadFromForm(message).catch((error) => console.error("Adding the message to the CRM failed", error));
+    }
     return { status: "sent", values: { name: message.name, email: message.email, service: message.service, message: message.message } };
   } catch (error) {
     console.error("Saving a contact message failed", error);

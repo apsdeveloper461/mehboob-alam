@@ -1,6 +1,6 @@
 "use client";
 
-import { BriefcaseBusiness, ChartColumn, ExternalLink, FolderGit2, GitBranchPlus, History, House, Images, Inbox, Layers, LogOut, Menu, Search, Type, UserRound, Wrench, X } from "lucide-react";
+import { BriefcaseBusiness, Kanban, Target, UsersRound, ChartColumn, ExternalLink, FolderGit2, GitBranchPlus, History, House, Images, Inbox, Layers, LogOut, Menu, Search, Type, UserRound, Wrench, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -9,6 +9,9 @@ import { StarMark } from "@/components/site/star-mark";
 
 const LINKS = [
   ["/admin", "Overview", House],
+  ["/admin/crm", "Sales today", Target],
+  ["/admin/crm/pipeline", "Pipeline", Kanban],
+  ["/admin/crm/leads", "Leads", UsersRound],
   ["/admin/projects", "Projects", FolderGit2],
   ["/admin/import", "Import from GitHub", GitBranchPlus],
   ["/admin/profile", "Profile and contact", UserRound],
@@ -40,7 +43,7 @@ export function Sidebar({ unread }: { unread: number }) {
       <nav id="admin-menu" aria-label="CMS" className={`${open ? "block" : "hidden"} px-3 pb-6 lg:block`}>
         <ul className="space-y-0.5">
           {LINKS.map(([href, label, Icon]) => {
-            const current = href === "/admin" ? pathname === href : pathname.startsWith(href);
+            const current = href === "/admin" || href === "/admin/crm" ? pathname === href : pathname.startsWith(href);
             return (
               <li key={href}>
                 <Link href={href} onClick={() => setOpen(false)} aria-current={current ? "page" : undefined} className={`${item} ${current ? "bg-white text-ink" : "hover:bg-white/10"}`}>
