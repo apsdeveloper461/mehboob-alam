@@ -160,6 +160,33 @@ export async function draftEmail(leadId: number, purpose: string): Promise<numbe
   });
 }
 
+/* --------------------------------------------------------------- Proposal */
+
+const proposalTextSchema = z.object({
+  intro: z.string().describe("Two to four sentences to the client in Mehboob's voice: what problem this solves for their business, based only on what is known. No price, no greeting line."),
+  scope: z.array(z.string()).describe("Five to ten concrete things they get, each under 20 words, in plain words a business owner understands."),
+});
+
+/** Intro and scope for a proposal, from the lead's notes, calls and emails. Saves nothing. */
+export async function writeProposalText(leadId: number, proposal: { title: string; package: string; scope: string[]; price: number; timeline: string }) {
+  const lead = await getLead(leadId);
+  if (!lead) throw new Error("That lead no longer exists.");
+  const [history, emails] = await Promise.all([listActivities(lead.id), listEmails(lead.id)]);
+  return ask(
+    proposalTextSchema,
+    `You are the writer agent, preparing a proposal page. ${UNTRUSTED}`,
+    [
+      describe(lead),
+      `Proposal: ${proposal.title}. Package: ${proposal.package || "custom"}. Price ${proposal.price}. Timeline: ${proposal.timeline || "to agree"}.`,
+      `Current list of what they get: ${proposal.scope.join("; ")}`,
+      `<history>\n${history.slice(0, 20).map((h) => `${h.kind}: ${h.body.slice(0, 500)}`).join("\n")}\n</history>`,
+      emails.length ? `<email>\n${emails.filter((e) => e.status !== "draft").slice(0, 6).map((e) => `${e.direction === "in" ? "THEM" : "MEHBOOB"}: ${e.body.slice(0, 1000)}`).join("\n---\n")}\n</email>` : "",
+      "Keep everything the package includes; add what the notes show they need. Never promise results, dates or features not discussed.",
+    ].join("\n\n"),
+    "medium",
+  );
+}
+
 /* ------------------------------------------------------------------ Reply */
 
 const replySchema = z.object({

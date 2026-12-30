@@ -1,4 +1,5 @@
 import "server-only";
+import { registerAfterSale } from "./after-sale";
 import { registerAgents } from "./agents";
 
 /**
@@ -7,5 +8,6 @@ import { registerAgents } from "./agents";
  * webhook) runs with all of them loaded.
  */
 registerAgents();
+registerAfterSale();
 
 export { emailEvent, receiveEmail, runAutomation } from "./email";

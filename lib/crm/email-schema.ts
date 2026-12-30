@@ -122,6 +122,8 @@ export const FILL_INS = [
   ["business", "Business"],
   ["opener", "Personal opening line"],
   ["my_name", "Your name"],
+  ["prices_link", "Their personal link to the prices"],
+  ["work_link", "Their personal link to your work"],
 ] as const;
 
 export type FillValues = Partial<Record<(typeof FILL_INS)[number][0] | string, string>>;

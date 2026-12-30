@@ -26,7 +26,7 @@ function must<T>(result: { data: T | null; error: { message: string } | null }):
 }
 
 const LEAD_COLUMNS =
-  "id,name,business,kind,email,phone,country,link,source,stage,package,value_usd,lost_reason,next_step,next_step_on,call_at,cal_booking_uid,token,time_zone,sole_trader,opener,research,problems,fit_score,researched_at,call_brief,call_brief_for,created_at,updated_at,stage_changed_at";
+  "id,name,business,kind,email,phone,country,link,source,stage,package,value_usd,lost_reason,next_step,next_step_on,call_at,cal_booking_uid,token,time_zone,sole_trader,opener,research,problems,fit_score,researched_at,call_brief,call_brief_for,delivered_on,last_visit_at,site_score,created_at,updated_at,stage_changed_at";
 
 /* ------------------------------------------------------------------ Leads */
 

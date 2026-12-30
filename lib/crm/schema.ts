@@ -53,7 +53,7 @@ export const ACTIVITY_KINDS = [
   ["call", "Call"],
   ["email", "Email"],
 ] as const;
-export type ActivityKind = (typeof ACTIVITY_KINDS)[number][0] | "stage" | "booking" | "form" | "email_out" | "email_in" | "auto" | "agent";
+export type ActivityKind = (typeof ACTIVITY_KINDS)[number][0] | "stage" | "booking" | "form" | "email_out" | "email_in" | "auto" | "agent" | "visit" | "proposal" | "payment";
 export const activityLabel: Record<ActivityKind, string> = {
   note: "Note",
   message: "Message",
@@ -66,6 +66,9 @@ export const activityLabel: Record<ActivityKind, string> = {
   email_in: "Email received",
   auto: "Automatic",
   agent: "Agent",
+  visit: "Visit",
+  proposal: "Proposal",
+  payment: "Payment",
 };
 
 /** The monthly targets from the growth plan. */
@@ -114,6 +117,9 @@ export type Lead = Omit<LeadInput, "next_step_on"> & {
   researched_at: string | null;
   call_brief: string;
   call_brief_for: string | null;
+  delivered_on: string | null;
+  last_visit_at: string | null;
+  site_score: number | null;
   created_at: string;
   updated_at: string;
   stage_changed_at: string;

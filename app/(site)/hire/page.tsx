@@ -5,6 +5,7 @@ import { CalInline } from "@/components/site/cal-inline";
 import { Heading } from "@/components/site/heading";
 import { JsonLd } from "@/components/site/json-ld";
 import { Roll } from "@/components/site/roll";
+import { SiteCheck } from "@/components/site/site-check";
 import { StarMark } from "@/components/site/star-mark";
 import { WorkCard } from "@/components/site/work-card";
 import { getContent, getPublishedProjects } from "@/lib/content";
@@ -125,6 +126,16 @@ export default async function HirePage() {
             </div>
           ))}
         </dl>
+      </section>
+
+      <section id="check" aria-labelledby="check-heading" className="shell scroll-mt-20 pt-20 md:pt-32">
+        <h2 id="check-heading" className="display-sm text-3xl md:text-5xl" data-reveal>
+          Free website check
+        </h2>
+        <p className="mb-8 mt-4 max-w-[52ch] text-lg text-ink-soft md:mb-10" data-reveal>
+          See in about ten seconds how fast your site loads, whether it works on phones, and whether people can book or get in touch from it.
+        </p>
+        <SiteCheck />
       </section>
 
       <section aria-labelledby="steps-heading" className="open-up mt-20 bg-paper py-16 md:mt-32 md:py-28">
