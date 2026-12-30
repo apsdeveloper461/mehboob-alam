@@ -64,6 +64,11 @@ export function LeadForm({ lead }: { lead?: Lead }) {
           <Input name="email" label="Email" type="email" values={values} errors={e} />
           <Input name="phone" label="Phone or WhatsApp" type="tel" values={values} errors={e} />
           <Input name="link" label="Website or profile link" type="url" values={values} errors={e} placeholder="https://" className="md:col-span-2" />
+          <Input name="time_zone" label="Time zone" values={values} errors={e} placeholder="Europe/London" hint="Empty: guessed from the country. Emails go out in their office hours." />
+          <label className="flex items-center gap-3 self-center font-semibold">
+            <input type="checkbox" name="sole_trader" defaultChecked={Boolean(values.sole_trader)} className="size-5 accent-cobalt" /> Sole trader (UK: needs consent before automatic email)
+          </label>
+          <Input name="opener" label="Personal opening line" values={values} errors={e} placeholder="Saw your clinic just opened a second branch in Leeds." hint="Fills {{opener}} in templates. One true, specific sentence." className="md:col-span-2" />
         </div>
       </section>
 

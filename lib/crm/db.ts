@@ -26,7 +26,7 @@ function must<T>(result: { data: T | null; error: { message: string } | null }):
 }
 
 const LEAD_COLUMNS =
-  "id,name,business,kind,email,phone,country,link,source,stage,package,value_usd,lost_reason,next_step,next_step_on,call_at,cal_booking_uid,created_at,updated_at,stage_changed_at";
+  "id,name,business,kind,email,phone,country,link,source,stage,package,value_usd,lost_reason,next_step,next_step_on,call_at,cal_booking_uid,token,time_zone,sole_trader,opener,created_at,updated_at,stage_changed_at";
 
 /* ------------------------------------------------------------------ Leads */
 
@@ -83,7 +83,21 @@ export async function updateLead(id: number, changes: Partial<LeadInput> & { cal
   must(await db().from("crm_leads").update(withValue(row)).eq("id", id).select("id"));
   if (changes.stage && changes.stage !== before.stage) {
     await addActivities([{ lead_id: id, kind: "stage", stage: changes.stage, body: `Moved from ${stageLabel(before.stage)} to ${stageLabel(changes.stage)}` }]);
+    if (changes.stage === "won" || changes.stage === "lost") {
+      await stopSequences(id, changes.stage === "won" ? "Won" : "Lost");
+      // The "when X, do Y" rules for won and lost leads run with the next automation pass.
+      await addJob(id, `stage_${changes.stage}`, new Date());
+    }
   }
+}
+
+/** Stops the lead's running sequence, if any. */
+export async function stopSequences(leadId: number, reason: string) {
+  must(await db().from("crm_enrollments").update({ status: "stopped", stop_reason: reason.slice(0, 200), updated_at: new Date().toISOString() }).eq("lead_id", leadId).eq("status", "active").select("id"));
+}
+
+export async function addJob(leadId: number | null, kind: string, runAt: Date, payload: Record<string, unknown> = {}) {
+  must(await db().from("crm_jobs").insert({ lead_id: leadId, kind, run_at: runAt.toISOString(), payload }).select("id"));
 }
 
 export async function deleteLead(id: number) {
@@ -227,6 +241,7 @@ export async function leadFromBooking(b: Booking) {
       { kind: "booking", body },
     );
   }
+  await stopSequences(lead.id, "Booked a call");
   await updateLead(lead.id, {
     call_at: b.startTime || null,
     cal_booking_uid: b.uid,

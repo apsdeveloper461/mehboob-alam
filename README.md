@@ -49,6 +49,17 @@ Everything saved in the CMS lives in the Supabase project: content, its history,
 
 A free Supabase project pauses after about a week without use, which would take the site down. `.github/workflows/keep-awake.yml` reads one row through `/hooks/keep-awake` every 6 hours, and Vercel's cron does it once a day as a backup.
 
+## CRM email
+
+The CRM sends and receives email through [Resend](https://resend.com) (free plan: 3,000 a month, 100 a day). Set it up once:
+
+1. Buy a domain and add it to Cloudflare. Turn on Cloudflare Email Routing to forward `hello@` the domain to Gmail.
+2. In Resend, add the outreach subdomain (for example `hello.yourdomain.dev`), copy its DNS records into Cloudflare, and turn on receiving for it.
+3. Run `npm run admin:email`. It asks for the Resend key, the From address and the webhook secret, saves them here and in Vercel, and gives GitHub the `CRON_SECRET`.
+4. Open **Sales → Email** in the CMS: every set-up line and domain record should say Ready or Found.
+
+`.github/workflows/crm-automation.yml` calls `/hooks/crm-run` every hour. It sends sequence and rule emails inside the lead's office hours and under the daily limit, and applies the follow-up rules. Replies, bounces and spam reports come back through `/hooks/resend`. Unsubscribes go through `/unsubscribe/<token>`, and those addresses are never emailed again.
+
 ## Settings on Vercel
 
 | Name | Purpose |
@@ -56,4 +67,5 @@ A free Supabase project pauses after about a week without use, which would take 
 | `ADMIN_PASSWORD_HASH` | Set by `npm run admin:password` |
 | `ANALYTICS_TOKEN`, `ANALYTICS_PROJECT_ID`, `ANALYTICS_TEAM_ID` | Set by `npm run admin:analytics` |
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `CAL_WEBHOOK_SECRET`, `CRON_SECRET` | Set by `npm run admin:crm` |
+| `RESEND_API_KEY`, `MAIL_FROM`, `RESEND_WEBHOOK_SECRET` | Set by `npm run admin:email` |
 | `NEXT_PUBLIC_SITE_URL` | Optional. Set it if you move to your own domain. |

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CARE_PLAN, PACKAGES } from "@/lib/offer";
+import { validZone } from "./email-schema";
 
 /** The steps a lead goes through, in order. Won and lost are where a lead ends up. */
 export const STAGES = [
@@ -52,7 +53,7 @@ export const ACTIVITY_KINDS = [
   ["call", "Call"],
   ["email", "Email"],
 ] as const;
-export type ActivityKind = (typeof ACTIVITY_KINDS)[number][0] | "stage" | "booking" | "form";
+export type ActivityKind = (typeof ACTIVITY_KINDS)[number][0] | "stage" | "booking" | "form" | "email_out" | "email_in" | "auto";
 export const activityLabel: Record<ActivityKind, string> = {
   note: "Note",
   message: "Message",
@@ -61,6 +62,9 @@ export const activityLabel: Record<ActivityKind, string> = {
   stage: "Stage",
   booking: "Cal.com",
   form: "Website form",
+  email_out: "Email sent",
+  email_in: "Email received",
+  auto: "Automatic",
 };
 
 /** The monthly targets from the growth plan. */
@@ -90,6 +94,9 @@ export const leadSchema = z.object({
   lost_reason: text(300),
   next_step: text(300),
   next_step_on: z.union([z.literal(""), z.iso.date("Pick a date.")]),
+  time_zone: text(60).refine((zone) => !zone || validZone(zone), "Use a time zone such as Europe/London, or leave it empty."),
+  sole_trader: z.preprocess((v) => v === true || v === "on" || v === "true", z.boolean()),
+  opener: text(500),
 });
 
 export type LeadInput = z.infer<typeof leadSchema>;
@@ -99,6 +106,7 @@ export type Lead = Omit<LeadInput, "next_step_on"> & {
   next_step_on: string | null;
   call_at: string | null;
   cal_booking_uid: string | null;
+  token: string;
   created_at: string;
   updated_at: string;
   stage_changed_at: string;

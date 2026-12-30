@@ -15,6 +15,7 @@
     "admin:analytics": "node scripts/connect-analytics.mjs",
     "covers": "node scripts/covers/build.mjs",
     "admin:crm": "node scripts/connect-crm.mjs",
+    "admin:email": "node scripts/connect-email.mjs",
     "images": "node scripts/shrink-images.mjs"
   },
   "dependencies": {
