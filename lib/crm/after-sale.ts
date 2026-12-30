@@ -178,7 +178,7 @@ export async function createProposal(leadId: number, packageName: string) {
     scope: pack ? [...pack.includes, ...lead.problems.slice(0, 3).map((p) => `Fix: ${p.title.toLowerCase()}`)] : ["What we agreed on the call"],
     price_usd: pack ? priceOf(pack.price) : lead.value_usd,
     timeline: pack?.time ?? "",
-    payment_plan: (pack?.name === "Custom App" ? "thirds" : "half") as PaymentPlan,
+    payment_plan: (pack?.payment ?? "half") as PaymentPlan,
     valid_until: addDays(14),
   };
   const { id } = must(await db().from("crm_proposals").insert(row).select("id").single()) as { id: number };

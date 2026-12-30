@@ -45,7 +45,7 @@ export function SiteCheck() {
   }
 
   return (
-    <ZodForm schema={siteCheckSchema} action={runSiteCheck} feedback="none" onSuccess={setDone} className="grid max-w-3xl gap-5 sm:grid-cols-2">
+    <ZodForm schema={siteCheckSchema} action={runSiteCheck} feedback="none" onSuccess={setDone} size="lg" className="grid max-w-3xl gap-5 sm:grid-cols-2">
       <TextField name="url" label="Your website" icon={GlobeIcon} inputMode="url" autoComplete="url" maxLength={300} placeholder="yourbusiness.com" className="sm:col-span-2" />
       <TextField name="name" label="Your name" icon={UserIcon} autoComplete="name" maxLength={100} />
       <TextField name="email" label="Email for the report" type="email" icon={MailIcon} autoComplete="email" maxLength={200} />

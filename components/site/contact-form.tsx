@@ -56,7 +56,7 @@ export function ContactForm({ services, packages, email, thanks }: { services: s
   }
 
   return (
-    <ZodForm schema={contactSchema} action={sendMessage} feedback="none" onSuccess={setSent} className="fields-on-night grid gap-5 sm:grid-cols-2">
+    <ZodForm schema={contactSchema} action={sendMessage} feedback="none" onSuccess={setSent} size="lg" className="fields-on-night grid gap-5 sm:grid-cols-2">
       <TextField name="name" label="Your name" icon={UserIcon} autoComplete="name" maxLength={100} />
       <TextField name="email" label="Email" type="email" icon={MailIcon} autoComplete="email" maxLength={200} />
       <SelectField

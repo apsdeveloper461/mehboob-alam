@@ -34,6 +34,8 @@ type FormContextValue = {
   state: FormState;
   /** Check one field again (on blur or change, once the form has been tried). */
   validate: (name: string) => void;
+  /** "lg" makes every field taller with bigger text, for forms on the public site. */
+  size: "default" | "lg";
 };
 
 const FormContext = createContext<FormContextValue | null>(null);
@@ -53,9 +55,11 @@ type ZodFormProps = Omit<React.ComponentProps<"form">, "action" | "onSubmit"> & 
   onSuccess?: (state: FormState) => void;
   /** Asks "are you sure?" once the form is valid, before sending (e.g. before an email goes out). */
   confirmMessage?: string;
+  /** "lg": taller fields with bigger text, for the public site. The admin keeps the compact default. */
+  size?: "default" | "lg";
 };
 
-export function ZodForm({ schema, action, initialState = initialFormState, feedback = "toast", onSuccess, confirmMessage, className, children, noValidate = true, ...props }: ZodFormProps) {
+export function ZodForm({ schema, action, initialState = initialFormState, feedback = "toast", onSuccess, confirmMessage, size = "default", className, children, noValidate = true, ...props }: ZodFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
   const [errors, setErrors] = useState<Record<string, string>>(initialState.errors ?? {});
   const tried = useRef(false);
@@ -119,11 +123,11 @@ export function ZodForm({ schema, action, initialState = initialFormState, feedb
     }
   };
 
-  const value = useMemo<FormContextValue>(() => ({ errors, values: state.values ?? {}, pending, state, validate }), [errors, state, pending, validate]);
+  const value = useMemo<FormContextValue>(() => ({ errors, values: state.values ?? {}, pending, state, validate, size }), [errors, state, pending, validate, size]);
 
   return (
     <FormContext.Provider value={value}>
-      <form ref={form} action={formAction} onSubmit={onSubmit} noValidate={noValidate} className={cn("flex flex-col gap-6", className)} {...props}>
+      <form ref={form} action={formAction} onSubmit={onSubmit} noValidate={noValidate} data-size={size} className={cn("flex flex-col gap-6", className)} {...props}>
         {/* Each server answer redraws the fields, so they show what came back: the typed values
             after an error, or the saved values (and an empty form for "add") after a success. */}
         <Fragment key={state.stamp ?? 0}>{children}</Fragment>
