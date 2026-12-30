@@ -1,0 +1,22 @@
+# Keeps the free Supabase project awake: it pauses after about a week without use,
+# and the site's content lives there. Runs every 6 hours, and can be started by hand
+# from the Actions tab. GitHub stops scheduled runs after 60 days with no commits to the
+# repository; Vercel's daily cron (vercel.json) still covers it then.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read one row through the live site
+        run: |
+          curl --fail --silent --show-error --max-time 60 --retry 3 --retry-delay 20 \
+            https://mehboobalam.vercel.app/hooks/keep-awake

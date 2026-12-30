@@ -11,7 +11,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       <main className="min-h-dvh px-5 py-8 md:px-10 md:py-10 lg:ml-64">
         {storageMode === "none" && (
           <p role="alert" className="mb-8 rounded-md bg-pomegranate px-5 py-4 font-semibold text-white">
-            Changes can&rsquo;t be saved yet. Connect a Blob store to this project in Vercel, then redeploy.
+            Changes can&rsquo;t be saved yet. Run npm run admin:crm to connect Supabase, then redeploy.
           </p>
         )}
         {children}

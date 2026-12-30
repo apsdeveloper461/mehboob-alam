@@ -34,13 +34,20 @@ It checks the token, saves it for this computer and for the live site, then rede
 | --- | --- |
 | `app/(site)` | Public pages |
 | `app/admin` | The CMS |
-| `content/seed.ts` | The content the site started with. Once you save in the CMS, Blob storage takes over. |
+| `content/seed.ts` | The content the site started with. Once you save in the CMS, Supabase takes over. |
 | `lib/content` | Content shape, storage, versions |
+| `lib/supabase.ts`, `supabase/*.sql` | The Supabase project behind the CMS and the CRM, and its tables |
 | `lib/analytics.ts` | Asks Vercel for the numbers on the Analytics page |
 | `components/site/effects.tsx` | Scroll and pointer motion. Its header lists the attributes that switch each effect on. |
 | `app/globals.css`, `lib/theme.ts` | Colours for the light and dark themes, and the script that picks one |
 | `public/projects/<slug>` | A project's cover and screenshots |
 | `scripts/covers/build.mjs` | Makes the covers: `npm run covers -- <slug>` |
+
+## Where the data lives
+
+Everything saved in the CMS lives in the Supabase project: content, its history, messages and the CRM in tables, uploaded pictures and PDFs in the private `site-uploads` bucket. Only the server reaches it, with the secret key. Running locally, the CMS keeps its own copy in the git-ignored `.data` folder; add `SITE_STORAGE=supabase` to `.env.local` to work on the live data instead.
+
+A free Supabase project pauses after about a week without use, which would take the site down. `.github/workflows/keep-awake.yml` reads one row through `/hooks/keep-awake` every 6 hours, and Vercel's cron does it once a day as a backup.
 
 ## Settings on Vercel
 
@@ -48,5 +55,5 @@ It checks the token, saves it for this computer and for the live site, then rede
 | --- | --- |
 | `ADMIN_PASSWORD_HASH` | Set by `npm run admin:password` |
 | `ANALYTICS_TOKEN`, `ANALYTICS_PROJECT_ID`, `ANALYTICS_TEAM_ID` | Set by `npm run admin:analytics` |
-| `BLOB_READ_WRITE_TOKEN` | Added by Vercel when a Blob store is connected |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `CAL_WEBHOOK_SECRET`, `CRON_SECRET` | Set by `npm run admin:crm` |
 | `NEXT_PUBLIC_SITE_URL` | Optional. Set it if you move to your own domain. |
