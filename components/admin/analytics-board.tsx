@@ -43,7 +43,7 @@ export function AnalyticsBoard({ query, total, before, steps, lists, options }: 
   return (
     <>
       <section aria-label="Filters" className="mb-6 rounded-lg bg-paper p-5 md:p-7">
-        <div className="grid grid-cols-2 gap-x-4 gap-y-4 md:grid-cols-4 2xl:grid-cols-8">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-4 lg:grid-cols-4 2xl:grid-cols-8">
           <Pick label="Period" value={choice.range} onChange={(value) => change({ range: value as Range })} options={RANGES.map(([value, label]) => ({ value, label }))} className="col-span-2" />
           {DIMENSION_KEYS.map((key) => (
             <Pick

@@ -17,14 +17,17 @@ export type Crumb = { label: string; href?: string };
 /** Title, one line on what the page is for, and the page's main actions. */
 export function PageHeader({ title, description, actions, crumbs, className }: { title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; crumbs?: Crumb[]; className?: string }) {
   return (
-    <header className={cn("flex flex-col gap-4 md:flex-row md:items-end md:justify-between", className)}>
-      <div className="flex min-w-0 flex-col gap-1.5">
-        {crumbs && crumbs.length > 0 && <Crumbs items={crumbs} />}
-        <h1 className="font-heading text-2xl font-bold tracking-tight text-balance md:text-3xl">{title}</h1>
-        {description && <p className="max-w-[65ch] text-muted-foreground">{description}</p>}
-      </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-    </header>
+    // Sized by the space it sits in, not the screen: beside a sidebar a tablet has room for only one column.
+    <div className={cn("@container", className)}>
+      <header className="flex flex-col gap-4 @2xl:flex-row @2xl:items-end @2xl:justify-between">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          {crumbs && crumbs.length > 0 && <Crumbs items={crumbs} />}
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-balance md:text-3xl">{title}</h1>
+          {description && <p className="max-w-[65ch] text-muted-foreground">{description}</p>}
+        </div>
+        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+      </header>
+    </div>
   );
 }
 
