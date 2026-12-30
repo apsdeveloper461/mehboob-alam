@@ -1,10 +1,29 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
+import sharp from "sharp";
 import type { Content } from "./content/schema";
 import { deleteFile, listFiles, writeFile } from "./content/storage";
 
 export const MAX_UPLOAD = 4 * 1024 * 1024;
 const FOLDER = "uploads/";
+const MAX_EDGE = 2000;
+
+/**
+ * Every picture is stored as WebP, no longer than 2000 pixels on its longest side.
+ * The browser usually does this before sending (components/admin/media.tsx); this
+ * catches the rest, such as a browser that can't write WebP or a big WebP sent as it is.
+ */
+async function toWebp(bytes: Uint8Array, type: "webp" | "png" | "jpg"): Promise<Uint8Array> {
+  const meta = await sharp(bytes).metadata();
+  const tooBig = Math.max(meta.width ?? 0, meta.height ?? 0) > MAX_EDGE;
+  if (type === "webp" && !tooBig) return bytes;
+  const out = await sharp(bytes)
+    .rotate()
+    .resize({ width: MAX_EDGE, height: MAX_EDGE, fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 86, alphaQuality: 100 })
+    .toBuffer();
+  return new Uint8Array(out);
+}
 
 /** Goes by the file's first bytes, not the name or type the browser claims. */
 function detect(bytes: Uint8Array): "webp" | "png" | "jpg" | "pdf" | null {
@@ -18,9 +37,17 @@ function detect(bytes: Uint8Array): "webp" | "png" | "jpg" | "pdf" | null {
 
 export async function saveUpload(file: File): Promise<{ src: string } | { error: string }> {
   if (file.size > MAX_UPLOAD) return { error: "That file is over 4 MB. Choose a smaller one." };
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const type = detect(bytes);
+  let bytes: Uint8Array = new Uint8Array(await file.arrayBuffer());
+  let type = detect(bytes);
   if (!type) return { error: "Only JPG, PNG, WebP and PDF files can be uploaded." };
+  if (type !== "pdf") {
+    try {
+      bytes = await toWebp(bytes, type);
+      type = "webp";
+    } catch {
+      return { error: "That picture couldn't be read. Try saving it again as JPG, PNG or WebP." };
+    }
+  }
   const base =
     file.name
       .replace(/\.[^.]*$/, "")

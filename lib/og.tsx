@@ -59,7 +59,7 @@ async function render(element: React.ReactElement) {
 const EDGES = [LAYER_HEX.services[0], LAYER_HEX.data[0], LAYER_HEX.api[0], LAYER_HEX.interface[0]];
 
 export async function siteCard(name: string, headline: string, role: string) {
-  const stack = await dataUrl(await bytesOf("/og/stack.png"), 610, 610, true);
+  const stack = await dataUrl(await bytesOf("/og/stack.webp"), 610, 610, true);
   return render(
     <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", background: "#eef3f8", color: "#12205a", fontFamily: "Mona" }}>
       <div style={{ display: "flex", flexDirection: "column", width: 600, paddingLeft: 64 }}>
