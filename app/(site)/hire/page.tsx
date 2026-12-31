@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BookCall } from "@/components/site/book-call";
 import { CalInline } from "@/components/site/cal-inline";
-import { ChoosePackage } from "@/components/site/choose-package";
+import { PackageLink } from "@/components/site/choose-package";
 import { Heading } from "@/components/site/heading";
 import { JsonLd } from "@/components/site/json-ld";
 import { Roll } from "@/components/site/roll";
@@ -86,13 +86,14 @@ export default async function HirePage() {
           {offer.launchNote && <p className="mt-3 font-semibold" data-reveal>{offer.launchNote}</p>}
         </div>
         <div className="shell mt-10" data-reveal>
-          <div className="grid gap-4 rounded-xl bg-paper p-7 md:grid-cols-[1fr_auto] md:items-center md:p-9">
+          <div className="relative grid gap-4 rounded-xl bg-paper p-7 transition-shadow hover:shadow-[0_0_0_2px_currentColor] md:grid-cols-[1fr_auto] md:items-center md:p-9">
             <div>
-              <h3 className="text-2xl font-bold">Bigger project? Start with a {offer.productPlan.name}</h3>
+              <h3 className="text-2xl font-bold">
+                Bigger project? Start with a <PackageLink name={offer.productPlan.name} label={offer.chooseLabel} />
+              </h3>
               <p className="mt-2 max-w-[56ch] text-lg text-ink-soft">
                 {offer.productPlan.gets}. {offer.productPlan.credit}
               </p>
-              <ChoosePackage name={offer.productPlan.name} label={offer.chooseLabel} className="btn btn-solid mt-5" />
             </div>
             <p className="flex items-baseline gap-3 md:flex-col md:items-end md:gap-1">
               <span className="display text-5xl tabular-nums">{offer.productPlan.price}</span>
@@ -114,10 +115,12 @@ export default async function HirePage() {
             <ul className="mt-5 border-b border-line md:mt-6">
               {group.packages.map((p, i) => (
                 <li key={p.id} id={p.id} data-layer={LAYERS[(g * group.packages.length + i) % LAYERS.length]} className="fill-row group scroll-mt-24 border-t border-line">
-                  <div className="shell grid gap-x-12 gap-y-5 py-9 md:grid-cols-[1.25fr_1fr_auto] md:items-center md:py-12" data-reveal>
+                  <div className="shell relative grid gap-x-12 gap-y-5 py-9 md:grid-cols-[1.25fr_1fr_auto] md:items-center md:py-12" data-reveal>
                     <div>
                       <p className="fill-soft mb-2 text-ink-soft">{p.audience}</p>
-                      <h4 className="display-sm text-3xl md:text-5xl">{p.name}</h4>
+                      <h4 className="display-sm text-3xl md:text-5xl">
+                        <PackageLink name={p.name} label={offer.chooseLabel} />
+                      </h4>
                       {p.main && offer.mainLabel && <p className="mt-2 font-semibold">{offer.mainLabel}</p>}
                       <p className="fill-soft mt-3 max-w-[38ch] text-lg text-ink-soft">{p.gets}</p>
                     </div>
@@ -140,9 +143,6 @@ export default async function HirePage() {
                       )}
                       <span className="fill-soft text-lg text-ink-soft">{p.time}</span>
                     </p>
-                    <div className="md:col-span-3 md:justify-self-end">
-                      <ChoosePackage name={p.name} label={offer.chooseLabel} className="btn btn-line" />
-                    </div>
                   </div>
                 </li>
               ))}
@@ -157,8 +157,10 @@ export default async function HirePage() {
         </h2>
         <div className="mt-8 grid gap-6 md:mt-10 md:grid-cols-2">
           {plans.map((plan) => (
-            <div key={plan.name} className="flex flex-col gap-3 rounded-xl bg-paper p-7 md:p-9" data-reveal>
-              <h3 className="text-2xl font-bold">{plan.name}</h3>
+            <div key={plan.name} className="relative flex flex-col gap-3 rounded-xl bg-paper p-7 transition-shadow hover:shadow-[0_0_0_2px_currentColor] md:p-9" data-reveal>
+              <h3 className="text-2xl font-bold">
+                <PackageLink name={plan.name} label={offer.chooseLabel} />
+              </h3>
               <p className="max-w-[40ch] text-lg text-ink-soft">{plan.gets}.</p>
               <p className="mt-auto flex flex-wrap items-baseline gap-x-3 pt-3">
                 <span className="display text-4xl tabular-nums">{plan.price}</span>
@@ -169,7 +171,6 @@ export default async function HirePage() {
                   </s>
                 )}
               </p>
-              <ChoosePackage name={plan.name} label={offer.chooseLabel} className="btn btn-line mt-2 self-start" />
             </div>
           ))}
         </div>

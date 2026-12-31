@@ -24,6 +24,8 @@ export type Outgoing = {
   to: string;
   subject: string;
   text: string;
+  /** Where replies go. Defaults to the sending address. */
+  replyTo?: string;
   /** Message-ID of the mail being answered, so it lands in the same thread. */
   inReplyTo?: string;
   headers?: Record<string, string>;
@@ -62,7 +64,7 @@ export async function sendMail(mail: Outgoing, idempotencyKey: string): Promise<
     body: JSON.stringify({
       from: mailFrom(),
       to: [mail.to],
-      reply_to: fromAddress(),
+      reply_to: mail.replyTo || fromAddress(),
       subject: mail.subject,
       text: mail.text,
       headers,
