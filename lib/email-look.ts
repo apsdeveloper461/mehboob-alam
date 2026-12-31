@@ -10,12 +10,48 @@ import { SITE_URL } from "@/lib/site";
 const hex = z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, "Use a colour like #12205a.");
 const line = (max: number) => z.string().trim().max(max, `Keep this under ${max} characters.`);
 
-export const HEADERS = [
-  ["logo", "Full logo on white"],
-  ["band", "Navy band with the white logo"],
-  ["star", "Star and your name"],
+/** Every logo in the brand kit (portfolio-kit/Logo), as email-sized PNGs in public/email. */
+export const LOGOS = [
+  ["main", "Main logo: star and name in a line"],
+  ["stacked", "Stacked logo: star above the name"],
+  ["name", "Name only"],
+  ["star", "Star"],
+  ["icon-star", "M star"],
+  ["icon-round", "M icon, round"],
+  ["icon-rounded", "M icon, rounded square"],
+  ["icon-square", "M icon, square"],
   ["none", "No logo"],
 ] as const;
+export type LogoKind = (typeof LOGOS)[number][0];
+
+export const LOGO_COLOURS = [
+  ["auto", "Automatic (fits the background)"],
+  ["colour", "Brand colours"],
+  ["dark-blue", "Dark blue"],
+  ["black", "Black"],
+  ["white", "White"],
+] as const;
+
+export const HEADER_BACKGROUNDS = [
+  ["page", "None: logo above the card"],
+  ["white", "White band at the top of the card"],
+  ["navy", "Navy band"],
+  ["cobalt", "Cobalt band"],
+  ["saffron", "Saffron band"],
+] as const;
+
+export const LOGO_SIZES = [
+  ["small", "Small"],
+  ["medium", "Medium"],
+  ["large", "Large"],
+] as const;
+
+/** The M icons come in one colour scheme only. */
+export const singleColour = (logo: LogoKind) => logo === "icon-round" || logo === "icon-rounded" || logo === "icon-square";
+/** Marks without the name in them can show your name in text beside them. */
+export const markOnly = (logo: LogoKind) => logo === "star" || logo.startsWith("icon-");
+
+const BAND: Record<"white" | "navy" | "cobalt" | "saffron", string> = { white: "#ffffff", navy: "#12205a", cobalt: "#2347c9", saffron: "#f4b223" };
 
 export const FONTS = [
   ["mona", "Mona Sans (the website's font)"],
@@ -24,7 +60,12 @@ export const FONTS = [
 ] as const;
 
 export const lookSchema = z.object({
-  header: z.enum(["logo", "band", "star", "none"]),
+  logo: z.enum(["main", "stacked", "name", "star", "icon-star", "icon-round", "icon-rounded", "icon-square", "none"]),
+  logoColour: z.enum(["auto", "colour", "dark-blue", "black", "white"]),
+  logoSize: z.enum(["small", "medium", "large"]),
+  headerBg: z.enum(["page", "white", "navy", "cobalt", "saffron"]),
+  align: z.enum(["left", "center"]),
+  showName: z.boolean(),
   logoUrl: z.union([z.literal(""), z.string().trim().url("Use a full link, starting with https://.").startsWith("https://", "Use a link starting with https://.")]),
   font: z.enum(["mona", "system", "serif"]),
   ink: hex,
@@ -42,7 +83,12 @@ export type Look = z.infer<typeof lookSchema>;
 
 /** The brand kit: ink #12205a, cobalt #2347c9, saffron #f4b223 on glaze #eef3f8, Mona Sans. */
 export const DEFAULT_LOOK: Look = {
-  header: "logo",
+  logo: "main",
+  logoColour: "auto",
+  logoSize: "medium",
+  headerBg: "page",
+  align: "left",
+  showName: true,
   logoUrl: "",
   font: "mona",
   ink: "#12205a",
@@ -59,7 +105,10 @@ export const DEFAULT_LOOK: Look = {
 
 /** A saved look, with anything missing or broken put back to the brand kit. */
 export function readLook(value: unknown): Look {
-  const parsed = lookSchema.safeParse({ ...DEFAULT_LOOK, ...(value && typeof value === "object" ? value : {}) });
+  const saved = { ...(value && typeof value === "object" ? value : {}) } as Record<string, unknown>;
+  // Looks saved before the logo choices had one "header" setting.
+  const old = { logo: { logo: "main" }, band: { logo: "main", headerBg: "navy" }, star: { logo: "star", showName: true }, none: { logo: "none" } }[String(saved.header)];
+  const parsed = lookSchema.safeParse({ ...DEFAULT_LOOK, ...old, ...saved });
   return parsed.success ? parsed.data : DEFAULT_LOOK;
 }
 
@@ -117,15 +166,48 @@ function partHtml(part: Part, look: Look) {
     .join("")}</table>`;
 }
 
+const WIDTHS: Record<LogoKind, [number, number, number]> = {
+  main: [160, 200, 250],
+  stacked: [100, 130, 170],
+  name: [160, 210, 260],
+  star: [28, 36, 48],
+  "icon-star": [32, 42, 56],
+  "icon-round": [32, 42, 56],
+  "icon-rounded": [32, 42, 56],
+  "icon-square": [32, 42, 56],
+  none: [0, 0, 0],
+};
+
+const isDark = (bg: Look["headerBg"]) => bg === "navy" || bg === "cobalt";
+
+/** Which brand-kit file to use: the chosen colour, or white on a dark band and brand colours elsewhere. */
+export function logoFile(look: Pick<Look, "logo" | "logoColour" | "headerBg">) {
+  if (look.logo === "none") return "";
+  if (singleColour(look.logo)) return `${look.logo}.png`;
+  const colour = look.logoColour === "auto" ? (isDark(look.headerBg) ? "white" : "colour") : look.logoColour;
+  return `${look.logo}-${colour}.png`;
+}
+
 function headerHtml(look: Look) {
-  const home = `href="${SITE_URL}" style="text-decoration:none;color:${look.ink}"`;
-  const logo = (file: string, width: number) => `<img src="${esc(look.logoUrl || `${SITE_URL}/email/${file}`)}" width="${width}" alt="${esc(look.name)}" style="display:block;border:0;height:auto;max-width:${width}px">`;
-  if (look.header === "none") return "";
-  if (look.header === "band")
-    return `<tr><td style="background:${look.ink};padding:22px 28px;border-radius:${look.rounded ? "16px 16px 0 0" : "0"}"><a ${home}>${logo("logo-white.png", 190)}</a></td></tr>`;
-  if (look.header === "star")
-    return `<tr><td style="padding:0 4px 18px"><a ${home}><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:10px">${look.logoUrl ? logo("", 32) : `<img src="${SITE_URL}/email/star.png" width="28" height="28" alt="" style="display:block;border:0">`}</td><td style="font-size:17px;font-weight:800;letter-spacing:0.02em;color:${look.ink}">${esc(look.name)}</td></tr></table></a></td></tr>`;
-  return `<tr><td style="padding:0 4px 18px"><a ${home}>${logo("logo.png", 200)}</a></td></tr>`;
+  if (look.logo === "none" && !look.logoUrl && !look.showName) return "";
+  const size = { small: 0, medium: 1, large: 2 }[look.logoSize];
+  const width = look.logoUrl ? [120, 160, 200][size] : WIDTHS[look.logo][size];
+  const src = look.logoUrl || (look.logo === "none" ? "" : `${SITE_URL}/email/${logoFile(look)}`);
+  const band = look.headerBg === "page" ? "" : BAND[look.headerBg];
+  const nameColour = isDark(look.headerBg) ? "#ffffff" : look.ink;
+  const img = src ? `<img src="${esc(src)}" width="${width}" alt="${esc(look.name)}" style="display:block;border:0;height:auto;max-width:${width}px">` : "";
+  // Marks without letters (the star, the M icons) can carry your name in text beside them.
+  const withName = (look.showName && (look.logo === "none" || markOnly(look.logo))) || (look.logoUrl && look.showName && look.logo !== "main" && look.logo !== "stacked" && look.logo !== "name");
+  const name = `<span style="font-size:${[16, 18, 22][size]}px;font-weight:800;letter-spacing:0.01em;color:${nameColour}">${esc(look.name)}</span>`;
+  const inner = withName && img
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" ${look.align === "center" ? 'align="center"' : ""}><tr><td style="padding-right:12px;vertical-align:middle">${img}</td><td style="vertical-align:middle">${name}</td></tr></table>`
+    : img
+      ? `<table role="presentation" cellpadding="0" cellspacing="0" ${look.align === "center" ? 'align="center"' : ""}><tr><td>${img}</td></tr></table>`
+      : name;
+  const link = `<a href="${SITE_URL}" style="text-decoration:none">${inner}</a>`;
+  if (!band) return `<tr><td align="${look.align}" style="padding:0 4px 18px;text-align:${look.align}">${link}</td></tr>`;
+  const border = look.headerBg === "white" ? `border:1px solid ${tint(look.ink, 0.78)};border-bottom:0;` : "";
+  return `<tr><td align="${look.align}" style="background:${band};${border}padding:24px 30px;text-align:${look.align};border-radius:${look.rounded ? "16px 16px 0 0" : "0"}">${link}</td></tr>`;
 }
 
 function signatureHtml(look: Look) {
@@ -137,7 +219,7 @@ function signatureHtml(look: Look) {
 
 /** The whole email: header, the words on a white card, signature and a quiet footer. */
 export function frame(look: Look, preheader: string, parts: Part[], footer: string) {
-  const card = look.header === "band" ? `border-radius:${look.rounded ? "0 0 16px 16px" : "0"};border-top:0` : `border-radius:${look.rounded ? 16 : 2}px`;
+  const card = look.headerBg !== "page" && (look.logo !== "none" || look.logoUrl || look.showName) ? `border-radius:${look.rounded ? "0 0 16px 16px" : "0"};border-top:0` : `border-radius:${look.rounded ? 16 : 2}px`;
   const font = look.font === "mona" ? `<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">` : "";
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">${font}<title>${esc(preheader)}</title></head>
