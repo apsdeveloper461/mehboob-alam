@@ -12,7 +12,8 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { fillIn, SAMPLE_VALUES, type FillValues } from "@/lib/crm/email-schema";
-import { DEFAULT_LOOK, FONTS, HEADERS, writtenEmail, type Look } from "@/lib/email-look";
+import { bestAlign, choiceOf, DEFAULT_LOOK, FONTS, HEADER_BACKGROUNDS, LOGO_CHOICES, LOGO_COLOURS, LOGO_SIZES, logoFile, singleColour, writtenEmail, type Look } from "@/lib/email-look";
+import { cn } from "cn";
 import { sampleEmails } from "@/lib/emails";
 import { SITE_URL } from "@/lib/site";
 
@@ -80,6 +81,42 @@ function Colour({ label, value, onChange, error }: { label: string; value: strin
   );
 }
 
+const BAND_COLOURS: Record<Look["headerBg"], string> = { page: "#ffffff", white: "#ffffff", navy: "#12205a", cobalt: "#2347c9", saffron: "#f4b223" };
+
+/** One logo choice, drawn the way the email will show it: on the chosen background, with the name if it has one. */
+function LogoTile({ look, choice, selected, onPick }: { look: Look; choice: (typeof LOGO_CHOICES)[number]; selected: boolean; onPick: () => void }) {
+  const dark = look.headerBg === "navy" || look.headerBg === "cobalt";
+  const file = logoFile({ ...look, logo: choice.logo });
+  const nameBeside = choice.showName && choice.logo !== "main" && choice.logo !== "stacked" && choice.logo !== "name";
+  const centred = (look.align === "auto" ? bestAlign(choice) : look.align) === "center";
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      aria-label={choice.label}
+      title={choice.label}
+      onClick={onPick}
+      style={{ background: BAND_COLOURS[look.headerBg] }}
+      className={cn("flex h-16 items-center gap-2 rounded-md border-2 px-3 py-2 transition-colors", centred ? "justify-center" : "justify-start", selected ? "border-primary ring-2 ring-primary/30" : "border-border/60 hover:border-border")}
+    >
+      {file ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`/email/${file}`} alt="" className={cn("object-contain", nameBeside ? "size-7 shrink-0" : "max-h-full max-w-full")} />
+      ) : (
+        <span className="text-xs font-semibold" style={{ color: dark ? "#ffffff" : "#12205a" }}>
+          No logo
+        </span>
+      )}
+      {nameBeside && (
+        <span className="truncate text-sm font-extrabold" style={{ color: dark ? "#ffffff" : look.ink }}>
+          {look.name}
+        </span>
+      )}
+    </button>
+  );
+}
+
 /** Change the logo, colours, font and signature of every email, with the result shown beside it. */
 export function LookEditor({ saved, ready }: { saved: Look; ready: boolean }) {
   const router = useRouter();
@@ -89,6 +126,7 @@ export function LookEditor({ saved, ready }: { saved: Look; ready: boolean }) {
   const [pending, start] = useTransition();
   const set = <K extends keyof Look>(key: K, value: Look[K]) => setLook((l) => ({ ...l, [key]: value }));
   const changed = JSON.stringify(look) !== JSON.stringify(saved);
+  const chosen = choiceOf(look);
 
   // Broken colours would draw a broken email, so the preview keeps the last good value.
   const safe = useMemo(() => {
@@ -111,16 +149,57 @@ export function LookEditor({ saved, ready }: { saved: Look; ready: boolean }) {
       <FieldGroup className="gap-6">
         <FieldSet>
           <FieldLegend>Logo</FieldLegend>
-          <Field>
-            <FieldLabel htmlFor="look-header">Top of the email</FieldLabel>
-            <NativeSelect id="look-header" value={look.header} onChange={(e) => set("header", e.target.value as Look["header"])}>
-              {HEADERS.map(([value, label]) => (
-                <NativeSelectOption key={value} value={value}>
-                  {label}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
+          {(["with", "without"] as const).map((group) => (
+            <Field key={group}>
+              <FieldLabel id={`look-logo-${group}`}>{group === "with" ? "With your name" : "Without your name"}</FieldLabel>
+              <div role="radiogroup" aria-labelledby={`look-logo-${group}`} className="grid grid-cols-2 gap-2">
+                {LOGO_CHOICES.filter((c) => c.group === group).map((c) => (
+                  <LogoTile key={`${c.group}-${c.logo}`} look={look} choice={c} selected={chosen === c} onPick={() => setLook((l) => ({ ...l, logo: c.logo, showName: c.showName }))} />
+                ))}
+              </div>
+            </Field>
+          ))}
+          <FieldDescription>Chosen: {chosen.label}.</FieldDescription>
+          <div className="grid grid-cols-2 gap-4">
+            <Field>
+              <FieldLabel htmlFor="look-colour">Logo colour</FieldLabel>
+              <NativeSelect id="look-colour" value={look.logoColour} disabled={look.logo === "none" || singleColour(look.logo)} onChange={(e) => set("logoColour", e.target.value as Look["logoColour"])}>
+                {LOGO_COLOURS.map(([value, label]) => (
+                  <NativeSelectOption key={value} value={value}>
+                    {label}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="look-size">Size</FieldLabel>
+              <NativeSelect id="look-size" value={look.logoSize} onChange={(e) => set("logoSize", e.target.value as Look["logoSize"])}>
+                {LOGO_SIZES.map(([value, label]) => (
+                  <NativeSelectOption key={value} value={value}>
+                    {label}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="look-bg">Behind the logo</FieldLabel>
+              <NativeSelect id="look-bg" value={look.headerBg} onChange={(e) => set("headerBg", e.target.value as Look["headerBg"])}>
+                {HEADER_BACKGROUNDS.map(([value, label]) => (
+                  <NativeSelectOption key={value} value={value}>
+                    {label}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="look-align">Position</FieldLabel>
+              <NativeSelect id="look-align" value={look.align} onChange={(e) => set("align", e.target.value as Look["align"])}>
+                <NativeSelectOption value="auto">Best for this logo ({bestAlign(look) === "center" ? "centre" : "left"})</NativeSelectOption>
+                <NativeSelectOption value="left">Left</NativeSelectOption>
+                <NativeSelectOption value="center">Centre</NativeSelectOption>
+              </NativeSelect>
+            </Field>
+          </div>
           <Field data-invalid={!!errors.logoUrl || undefined}>
             <FieldLabel htmlFor="look-logo">Your own logo (optional)</FieldLabel>
             <Input id="look-logo" placeholder="https://…/logo.png" value={look.logoUrl} onChange={(e) => set("logoUrl", e.target.value)} aria-invalid={!!errors.logoUrl || undefined} />
