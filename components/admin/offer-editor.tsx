@@ -21,7 +21,7 @@ export function OfferEditor({ initial, base }: { initial: Offer; base: string })
         <TextArea path="packagesIntro" label="Introduction" rows={2} />
         <TextField path="launchNote" label="Launch price note" hint="Shown in bold. Empty hides it." />
         <TextField path="mainLabel" label="Label on the main package" hint="Shown on the package marked as the one most clients start with." />
-        <TextField path="chooseLabel" label="Order button" hint={'Followed by the package name, as in "Choose Website + AI". It opens the form at the bottom with that package picked.'} />
+        <TextField path="chooseLabel" label="Word before a package name for screen readers" hint={'Clicking anywhere on a package opens the form with it picked. Screen readers announce the link as, for example, "Choose Website + AI".'} />
       </Panel>
       <Panel title="First paid step for bigger projects" hint="The box above the packages.">
         <PlanFields path="productPlan" />

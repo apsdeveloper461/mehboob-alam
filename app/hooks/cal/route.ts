@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { crmConnected, leadFromBooking } from "@/lib/crm/db";
+import { notifyBooking } from "@/lib/notify";
 
 /**
  * Cal.com calls this when a call is booked, moved or cancelled, and the CRM
@@ -20,7 +21,7 @@ const bookingSchema = z.object({
       fromReschedule: z.string().max(200).nullish(),
       startTime: z.string().max(60).optional(),
       additionalNotes: z.string().max(5000).nullish(),
-      attendees: z.array(z.looseObject({ name: z.string().max(200).optional(), email: z.string().max(200).optional() })).optional(),
+      attendees: z.array(z.looseObject({ name: z.string().max(200).optional(), email: z.string().max(200).optional(), timeZone: z.string().max(80).optional() })).optional(),
       responses: z.record(z.string(), answer).optional(),
     })
     .optional(),
@@ -61,16 +62,19 @@ export async function POST(request: Request) {
 
   const notes = [text(payload.responses?.notes?.value) || text(payload.additionalNotes)].filter(Boolean).join("\n\n");
 
+  const booking = {
+    event: triggerEvent as (typeof EVENTS)[number],
+    uid: payload.uid ?? "",
+    previousUid: payload.rescheduleUid ?? payload.fromReschedule ?? "",
+    name: name.slice(0, 200),
+    email: z.email().safeParse(email).success ? email : "",
+    startTime: payload.startTime && !Number.isNaN(Date.parse(payload.startTime)) ? new Date(payload.startTime).toISOString() : "",
+    notes: notes.slice(0, 5000),
+  };
   try {
-    const leadId = await leadFromBooking({
-      event: triggerEvent as (typeof EVENTS)[number],
-      uid: payload.uid ?? "",
-      previousUid: payload.rescheduleUid ?? payload.fromReschedule ?? "",
-      name: name.slice(0, 200),
-      email: z.email().safeParse(email).success ? email : "",
-      startTime: payload.startTime && !Number.isNaN(Date.parse(payload.startTime)) ? new Date(payload.startTime).toISOString() : "",
-      notes: notes.slice(0, 5000),
-    });
+    const leadId = await leadFromBooking(booking);
+    // The greeting never fails the hook; the same booking is never emailed twice, even when Cal.com retries.
+    await notifyBooking({ ...booking, timeZone: text(guest.timeZone) });
     return Response.json({ ok: true, lead: leadId });
   } catch (error) {
     console.error("Cal.com booking didn't reach the CRM", error);

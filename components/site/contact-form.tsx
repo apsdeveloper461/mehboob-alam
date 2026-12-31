@@ -6,7 +6,9 @@ import { MailIcon, UserIcon } from "lucide-react";
 import { sendMessage, type ContactState } from "@/app/actions/contact";
 import { FormMessage, SelectField, SubmitButton, TextareaField, TextField, useZodForm, ZodForm } from "@/components/form";
 import { contactSchema } from "@/lib/schemas/public";
+import { BOOKING_URL, CALL_MINUTES } from "@/lib/offer";
 import { CHOOSE_PACKAGE } from "./choose-package";
+import { Roll } from "./roll";
 
 /** EmailJS settings carried over from the previous site. These identifiers are public by design. */
 const EMAILJS = {
@@ -57,7 +59,8 @@ export function ContactForm({ services, packages, email, thanks }: { services: s
   useEffect(() => {
     if (!sent) return;
     done.current?.focus();
-    if (sent.sent && process.env.NODE_ENV === "production") notify(sent.sent);
+    // The server emails the copies once Resend is set up; until then the browser does.
+    if (sent.sent && !sent.sent.mailed && process.env.NODE_ENV === "production") notify(sent.sent);
   }, [sent]);
 
   if (sent) {
@@ -65,6 +68,16 @@ export function ContactForm({ services, packages, email, thanks }: { services: s
       <div ref={done} tabIndex={-1} role="status" className="rounded-xl bg-white/10 p-8 outline-none">
         <p className="display-sm text-2xl">Message sent</p>
         <p className="mt-2 text-white/85">{thanks}</p>
+        <p className="mt-6 text-lg">Want to talk sooner? Pick a time for a free {CALL_MINUTES}-minute call.</p>
+        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+          {/* On /hire the calendar is further up the page; elsewhere it opens there. */}
+          <a href={onPrices ? "#book" : "/hire#book"} data-magnet className="btn btn-solid">
+            <Roll>Book a free call</Roll>
+          </a>
+          <a href={BOOKING_URL} target="_blank" rel="noopener" className="underline-grow font-semibold">
+            Or open Cal.com
+          </a>
+        </div>
       </div>
     );
   }
