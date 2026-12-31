@@ -51,6 +51,43 @@ export const singleColour = (logo: LogoKind) => logo === "icon-round" || logo ==
 /** Marks without the name in them can show your name in text beside them. */
 export const markOnly = (logo: LogoKind) => logo === "star" || logo.startsWith("icon-");
 
+/** The logo picker: each choice is a logo, with or without your name written beside it. */
+export const LOGO_CHOICES: { group: "with" | "without"; logo: LogoKind; showName: boolean; label: string }[] = [
+  { group: "with", logo: "main", showName: true, label: "Main logo: star and name in a line" },
+  { group: "with", logo: "stacked", showName: true, label: "Stacked logo: star above the name" },
+  { group: "with", logo: "name", showName: true, label: "Your name only" },
+  { group: "with", logo: "star", showName: true, label: "Star with your name" },
+  { group: "with", logo: "icon-star", showName: true, label: "M star with your name" },
+  { group: "with", logo: "icon-round", showName: true, label: "Round M icon with your name" },
+  { group: "with", logo: "icon-rounded", showName: true, label: "Rounded M icon with your name" },
+  { group: "with", logo: "icon-square", showName: true, label: "Square M icon with your name" },
+  { group: "without", logo: "star", showName: false, label: "Star on its own" },
+  { group: "without", logo: "icon-star", showName: false, label: "M star on its own" },
+  { group: "without", logo: "icon-round", showName: false, label: "Round M icon on its own" },
+  { group: "without", logo: "icon-rounded", showName: false, label: "Rounded M icon on its own" },
+  { group: "without", logo: "icon-square", showName: false, label: "Square M icon on its own" },
+  { group: "without", logo: "none", showName: false, label: "No logo" },
+];
+
+/** Whether your name shows with this logo: built into the main, stacked and name logos, or written beside a mark. */
+export const hasName = (look: Pick<Look, "logo" | "showName">) => look.logo === "main" || look.logo === "stacked" || look.logo === "name" || (markOnly(look.logo) && look.showName);
+
+/** The choice the picker shows as selected. */
+export const choiceOf = (look: Pick<Look, "logo" | "showName">) => LOGO_CHOICES.find((c) => c.logo === look.logo && (c.group === "with") === hasName(look)) ?? LOGO_CHOICES[0];
+
+/**
+ * Where a logo sits best: tall or square marks on their own (the stacked logo, a star or an M
+ * icon without the name) look right centred; wide ones (a logo or mark with the name in a line)
+ * line up with the text on the left.
+ */
+export function bestAlign(look: Pick<Look, "logo" | "showName">): "left" | "center" {
+  if (look.logo === "stacked") return "center";
+  if (markOnly(look.logo) && !look.showName) return "center";
+  return "left";
+}
+
+export const alignOf = (look: Pick<Look, "logo" | "showName" | "align">) => (look.align === "auto" ? bestAlign(look) : look.align);
+
 const BAND: Record<"white" | "navy" | "cobalt" | "saffron", string> = { white: "#ffffff", navy: "#12205a", cobalt: "#2347c9", saffron: "#f4b223" };
 
 export const FONTS = [
@@ -64,7 +101,7 @@ export const lookSchema = z.object({
   logoColour: z.enum(["auto", "colour", "dark-blue", "black", "white"]),
   logoSize: z.enum(["small", "medium", "large"]),
   headerBg: z.enum(["page", "white", "navy", "cobalt", "saffron"]),
-  align: z.enum(["left", "center"]),
+  align: z.enum(["auto", "left", "center"]),
   showName: z.boolean(),
   logoUrl: z.union([z.literal(""), z.string().trim().url("Use a full link, starting with https://.").startsWith("https://", "Use a link starting with https://.")]),
   font: z.enum(["mona", "system", "serif"]),
@@ -87,7 +124,7 @@ export const DEFAULT_LOOK: Look = {
   logoColour: "auto",
   logoSize: "medium",
   headerBg: "page",
-  align: "left",
+  align: "auto",
   showName: true,
   logoUrl: "",
   font: "mona",
@@ -189,7 +226,8 @@ export function logoFile(look: Pick<Look, "logo" | "logoColour" | "headerBg">) {
 }
 
 function headerHtml(look: Look) {
-  if (look.logo === "none" && !look.logoUrl && !look.showName) return "";
+  if (look.logo === "none" && !look.logoUrl) return "";
+  const align = alignOf(look);
   const size = { small: 0, medium: 1, large: 2 }[look.logoSize];
   const width = look.logoUrl ? [120, 160, 200][size] : WIDTHS[look.logo][size];
   const src = look.logoUrl || (look.logo === "none" ? "" : `${SITE_URL}/email/${logoFile(look)}`);
@@ -197,17 +235,17 @@ function headerHtml(look: Look) {
   const nameColour = isDark(look.headerBg) ? "#ffffff" : look.ink;
   const img = src ? `<img src="${esc(src)}" width="${width}" alt="${esc(look.name)}" style="display:block;border:0;height:auto;max-width:${width}px">` : "";
   // Marks without letters (the star, the M icons) can carry your name in text beside them.
-  const withName = (look.showName && (look.logo === "none" || markOnly(look.logo))) || (look.logoUrl && look.showName && look.logo !== "main" && look.logo !== "stacked" && look.logo !== "name");
+  const withName = look.showName && markOnly(look.logo);
   const name = `<span style="font-size:${[16, 18, 22][size]}px;font-weight:800;letter-spacing:0.01em;color:${nameColour}">${esc(look.name)}</span>`;
   const inner = withName && img
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" ${look.align === "center" ? 'align="center"' : ""}><tr><td style="padding-right:12px;vertical-align:middle">${img}</td><td style="vertical-align:middle">${name}</td></tr></table>`
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" ${align === "center" ? 'align="center"' : ""}><tr><td style="padding-right:12px;vertical-align:middle">${img}</td><td style="vertical-align:middle">${name}</td></tr></table>`
     : img
-      ? `<table role="presentation" cellpadding="0" cellspacing="0" ${look.align === "center" ? 'align="center"' : ""}><tr><td>${img}</td></tr></table>`
+      ? `<table role="presentation" cellpadding="0" cellspacing="0" ${align === "center" ? 'align="center"' : ""}><tr><td>${img}</td></tr></table>`
       : name;
   const link = `<a href="${SITE_URL}" style="text-decoration:none">${inner}</a>`;
-  if (!band) return `<tr><td align="${look.align}" style="padding:0 4px 18px;text-align:${look.align}">${link}</td></tr>`;
+  if (!band) return `<tr><td align="${align}" style="padding:0 4px 18px;text-align:${align}">${link}</td></tr>`;
   const border = look.headerBg === "white" ? `border:1px solid ${tint(look.ink, 0.78)};border-bottom:0;` : "";
-  return `<tr><td align="${look.align}" style="background:${band};${border}padding:24px 30px;text-align:${look.align};border-radius:${look.rounded ? "16px 16px 0 0" : "0"}">${link}</td></tr>`;
+  return `<tr><td align="${align}" style="background:${band};${border}padding:24px 30px;text-align:${align};border-radius:${look.rounded ? "16px 16px 0 0" : "0"}">${link}</td></tr>`;
 }
 
 function signatureHtml(look: Look) {
@@ -219,7 +257,7 @@ function signatureHtml(look: Look) {
 
 /** The whole email: header, the words on a white card, signature and a quiet footer. */
 export function frame(look: Look, preheader: string, parts: Part[], footer: string) {
-  const card = look.headerBg !== "page" && (look.logo !== "none" || look.logoUrl || look.showName) ? `border-radius:${look.rounded ? "0 0 16px 16px" : "0"};border-top:0` : `border-radius:${look.rounded ? 16 : 2}px`;
+  const card = look.headerBg !== "page" && (look.logo !== "none" || look.logoUrl) ? `border-radius:${look.rounded ? "0 0 16px 16px" : "0"};border-top:0` : `border-radius:${look.rounded ? 16 : 2}px`;
   const font = look.font === "mona" ? `<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">` : "";
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">${font}<title>${esc(preheader)}</title></head>
