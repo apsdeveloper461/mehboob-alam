@@ -31,6 +31,11 @@ export const getContent = cache(() =>
   process.env.NODE_ENV === "development" ? readContentFresh() : readContentCached(),
 );
 
+/** The packages and prices on /hire, which the CRM, proposals and agents use too. */
+export async function getOffer() {
+  return (await getContent()).offer;
+}
+
 export async function getPublishedProjects(): Promise<Project[]> {
   return (await getContent()).projects.filter((p) => p.published);
 }

@@ -1,10 +1,10 @@
 import type { Content } from "@/lib/content/schema";
-import { MONTHLY_DEVELOPER, PACKAGES, PRODUCT_PLAN } from "@/lib/offer";
+import { packagesOf } from "@/lib/offer";
 import { ContactForm } from "./contact-form";
 import { Heading } from "./heading";
 import { TileWall } from "./tile-wall";
 
-export function Contact({ profile, services, copy }: Pick<Content, "profile" | "services" | "copy">) {
+export function Contact({ profile, services, copy, offer }: Pick<Content, "profile" | "services" | "copy" | "offer">) {
   const ways = [
     profile.email && { label: "Email", text: profile.email, href: `mailto:${profile.email}` },
     profile.phone && { label: "Phone", text: profile.phone, href: `tel:${profile.phone.replace(/[^+\d]/g, "")}` },
@@ -22,7 +22,7 @@ export function Contact({ profile, services, copy }: Pick<Content, "profile" | "
             </p>
           )}
           <div className="mt-10" data-reveal>
-            <ContactForm services={services.map((s) => s.title)} packages={[PRODUCT_PLAN.name, ...PACKAGES.map((p) => p.name), MONTHLY_DEVELOPER.name]} email={profile.email} thanks={copy.contactThanks} />
+            <ContactForm services={services.map((s) => s.title)} packages={[offer.productPlan.name, ...packagesOf(offer).map((p) => p.name), offer.carePlan.name, offer.monthlyDeveloper.name]} email={profile.email} thanks={copy.contactThanks} />
           </div>
         </div>
         <div className="flex flex-col justify-between gap-12">

@@ -75,7 +75,7 @@ const PANELS = 5;
 const REEL = 20;
 
 export default async function Home() {
-  const { copy, profile, projects, experience, skills, services, updatedAt } = await getContent();
+  const { copy, offer, profile, projects, experience, skills, services, updatedAt } = await getContent();
   const published = projects.filter((p) => p.published);
   const featured = published.filter((p) => p.featured);
   const panels = featured.slice(0, PANELS);
@@ -232,7 +232,7 @@ export default async function Home() {
             ))}
           </ul>
           <div className="shell mt-10 flex flex-wrap items-center gap-x-6 gap-y-4 md:mt-14" data-reveal>
-            <p className="text-xl">Looking for a fixed price?</p>
+            {offer.homeLine && <p className="text-xl">{offer.homeLine}</p>}
             <Link href="/hire" data-magnet className="btn btn-line">
               <Roll>See packages and prices</Roll>
             </Link>

@@ -1,5 +1,6 @@
 import type { Content, Kind, LayerKey, Project } from "@/lib/content/schema";
 import { DEFAULT_COPY } from "@/lib/content/schema";
+import { DEFAULT_OFFER } from "@/lib/offer";
 
 /**
  * Starting content. The CMS saves over this in Blob storage; this file is what
@@ -1109,6 +1110,7 @@ export const seed: Content = {
   version: 0,
   updatedAt: "2026-12-25T00:00:00.000Z",
   copy: DEFAULT_COPY,
+  offer: DEFAULT_OFFER,
   profile: {
     name: "Mehboob Alam",
     nameUrdu: "محبوب عالم",

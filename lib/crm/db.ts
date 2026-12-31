@@ -1,9 +1,10 @@
 import "server-only";
+import { getOffer } from "@/lib/content";
+import { dealPackages } from "@/lib/offer";
 import { supabase, supabaseConnected } from "@/lib/supabase";
 import {
   OPEN_STAGES,
   ZONE_OFFSET,
-  DEAL_PACKAGES,
   stageLabel,
   todayHere,
   type Activity,
@@ -52,9 +53,9 @@ export async function listActivities(leadId: number): Promise<Activity[]> {
 }
 
 /** A package picked without a value takes the package's price. */
-function withValue<T extends Partial<LeadInput>>(input: T): T {
+async function withValue<T extends Partial<LeadInput>>(input: T): Promise<T> {
   if (input.package && !input.value_usd) {
-    const price = DEAL_PACKAGES.find(([name]) => name === input.package)?.[1];
+    const price = dealPackages(await getOffer()).find(([name]) => name === input.package)?.[1];
     if (price) return { ...input, value_usd: price };
   }
   return input;
@@ -65,7 +66,7 @@ const cleanDate = <T extends { next_step_on?: string | null }>(row: T) => ({ ...
 type NewLead = Partial<LeadInput> & { name: string; call_at?: string | null; cal_booking_uid?: string | null };
 
 export async function createLead(input: NewLead, firstNote?: { kind: ActivityKind; body: string }): Promise<number> {
-  const row = cleanDate(withValue(input));
+  const row = cleanDate(await withValue(input));
   const { id } = must(await db().from("crm_leads").insert(row).select("id").single()) as { id: number };
   const stage = (row.stage ?? "new") as Stage;
   await addActivities([
@@ -80,7 +81,7 @@ export async function updateLead(id: number, changes: Partial<LeadInput> & { cal
   const before = await getLead(id);
   if (!before) throw new Error("That lead no longer exists.");
   const row = "next_step_on" in changes ? cleanDate(changes) : changes;
-  must(await db().from("crm_leads").update(withValue(row)).eq("id", id).select("id"));
+  must(await db().from("crm_leads").update(await withValue(row)).eq("id", id).select("id"));
   if (changes.stage && changes.stage !== before.stage) {
     await addActivities([{ lead_id: id, kind: "stage", stage: changes.stage, body: `Moved from ${stageLabel(before.stage)} to ${stageLabel(changes.stage)}` }]);
     if (changes.stage === "won" || changes.stage === "lost") {
@@ -202,7 +203,7 @@ export async function leadFromForm(message: { name: string; email: string; servi
     await updateLead(existing.id, { next_step: "Reply to their message", next_step_on: today, ...(existing.stage === "lost" ? { stage: "replied" as Stage } : {}) });
     return existing.id;
   }
-  const pack = DEAL_PACKAGES.find(([name]) => name === message.service)?.[0] ?? "";
+  const pack = dealPackages(await getOffer()).find(([name]) => name === message.service)?.[0] ?? "";
   return createLead(
     { name: message.name, email: message.email, source: "website" satisfies Source, stage: "replied", package: pack, next_step: "Reply to their message", next_step_on: today },
     { kind: "form", body },

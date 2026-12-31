@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const { copy, profile, seo, services, skills, experience } = await getContent();
+  const { copy, offer, profile, seo, services, skills, experience } = await getContent();
   const job = experience.find((e) => e.type === "work" && !e.end);
   const [city, ...rest] = profile.location.split(",").map((part) => part.trim());
   const country = rest.at(-1);
@@ -71,7 +71,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <div data-fx>
         <Nav name={profile.name} />
         <main id="main">{children}</main>
-        <Contact profile={profile} services={services} copy={copy} />
+        <Contact profile={profile} services={services} copy={copy} offer={offer} />
         <footer className="overflow-hidden bg-night text-white">
           <div className="shell border-t border-white/20 pt-8">
             <nav aria-label="Footer" className="relative z-10 flex flex-wrap items-center gap-x-7 gap-y-1 text-white/85">

@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { CARE_PLAN, MONTHLY_DEVELOPER, PACKAGES, PRODUCT_PLAN } from "@/lib/offer";
 import { validZone } from "./email-schema";
 
 /** The steps a lead goes through, in order. Won and lost are where a lead ends up. */
@@ -73,15 +72,6 @@ export const activityLabel: Record<ActivityKind, string> = {
 
 /** The monthly targets from the growth plan. */
 export const TARGETS = { messages: 500, leads: 20, calls: 8, clients: 1 } as const;
-
-/** Packages a deal can be for, with the price to fill in when no value is typed. */
-export const DEAL_PACKAGES: [name: string, usd: number][] = [
-  ...PACKAGES.map((p) => [p.name, Number(p.price.replace(/[^0-9]/g, "")) || 0] as [string, number]),
-  [PRODUCT_PLAN.name, Number(PRODUCT_PLAN.price.replace(/[^0-9]/g, "")) || 0],
-  [CARE_PLAN.name, Number(CARE_PLAN.price.replace(/[^0-9]/g, "")) || 0],
-  [MONTHLY_DEVELOPER.name, Number(MONTHLY_DEVELOPER.price.replace(/[^0-9]/g, "")) || 0],
-  ["Something else", 0],
-];
 
 const text = (max: number) => z.string().trim().max(max, `Keep this under ${max} characters.`);
 
