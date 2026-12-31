@@ -13,7 +13,9 @@ import {
   enroll,
   fillValues,
   getEmail,
+  getLook,
   getSettings,
+  saveLook,
   saveSequence,
   saveSettings,
   saveTemplate,
@@ -21,10 +23,14 @@ import {
   suppress,
   unsuppress,
 } from "@/lib/crm/email";
-import { fillIn, sequenceSchema } from "@/lib/crm/email-schema";
+import { fillIn, SAMPLE_VALUES, sequenceSchema } from "@/lib/crm/email-schema";
 import { echoValues, formSuccess, parseForm, type FormState } from "@/lib/forms";
 import { doNotContactSchema, sendEmailSchema, settingsFormSchema, templateSchema } from "@/lib/schemas/crm";
 import { stopSequences } from "@/lib/crm/db";
+import { mailReady, sendMail } from "@/lib/crm/mail";
+import { getContent } from "@/lib/content";
+import { lookSchema, writtenEmail, type Look } from "@/lib/email-look";
+import { sampleEmails } from "@/lib/emails";
 
 export type FormResult = FormState;
 
@@ -190,4 +196,52 @@ export async function addStarter(): Promise<{ error?: string }> {
   }
   refresh();
   return {};
+}
+
+/* ------------------------------------------------------------ Email look */
+
+export async function saveLookAction(input: unknown): Promise<{ ok: boolean; message: string; errors?: Record<string, string> }> {
+  await requireAdmin();
+  const parsed = lookSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", errors: errorsOf(parsed.error.issues) };
+  try {
+    await saveLook(parsed.data);
+  } catch (error) {
+    return { ok: false, message: failed(error).message ?? "Couldn't save." };
+  }
+  revalidatePath("/admin/emails");
+  revalidatePath("/admin/crm", "layout");
+  return { ok: true, message: "Saved. Every email uses this look from now on." };
+}
+
+const testSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("sample"), id: z.string().max(40) }),
+  z.object({ kind: z.literal("written"), subject: z.string().trim().min(1, "Add a subject.").max(200), body: z.string().trim().min(1, "Write the email.").max(10000) }),
+]);
+
+/** Sends one email, exactly as previewed, to your own address (Profile → email). */
+export async function sendTestEmail(input: unknown, lookInput?: unknown): Promise<{ ok: boolean; message: string }> {
+  await requireAdmin();
+  if (!mailReady()) return { ok: false, message: "Sending is off until Resend is set up (run npm run admin:email)." };
+  const parsed = testSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the email." };
+  const to = (await getContent()).profile.email;
+  if (!to) return { ok: false, message: "Add your email in Profile first; tests go there." };
+  let look: Look;
+  try {
+    look = lookInput === undefined ? await getLook() : lookSchema.parse(lookInput);
+  } catch {
+    return { ok: false, message: "Fix the look's fields first." };
+  }
+  const email =
+    parsed.data.kind === "sample"
+      ? sampleEmails(look).find((e) => e.id === (parsed.data as { id: string }).id)?.email
+      : writtenEmail(look, fillIn(parsed.data.subject, SAMPLE_VALUES), fillIn(parsed.data.body, SAMPLE_VALUES), "--\nThis is a test from your admin. Real emails end with your address and an unsubscribe link.");
+  if (!email) return { ok: false, message: "That email doesn't exist." };
+  try {
+    await sendMail({ to, subject: `[Test] ${email.subject}`, text: email.text, html: email.html, tags: { kind: "test" } }, `test-${Date.now()}`);
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Sending failed." };
+  }
+  return { ok: true, message: `Test sent to ${to}.` };
 }

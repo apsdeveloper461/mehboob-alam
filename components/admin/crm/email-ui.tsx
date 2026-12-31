@@ -28,13 +28,15 @@ import { FieldLegend, FieldSet } from "@/components/ui/field";
 import { doNotContactSchema, NONE, sendEmailSchema, settingsFormSchema, templateSchema } from "@/lib/schemas/crm";
 import { FILL_INS, fillIn, missingFillIns, STATUS_LABEL, type CrmSettings, type Email, type Enrollment, type FillValues, type Sequence, type Step, type Template } from "@/lib/crm/email-schema";
 import { formatWhen } from "@/lib/crm/schema";
+import { TestButton, WrittenPreview } from "@/components/admin/email-studio";
+import type { Look } from "@/lib/email-look";
 
-const FILL_HINT = `Fill-ins: ${FILL_INS.map(([k]) => `{{${k}}}`).join(", ")}. A line with only an empty fill-in is left out.`;
+const FILL_HINT = `Fill-ins: ${FILL_INS.map(([k]) => `{{${k}}}`).join(", ")}. A line with only an empty fill-in is left out. Blank line = new paragraph, "- " = list, [Button text](https://link) = button.`;
 
 /* ---------------------------------------------------------------- Compose */
 
 /** Write to a lead from their page, from scratch or from a template. */
-export function ComposeEmail({ leadId, templates, values, warning, blocked, replyTo }: { leadId: number; templates: Template[]; values: FillValues; warning?: string; blocked?: string; replyTo?: Email }) {
+export function ComposeEmail({ leadId, templates, values, warning, blocked, replyTo, look }: { leadId: number; templates: Template[]; values: FillValues; warning?: string; blocked?: string; replyTo?: Email; look?: Look }) {
   const startSubject = replyTo ? `Re: ${replyTo.subject.replace(/^re:\s*/i, "")}` : "";
   const [subject, setSubject] = useState(startSubject);
   const [body, setBody] = useState("");
@@ -79,13 +81,19 @@ export function ComposeEmail({ leadId, templates, values, warning, blocked, repl
       <TextField name="subject" label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} />
       <TextareaField name="body" label="Email" description={FILL_HINT} rows={9} value={body} onChange={(e) => setBody(e.target.value)} maxLength={10000} />
       {missing.length > 0 && <p className="text-sm font-semibold text-[#7a5300] dark:text-saffron">No value yet for: {missing.join(", ")}.</p>}
-      {preview && (
-        <div className="rounded-md border p-4">
-          <p className="font-semibold">{fillIn(subject, values)}</p>
-          <p className="mt-2 whitespace-pre-wrap">{fillIn(body, values)}</p>
-          <p className="mt-3 text-sm text-muted-foreground">Your name, address and an unsubscribe link are added underneath.</p>
-        </div>
-      )}
+      {preview &&
+        (look ? (
+          <div className="flex flex-col gap-2">
+            <WrittenPreview subject={subject} body={body} look={look} values={values} className="h-[560px]" />
+            <p className="text-sm text-muted-foreground">Exactly what they get. Your address and the unsubscribe link go in the footer.</p>
+          </div>
+        ) : (
+          <div className="rounded-md border p-4">
+            <p className="font-semibold">{fillIn(subject, values)}</p>
+            <p className="mt-2 whitespace-pre-wrap">{fillIn(body, values)}</p>
+            <p className="mt-3 text-sm text-muted-foreground">Your name, address and an unsubscribe link are added underneath.</p>
+          </div>
+        ))}
       <div className="flex flex-wrap items-center gap-4">
         <SubmitButton pendingLabel="Sending">
           <SendIcon data-icon="inline-start" />
@@ -307,16 +315,36 @@ export function SequenceEditor({ sequence, templates }: { sequence?: Sequence; t
 
 /* -------------------------------------------------------------- Templates */
 
-export function TemplateEditor({ template }: { template?: Template }) {
+export function TemplateEditor({ template, look, canSend }: { template?: Template; look?: Look; canSend?: boolean }) {
+  const [subject, setSubject] = useState(template?.subject ?? "");
+  const [body, setBody] = useState(template?.body ?? "");
   return (
-    <ZodForm schema={templateSchema} action={saveTemplateAction.bind(null, template?.id ?? null)} className="gap-4">
-      <div className="grid gap-4 md:grid-cols-2">
-        <TextField name="name" label="Name" defaultValue={template?.name ?? ""} maxLength={100} />
-        <TextField name="subject" label="Subject" defaultValue={template?.subject ?? ""} maxLength={200} />
+    <ZodForm
+      schema={templateSchema}
+      action={saveTemplateAction.bind(null, template?.id ?? null)}
+      onSuccess={() => {
+        if (template) return;
+        setSubject("");
+        setBody("");
+      }}
+      className="gap-4"
+    >
+      <div className={look ? "grid gap-6 xl:grid-cols-2" : "flex flex-col gap-4"}>
+        <div className="flex min-w-0 flex-col gap-4">
+          <TextField name="name" label="Name" defaultValue={template?.name ?? ""} maxLength={100} />
+          <TextField name="subject" label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} />
+          <TextareaField name="body" label="Email" description={FILL_HINT} rows={14} value={body} onChange={(e) => setBody(e.target.value)} maxLength={10000} />
+        </div>
+        {look && (
+          <div className="flex min-w-0 flex-col gap-2">
+            <WrittenPreview subject={subject} body={body} look={look} className="h-[600px]" />
+            <p className="text-sm text-muted-foreground">Live preview with a made-up lead (Sarah from Bright Smile Clinic). Change the logo and colours in Admin → Emails.</p>
+          </div>
+        )}
       </div>
-      <TextareaField name="body" label="Email" description={FILL_HINT} rows={8} defaultValue={template?.body ?? ""} maxLength={10000} />
       <div className="flex flex-wrap items-center gap-4">
         <SubmitButton pendingLabel="Saving">{template ? "Save changes" : "Add template"}</SubmitButton>
+        {look && <TestButton input={{ kind: "written", subject, body }} look={look} disabled={!canSend || !subject.trim() || !body.trim()} />}
         {template && (
           <ConfirmDialog
             trigger={

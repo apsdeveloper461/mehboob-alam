@@ -11,7 +11,7 @@ import { absolute } from "@/lib/site";
 import { supabase } from "@/lib/supabase";
 import { agentsReady, draftEmail, writeProposalText } from "./agents";
 import { addActivities, addJob, createLead, findLeadByEmail, getLead, updateLead } from "./db";
-import { addDraft, onJob, onPass } from "./email";
+import { addDraft, getLook, onJob, onPass } from "./email";
 import { mailReady, sendMail } from "./mail";
 import { siteCheckReport } from "@/lib/emails";
 import { checkSite, type SiteReport } from "./site-check";
@@ -69,7 +69,7 @@ export async function websiteCheck(input: Pick<SiteCheckInput, "url" | "name" | 
   let emailed = false;
   if (mailReady()) {
     try {
-      const mail = siteCheckReport({ name: input.name, url: report.finalUrl, score, problems, seconds: report.ms / 1000, builtWith: report.builtWith });
+      const mail = siteCheckReport({ name: input.name, url: report.finalUrl, score, problems, seconds: report.ms / 1000, builtWith: report.builtWith }, await getLook());
       await sendMail({ to: input.email, subject: mail.subject, text: mail.text, html: mail.html }, `site-check-${leadId}-${todayHere()}`);
       emailed = true;
       await addActivities([{ lead_id: leadId, kind: "email_out", body: "Sent the website check report they asked for." }]);
