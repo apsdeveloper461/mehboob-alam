@@ -7,7 +7,7 @@ import { SOURCES, STAGES } from "@/lib/crm/schema";
 
 export const metadata = { title: "Leads" };
 
-type Search = { stage?: string; source?: string; due?: string };
+type Search = { stage?: string; source?: string; due?: string; unfinished?: string };
 
 export default async function LeadsPage({ searchParams }: { searchParams: Promise<Search> }) {
   await requireAdmin();
@@ -20,11 +20,12 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     );
   }
   const params = await searchParams;
-  // Links from other pages can open the table already filtered (?due=1, ?stage=replied).
+  // Links from other pages can open the table already filtered (?due=1, ?stage=replied, ?unfinished=1).
   const initial = {
     stage: STAGES.some(([s]) => s === params.stage) ? params.stage! : "",
     source: SOURCES.some(([s]) => s === params.source) ? params.source! : "",
     due: params.due === "1",
+    unfinished: params.unfinished === "1",
   };
   const leads = await listLeads({}, 1000);
 

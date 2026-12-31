@@ -24,6 +24,8 @@ export type Outgoing = {
   to: string;
   subject: string;
   text: string;
+  /** A branded HTML version. Mail apps show it; the text stays as the fallback. */
+  html?: string;
   /** Where replies go. Defaults to the sending address. */
   replyTo?: string;
   /** Message-ID of the mail being answered, so it lands in the same thread. */
@@ -50,7 +52,7 @@ async function call<T>(path: string, init: RequestInit & { idempotencyKey?: stri
   return body;
 }
 
-/** Sends one plain-text email. The key makes a retry of the same email a no-op at Resend. */
+/** Sends one email (plain text, plus HTML when given). The key makes a retry of the same email a no-op at Resend. */
 export async function sendMail(mail: Outgoing, idempotencyKey: string): Promise<{ id: string }> {
   if (!mailReady()) throw new Error("Email isn't set up yet. Add RESEND_API_KEY and MAIL_FROM.");
   const headers: Record<string, string> = { ...mail.headers };
@@ -67,6 +69,7 @@ export async function sendMail(mail: Outgoing, idempotencyKey: string): Promise<
       reply_to: mail.replyTo || fromAddress(),
       subject: mail.subject,
       text: mail.text,
+      ...(mail.html ? { html: mail.html } : {}),
       headers,
       tags: Object.entries(mail.tags ?? {}).map(([name, value]) => ({ name, value })),
     }),

@@ -4,6 +4,7 @@ import { dealPackages } from "@/lib/offer";
 import { supabase, supabaseConnected } from "@/lib/supabase";
 import {
   OPEN_STAGES,
+  UNFINISHED_STEP,
   ZONE_OFFSET,
   stageLabel,
   todayHere,
@@ -194,19 +195,36 @@ export async function upcomingCalls(): Promise<Lead[]> {
 /* ----------------------------------------------------- Automatic entries */
 
 /** A contact form message becomes a lead, or a note on the lead with that email. */
-export async function leadFromForm(message: { name: string; email: string; service: string; message: string }) {
-  const body = `${message.service ? `About: ${message.service}\n\n` : ""}${message.message}`;
+export async function leadFromForm(message: { name: string; email: string; phone?: string; service: string; message: string }) {
+  const body = `${message.service ? `About: ${message.service}\n\n` : ""}${message.phone ? `Phone: ${message.phone}\n\n` : ""}${message.message}`;
   const existing = await findLeadByEmail(message.email);
   const today = todayHere();
   if (existing) {
     await addActivities([{ lead_id: existing.id, kind: "form", body }]);
-    await updateLead(existing.id, { next_step: "Reply to their message", next_step_on: today, ...(existing.stage === "lost" ? { stage: "replied" as Stage } : {}) });
+    // Someone who left a form earlier (stage New) and now wrote for real has replied.
+    await updateLead(existing.id, { next_step: "Reply to their message", next_step_on: today, ...(!existing.phone && message.phone ? { phone: message.phone } : {}), ...(existing.stage === "lost" || existing.stage === "new" ? { stage: "replied" as Stage } : {}) });
     return existing.id;
   }
   const pack = dealPackages(await getOffer()).find(([name]) => name === message.service)?.[0] ?? "";
   return createLead(
-    { name: message.name, email: message.email, source: "website" satisfies Source, stage: "replied", package: pack, next_step: "Reply to their message", next_step_on: today },
+    { name: message.name, email: message.email, phone: message.phone ?? "", source: "website" satisfies Source, stage: "replied", package: pack, next_step: "Reply to their message", next_step_on: today },
     { kind: "form", body },
+  );
+}
+
+/**
+ * Someone typed an email or phone into a website form and left without sending. They become a New
+ * lead with a follow-up for today, unless they are already a lead (then nothing changes). Returns
+ * the new lead id, or null when nothing was added.
+ */
+export async function leadFromUnfinished(u: { form: string; name: string; email: string; phone: string; service: string; message: string; url: string; business: string }) {
+  const known = (await findLeadByEmail(u.email)) ?? (u.phone ? ((must(await db().from("crm_leads").select("id").eq("phone", u.phone).limit(1)) as { id: number }[])[0] ?? null) : null);
+  if (known) return null;
+  const typed = [u.business && `Business: ${u.business}`, u.url && `Website: ${u.url}`, u.service && `About: ${u.service}`, u.message].filter(Boolean).join("\n\n");
+  const pack = u.service ? (dealPackages(await getOffer()).find(([name]) => name === u.service)?.[0] ?? "") : "";
+  return createLead(
+    { name: (u.name || u.email || u.phone).slice(0, 200), email: u.email, phone: u.phone, business: u.business, source: "website" satisfies Source, stage: "new", package: pack, next_step: UNFINISHED_STEP, next_step_on: todayHere() },
+    { kind: "form", body: `Started the ${u.form} and left without sending it.${typed ? `\n\nWhat they had typed:\n${typed}` : ""}` },
   );
 }
 

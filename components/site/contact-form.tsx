@@ -2,13 +2,14 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MailIcon, UserIcon } from "lucide-react";
+import { MailIcon, PhoneIcon, UserIcon } from "lucide-react";
 import { sendMessage, type ContactState } from "@/app/actions/contact";
 import { FormMessage, SelectField, SubmitButton, TextareaField, TextField, useZodForm, ZodForm } from "@/components/form";
 import { contactSchema } from "@/lib/schemas/public";
 import { BOOKING_URL, CALL_MINUTES } from "@/lib/offer";
 import { CHOOSE_PACKAGE } from "./choose-package";
 import { Roll } from "./roll";
+import { useUnfinished } from "./use-unfinished";
 
 /** EmailJS settings carried over from the previous site. These identifiers are public by design. */
 const EMAILJS = {
@@ -28,7 +29,7 @@ function notify(values: NonNullable<ContactState["sent"]>) {
       body: JSON.stringify({ service_id: EMAILJS.service, template_id, user_id: EMAILJS.key, template_params }),
     });
   // The message is already saved in the CMS inbox, so a failed email loses nothing.
-  send(EMAILJS.toOwner, { first_name, last_name: rest.join(" "), from_email: values.email, phone: "", service_name, description: values.message })
+  send(EMAILJS.toOwner, { first_name, last_name: rest.join(" "), from_email: values.email, phone: values.phone, service_name, description: values.message })
     .then(() => send(EMAILJS.toVisitor, { email: values.email, first_name, service_name, description: values.message }))
     .catch(() => {});
 }
@@ -43,6 +44,8 @@ export function ContactForm({ services, packages, email, thanks }: { services: s
   const [sent, setSent] = useState<ContactState | null>(null);
   const [choice, setChoice] = useState("");
   const done = useRef<HTMLDivElement>(null);
+  const wrapper = useRef<HTMLDivElement>(null);
+  useUnfinished("contact form", wrapper);
 
   // A package button on /hire picks its package here, then the visitor only has to write.
   useEffect(() => {
@@ -83,9 +86,11 @@ export function ContactForm({ services, packages, email, thanks }: { services: s
   }
 
   return (
+    <div ref={wrapper}>
     <ZodForm schema={contactSchema} action={sendMessage} feedback="none" onSuccess={setSent} size="lg" className="fields-on-night grid gap-5 sm:grid-cols-2">
       <TextField name="name" label="Your name" icon={UserIcon} autoComplete="name" maxLength={100} />
       <TextField name="email" label="Email" type="email" icon={MailIcon} autoComplete="email" maxLength={200} />
+      <TextField name="phone" label="Phone or WhatsApp" optional type="tel" icon={PhoneIcon} autoComplete="tel" inputMode="tel" maxLength={50} className="sm:col-span-2" />
       <SelectField
         name="service"
         label="What do you need?"
@@ -110,8 +115,10 @@ export function ContactForm({ services, packages, email, thanks }: { services: s
         <FormMessage />
         {/* The form's own errors already say to email instead; this gives the address. */}
         {email && <EmailFallback email={email} />}
+        <p className="text-sm text-white/70">If you get cut off before sending, I may follow up once using the email or phone you typed.</p>
       </div>
     </ZodForm>
+    </div>
   );
 }
 

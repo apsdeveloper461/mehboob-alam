@@ -13,6 +13,7 @@ import { agentsReady, draftEmail, writeProposalText } from "./agents";
 import { addActivities, addJob, createLead, findLeadByEmail, getLead, updateLead } from "./db";
 import { addDraft, onJob, onPass } from "./email";
 import { mailReady, sendMail } from "./mail";
+import { siteCheckReport } from "@/lib/emails";
 import { checkSite, type SiteReport } from "./site-check";
 import { firstName } from "./email-schema";
 import { todayHere, type Lead, type Stage } from "./schema";
@@ -56,7 +57,7 @@ export async function websiteCheck(input: Pick<SiteCheckInput, "url" | "name" | 
   let leadId: number;
   if (existing) {
     leadId = existing.id;
-    await updateLead(leadId, { ...(existing.link ? {} : { link }), ...(existing.business ? {} : { business: input.business }), next_step: "Follow up on their website check", next_step_on: todayHere(), ...(existing.stage === "lost" ? { stage: "replied" as Stage } : {}) });
+    await updateLead(leadId, { ...(existing.link ? {} : { link }), ...(existing.business ? {} : { business: input.business }), next_step: "Follow up on their website check", next_step_on: todayHere(), ...(existing.stage === "lost" || existing.stage === "new" ? { stage: "replied" as Stage } : {}) });
     await addActivities([{ lead_id: leadId, kind: "form", body: summary }]);
   } else {
     leadId = await createLead({ name: input.name, email: input.email.toLowerCase(), business: input.business, link, source: "website", stage: "replied", next_step: "Follow up on their website check", next_step_on: todayHere() }, { kind: "form", body: summary });
@@ -68,7 +69,8 @@ export async function websiteCheck(input: Pick<SiteCheckInput, "url" | "name" | 
   let emailed = false;
   if (mailReady()) {
     try {
-      await sendMail({ to: input.email, subject: `Your website check: ${score}/100`, text: reportText(input.name, report, score) }, `site-check-${leadId}-${todayHere()}`);
+      const mail = siteCheckReport({ name: input.name, url: report.finalUrl, score, problems, seconds: report.ms / 1000, builtWith: report.builtWith });
+      await sendMail({ to: input.email, subject: mail.subject, text: mail.text, html: mail.html }, `site-check-${leadId}-${todayHere()}`);
       emailed = true;
       await addActivities([{ lead_id: leadId, kind: "email_out", body: "Sent the website check report they asked for." }]);
     } catch (error) {
@@ -76,26 +78,6 @@ export async function websiteCheck(input: Pick<SiteCheckInput, "url" | "name" | 
     }
   }
   return { report, score, emailed };
-}
-
-function reportText(name: string, report: SiteReport, score: number) {
-  return [
-    `Hi ${firstName(name)},`,
-    "",
-    `Here is the check of ${report.finalUrl}. It scored ${score} out of 100.`,
-    "",
-    report.problems.length ? "What could be better:" : "Nothing obvious to fix. Nice work.",
-    ...report.problems.map((p) => `- ${p.title}: ${p.detail}`),
-    "",
-    `It loaded in ${(report.ms / 1000).toFixed(1)} seconds${report.builtWith ? ` and looks built with ${report.builtWith}` : ""}.`,
-    "",
-    `If you want any of this fixed, reply to this email or book a free 30-minute call: ${absolute("/hire#book")}`,
-    "",
-    "Mehboob",
-    "",
-    "--",
-    "You got this because you asked for the check on my website. I won't add you to a mailing list.",
-  ].join("\n");
 }
 
 /* ------------------------------------------------------ Personal links */

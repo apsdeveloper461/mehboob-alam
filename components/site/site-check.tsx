@@ -5,11 +5,14 @@ import { BuildingIcon, GlobeIcon, MailIcon, UserIcon } from "lucide-react";
 import { runSiteCheck, type SiteCheckState } from "@/app/actions/site-check";
 import { CheckboxField, FormMessage, SubmitButton, TextField, ZodForm } from "@/components/form";
 import { siteCheckSchema } from "@/lib/schemas/public";
+import { useUnfinished } from "./use-unfinished";
 
 /** The free website check on /hire: runs in about ten seconds and shows the result here. */
 export function SiteCheck() {
   const [done, setDone] = useState<SiteCheckState | null>(null);
   const result = useRef<HTMLDivElement>(null);
+  const wrapper = useRef<HTMLDivElement>(null);
+  useUnfinished("website check", wrapper);
   useEffect(() => {
     if (done) result.current?.focus();
   }, [done]);
@@ -45,6 +48,7 @@ export function SiteCheck() {
   }
 
   return (
+    <div ref={wrapper}>
     <ZodForm schema={siteCheckSchema} action={runSiteCheck} feedback="none" onSuccess={setDone} size="lg" className="grid max-w-3xl gap-5 sm:grid-cols-2">
       <TextField name="url" label="Your website" icon={GlobeIcon} inputMode="url" autoComplete="url" maxLength={300} placeholder="yourbusiness.com" className="sm:col-span-2" />
       <TextField name="name" label="Your name" icon={UserIcon} autoComplete="name" maxLength={100} />
@@ -64,5 +68,6 @@ export function SiteCheck() {
         <FormMessage />
       </div>
     </ZodForm>
+    </div>
   );
 }

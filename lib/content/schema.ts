@@ -258,6 +258,7 @@ export const messageSchema = z.object({
   receivedAt: z.string(),
   name: text(100).min(1, "Enter your name"),
   email: z.email("Enter a valid email address").max(200),
+  phone: text(50).default(""),
   service: text(100),
   message: text(4000).min(10, "Tell me a little more, at least 10 characters"),
   read: z.boolean(),

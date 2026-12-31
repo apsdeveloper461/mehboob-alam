@@ -13,7 +13,7 @@ import { contactSchema } from "@/lib/schemas/public";
  * A sent message comes back with what was sent. When the server could not email the thank-you
  * itself (email not set up yet), the browser sends the copies its own way.
  */
-export type ContactState = FormState & { sent?: { name: string; email: string; service: string; message: string; mailed: boolean } };
+export type ContactState = FormState & { sent?: { name: string; email: string; phone: string; service: string; message: string; mailed: boolean } };
 
 export async function sendMessage(_previous: ContactState, form: FormData): Promise<ContactState> {
   const parsed = parseForm(contactSchema, form);
@@ -37,7 +37,7 @@ export async function sendMessage(_previous: ContactState, form: FormData): Prom
     }
     // Never fails the form: without email set up, or when Resend is down, it just returns false.
     const mailed = await notifyFormSent(message);
-    return { ok: true, stamp: Date.now(), sent: { name: message.name, email: message.email, service: message.service, message: message.message, mailed } };
+    return { ok: true, stamp: Date.now(), sent: { name: message.name, email: message.email, phone: message.phone, service: message.service, message: message.message, mailed } };
   } catch (error) {
     console.error("Saving a contact message failed", error);
     return { ...formError("Your message didn't go through. Try again, or email me directly."), values: echoValues(form) };

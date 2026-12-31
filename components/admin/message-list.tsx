@@ -25,6 +25,7 @@ export function MessageList({ items }: { items: InboxItem[] }) {
               </CardTitle>
               <CardDescription>
                 {m.email}
+                {m.phone && `, ${m.phone}`}
                 {m.service && `, about ${m.service}`}
               </CardDescription>
               <CardAction>
