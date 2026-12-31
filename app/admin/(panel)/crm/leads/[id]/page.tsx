@@ -14,7 +14,8 @@ import { CallBrief, DraftWithAgent, ResearchPanel } from "@/components/admin/crm
 import { agentsReady } from "@/lib/crm/agents";
 import { AddPayment, Delivered, NewProposal, PaymentRows, PersonalLinks, ProposalCard } from "@/components/admin/crm/sale-ui";
 import { leadPayments, listProposals, personalLink, proposalUrl } from "@/lib/crm/after-sale";
-import { PACKAGES } from "@/lib/offer";
+import { getOffer } from "@/lib/content";
+import { dealPackages, packagesOf } from "@/lib/offer";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
@@ -28,6 +29,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id) || id < 1) notFound();
   const [lead, history, emails, templates, sequences, enrollments, settings] = await Promise.all([getLead(id), listActivities(id), listEmails(id), listTemplates(), listSequences(), leadEnrollments(id), getSettings()]);
+  const offer = await getOffer();
   if (!lead) notFound();
   const [proposals, payments] = await Promise.all([listProposals(id), leadPayments(id)]);
   const today = todayHere();
@@ -101,7 +103,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
                 {proposals.map((p) => (
                   <ProposalCard key={p.id} proposal={p} url={proposalUrl(p)} agents={agents} />
                 ))}
-                <NewProposal leadId={lead.id} packages={PACKAGES.map((p) => p.name)} current={lead.package} />
+                <NewProposal leadId={lead.id} packages={packagesOf(offer).map((p) => p.name)} current={lead.package} />
               </div>
             </section>
           )}
@@ -120,7 +122,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               <Delivered leadId={lead.id} deliveredOn={lead.delivered_on} today={today} />
             </section>
           )}
-          <LeadForm lead={lead} />
+          <LeadForm lead={lead} packages={dealPackages(offer)} />
           <section className="rounded-lg bg-paper p-5 md:p-7">
             <h2 className="mb-4 text-xl font-bold">Personal links</h2>
             <PersonalLinks prices={personalLink(lead)} work={personalLink(lead, "/work")} lastVisit={lead.last_visit_at} />

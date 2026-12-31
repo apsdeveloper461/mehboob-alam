@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DEFAULT_OFFER } from "@/lib/offer";
 
 /** The four layers of a product. Their colours and order are the backbone of the design. */
 export const LAYERS = ["interface", "api", "data", "services"] as const;
@@ -152,10 +153,85 @@ export const copySchema = z.object({
 });
 export type Copy = z.infer<typeof copySchema>;
 
+const price = text(40).min(1, "Add a price");
+const plan = z.object({ name: text(60).min(1, "Add a name"), gets: text(300), price, regular: text(40) });
+
+export const offerPackageSchema = z.object({
+  id: z
+    .string()
+    .trim()
+    .min(1, "Add a short address")
+    .max(40)
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use lowercase letters, numbers and hyphens"),
+  name: text(60).min(1, "Add a name"),
+  audience: text(120),
+  gets: text(300),
+  includes: z.array(text(160)).max(8),
+  time: text(40),
+  price,
+  regular: text(40),
+  payment: z.enum(["half", "thirds"]),
+  main: z.boolean(),
+});
+export type OfferPackage = z.infer<typeof offerPackageSchema>;
+
+/** Everything on /hire that is words or prices. The CRM, proposals and agents read the same packages. */
+export const offerSchema = z
+  .object({
+    title: text(120).min(1, "Add a heading"),
+    intro: text(400),
+    description: text(300),
+    homeLine: text(120),
+    packagesHeading: heading,
+    packagesIntro: text(300),
+    launchNote: text(200),
+    productPlan: plan.extend({ credit: text(200) }),
+    mainLabel: text(80),
+    chooseLabel: text(40).min(1, "Add the button text"),
+    groups: z
+      .array(z.object({ title: text(60).min(1, "Add a group name"), intro: text(200), packages: z.array(offerPackageSchema).min(1, "Add at least one package").max(8) }))
+      .min(1)
+      .max(4),
+    ongoingHeading: heading,
+    carePlan: plan,
+    monthlyDeveloper: plan,
+    clientsHeading: heading,
+    clientsIntro: text(400),
+    industries: z.array(text(60)).max(20),
+    clients: z.array(z.object({ who: text(80).min(1, "Add who it is for"), problem: text(200), package: text(40) })).max(9),
+    checkHeading: heading,
+    checkIntro: text(300),
+    stepsHeading: heading,
+    steps: z.array(z.object({ title: text(80).min(1, "Add a step"), body: text(300) })).max(6),
+    bookHeading: heading,
+    bookIntro: text(300),
+    proofHeading: heading,
+    questionsHeading: heading,
+    questions: z.array(z.object({ q: text(160).min(1, "Add the question"), a: text(800) })).max(12),
+  })
+  .superRefine((offer, ctx) => {
+    // Proposals and leads find a package by its name, and /hire links to it by its address.
+    const seen = new Set<string>();
+    offer.groups.forEach((g, gi) =>
+      g.packages.forEach((p, pi) => {
+        for (const [field, value] of [["id", p.id], ["name", p.name.toLowerCase()]] as const) {
+          if (seen.has(`${field}:${value}`)) ctx.addIssue({ code: "custom", path: ["groups", gi, "packages", pi, field], message: "Another package already uses this" });
+          seen.add(`${field}:${value}`);
+        }
+      }),
+    );
+    const ids = new Set(offer.groups.flatMap((g) => g.packages.map((p) => p.id)));
+    offer.clients.forEach((c, i) => {
+      if (c.package && !ids.has(c.package)) ctx.addIssue({ code: "custom", path: ["clients", i, "package"], message: "Pick one of the packages" });
+    });
+  });
+export type Offer = z.infer<typeof offerSchema>;
+
 export const contentSchema = z.object({
   version: z.number().int().nonnegative(),
   updatedAt: z.string(),
   copy: copySchema.default(DEFAULT_COPY),
+  offer: offerSchema.default(DEFAULT_OFFER),
   profile: profileSchema,
   seo: seoSchema,
   services: servicesSchema,
@@ -168,6 +244,7 @@ export type Content = z.infer<typeof contentSchema>;
 /** Parts of the content that the CMS saves on their own. */
 export const sectionSchemas = {
   copy: copySchema,
+  offer: offerSchema,
   profile: profileSchema,
   seo: seoSchema,
   services: servicesSchema,

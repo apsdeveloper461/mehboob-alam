@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
-import { PACKAGES } from "@/lib/offer";
+import { getOffer } from "@/lib/content";
+import { packagesOf } from "@/lib/offer";
 import type { SiteCheckInput } from "@/lib/schemas/public";
 import { paymentSchema, proposalSchema } from "@/lib/schemas/crm";
 
@@ -166,7 +167,7 @@ const priceOf = (price: string) => Number(price.replace(/[^\d]/g, "")) || 0;
 export async function createProposal(leadId: number, packageName: string) {
   const lead = await getLead(leadId);
   if (!lead) throw new Error("That lead no longer exists.");
-  const pack = PACKAGES.find((p) => p.name === packageName);
+  const pack = packagesOf(await getOffer()).find((p) => p.name === packageName);
   const intro = pack
     ? `${firstName(lead.name)}, thanks for the call. Here is what I'll build${lead.business ? ` for ${lead.business}` : ""}, by when and for how much. ${pack.gets}`
     : `${firstName(lead.name)}, thanks for the call. Here is what I'll build, by when and for how much.`;

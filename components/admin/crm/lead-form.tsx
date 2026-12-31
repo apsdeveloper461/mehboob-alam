@@ -4,7 +4,7 @@ import { GlobeIcon, MailIcon, PhoneIcon } from "lucide-react";
 import { saveLead } from "@/app/admin/crm-actions";
 import { CheckboxField, DateField, FormMessage, SelectField, SubmitButton, TextareaField, TextField, ZodForm, type Option } from "@/components/form";
 import { Section } from "@/components/blocks/page";
-import { DEAL_PACKAGES, SOURCES, STAGES, type Lead } from "@/lib/crm/schema";
+import { SOURCES, STAGES, type Lead } from "@/lib/crm/schema";
 import { leadFormSchema, NONE } from "@/lib/schemas/crm";
 
 type Values = Partial<Lead>;
@@ -13,9 +13,9 @@ const options = (list: readonly (readonly [string, string, ...string[]])[]): Opt
 const text = (value: unknown) => (value == null ? "" : String(value));
 
 /** Adds a lead, or edits one when `lead` is given. */
-export function LeadForm({ lead, prefill }: { lead?: Lead; prefill?: Values }) {
+export function LeadForm({ lead, prefill, packages: deals }: { lead?: Lead; prefill?: Values; packages: [name: string, usd: number][] }) {
   const values: Values = lead ?? { source: "linkedin", stage: "new", ...Object.fromEntries(Object.entries(prefill ?? {}).filter(([, v]) => v)) };
-  const packages: Option[] = [{ value: NONE, label: "Not decided" }, ...DEAL_PACKAGES.map(([name, usd]) => ({ value: name, label: usd ? `${name} ($${usd.toLocaleString("en-US")})` : name }))];
+  const packages: Option[] = [{ value: NONE, label: "Not decided" }, ...deals.map(([name, usd]) => ({ value: name, label: usd ? `${name} ($${usd.toLocaleString("en-US")})` : name }))];
   if (lead?.package && !packages.some((p) => p.value === lead.package)) packages.push({ value: lead.package, label: lead.package });
 
   return (

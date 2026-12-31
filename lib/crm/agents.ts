@@ -2,7 +2,9 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { BOOKING_URL, CARE_PLAN, LAUNCH_NOTE, MONTHLY_DEVELOPER, PACKAGES, PRODUCT_PLAN } from "@/lib/offer";
+import { getOffer } from "@/lib/content";
+import type { Offer } from "@/lib/content/schema";
+import { BOOKING_URL, CALL_MINUTES, packagesOf } from "@/lib/offer";
 import { supabase } from "@/lib/supabase";
 import { addActivities, dueLeads, getLead, listActivities, monthNumbers, stopSequences, updateLead, upcomingCalls } from "./db";
 import { addDraft, fillValues, getFlag, getSettings, listDrafts, listEmails, onJob, onPass, onReply, setFlag, suppress } from "./email";
@@ -23,17 +25,18 @@ export const agentsReady = () => Boolean(process.env.ANTHROPIC_API_KEY);
 let client: Anthropic | null = null;
 const claude = () => (client ??= new Anthropic({ maxRetries: 2, timeout: 120_000 }));
 
-/** What every agent knows about Mehboob's offer, kept first so the cache can reuse it. */
-const OFFER = [
-  "You work for Mehboob Alam, a full-stack AI engineer who builds websites, MVPs and SaaS products, mobile apps, custom platforms and AI integrations for small businesses, startups and companies in any field.",
-  `Packages (${LAUNCH_NOTE}):`,
-  `- ${PRODUCT_PLAN.name} (${PRODUCT_PLAN.price}): ${PRODUCT_PLAN.gets}. ${PRODUCT_PLAN.credit} Suggest it for bigger or unclear projects.`,
-  ...PACKAGES.map((p) => `- ${p.name} (${p.price}, ${p.time}, ${p.audience.toLowerCase()}): ${p.gets} Includes: ${p.includes.join("; ")}.`),
-  `- ${CARE_PLAN.name} (${CARE_PLAN.price}): ${CARE_PLAN.gets}.`,
-  `- ${MONTHLY_DEVELOPER.name} (${MONTHLY_DEVELOPER.price}): ${MONTHLY_DEVELOPER.gets}.`,
-  `A free 30-minute call can be booked at ${BOOKING_URL}.`,
-  "Never invent facts about a business, prices, results or clients. If you don't know, leave it out.",
-].join("\n");
+/** What every agent knows about Mehboob's offer, from the prices in the CMS. Kept first so the cache can reuse it. */
+const offerBrief = (offer: Offer) =>
+  [
+    "You work for Mehboob Alam, a full-stack AI engineer who builds websites, MVPs and SaaS products, mobile apps, custom platforms and AI integrations for small businesses, startups and companies in any field.",
+    `Packages${offer.launchNote ? ` (${offer.launchNote})` : ""}:`,
+    `- ${offer.productPlan.name} (${offer.productPlan.price}): ${offer.productPlan.gets}. ${offer.productPlan.credit} Suggest it for bigger or unclear projects.`,
+    ...packagesOf(offer).map((p) => `- ${p.name} (${p.price}, ${p.time}, ${p.audience.toLowerCase()}): ${p.gets} Includes: ${p.includes.join("; ")}.`),
+    `- ${offer.carePlan.name} (${offer.carePlan.price}): ${offer.carePlan.gets}.`,
+    `- ${offer.monthlyDeveloper.name} (${offer.monthlyDeveloper.price}): ${offer.monthlyDeveloper.gets}.`,
+    `A free ${CALL_MINUTES}-minute call can be booked at ${BOOKING_URL}.`,
+    "Never invent facts about a business, prices, results or clients. If you don't know, leave it out.",
+  ].join("\n");
 
 const VOICE = [
   "How Mehboob writes email: plain text, short (under 120 words), one person to another.",
@@ -49,7 +52,7 @@ async function ask<T extends z.ZodType>(schema: T, system: string, prompt: strin
     max_tokens: 16000,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
-    system: [{ type: "text", text: `${OFFER}\n\n${system}`, cache_control: { type: "ephemeral" } }],
+    system: [{ type: "text", text: `${offerBrief(await getOffer())}\n\n${system}`, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content: prompt }],
     output_config: { effort, format: betaZodOutputFormat(schema) },
   });
@@ -114,7 +117,7 @@ export async function researchLead(leadId: number): Promise<Lead> {
   const problems = result.problems.slice(0, 5).map((p) => ({ title: p.title.slice(0, 120), detail: p.detail.slice(0, 400) }));
   await updateLead(lead.id, {
     ...(lead.opener ? {} : { opener: result.opener.slice(0, 500) }),
-    ...(!lead.package && PACKAGES.some((p) => p.name === result.package) ? { package: result.package } : {}),
+    ...(!lead.package && packagesOf(await getOffer()).some((p) => p.name === result.package) ? { package: result.package } : {}),
   });
   await supabase()
     .from("crm_leads")

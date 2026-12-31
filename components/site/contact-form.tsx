@@ -1,11 +1,12 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MailIcon, UserIcon } from "lucide-react";
 import { sendMessage, type ContactState } from "@/app/actions/contact";
 import { FormMessage, SelectField, SubmitButton, TextareaField, TextField, useZodForm, ZodForm } from "@/components/form";
 import { contactSchema } from "@/lib/schemas/public";
+import { CHOOSE_PACKAGE } from "./choose-package";
 
 /** EmailJS settings carried over from the previous site. These identifiers are public by design. */
 const EMAILJS = {
@@ -36,9 +37,22 @@ function notify(values: NonNullable<ContactState["sent"]>) {
  */
 export function ContactForm({ services, packages, email, thanks }: { services: string[]; packages: string[]; email: string; thanks: string }) {
   const onPrices = usePathname() === "/hire";
-  const choices = onPrices ? [...packages, "Not sure yet"] : [...services, "A full-time role", "Something else"];
+  const choices = useMemo(() => (onPrices ? [...packages, "Not sure yet"] : [...services, "A full-time role", "Something else"]), [onPrices, packages, services]);
   const [sent, setSent] = useState<ContactState | null>(null);
+  const [choice, setChoice] = useState("");
   const done = useRef<HTMLDivElement>(null);
+
+  // A package button on /hire picks its package here, then the visitor only has to write.
+  useEffect(() => {
+    const pick = (event: Event) => {
+      const name = (event as CustomEvent<string>).detail;
+      if (!choices.includes(name)) return;
+      setChoice(name);
+      document.querySelector<HTMLTextAreaElement>("#contact textarea[name=\"message\"]")?.focus({ preventScroll: true });
+    };
+    window.addEventListener(CHOOSE_PACKAGE, pick);
+    return () => window.removeEventListener(CHOOSE_PACKAGE, pick);
+  }, [choices]);
 
   useEffect(() => {
     if (!sent) return;
@@ -64,6 +78,8 @@ export function ContactForm({ services, packages, email, thanks }: { services: s
         label="What do you need?"
         optional
         placeholder="Choose one, if it fits"
+        value={choice}
+        onValueChange={setChoice}
         options={choices.map((choice) => ({ value: choice, label: choice }))}
         className="sm:col-span-2"
       />

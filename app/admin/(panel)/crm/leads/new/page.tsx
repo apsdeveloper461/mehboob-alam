@@ -2,7 +2,9 @@ import { PageTitle } from "@/components/admin/panel";
 import { CrmSetup, CrmTabs } from "@/components/admin/crm/bits";
 import { LeadForm } from "@/components/admin/crm/lead-form";
 import { requireAdmin } from "@/lib/auth";
+import { getOffer } from "@/lib/content";
 import { crmConnected } from "@/lib/crm/db";
+import { dealPackages } from "@/lib/offer";
 
 export const metadata = { title: "Add a lead" };
 
@@ -16,7 +18,7 @@ export default async function NewLeadPage({ searchParams }: { searchParams: Prom
     <>
       <PageTitle title="Add a lead">Only the name is needed. Fill in the rest as you learn it.</PageTitle>
       <CrmTabs current="leads" />
-      {crmConnected() ? <LeadForm prefill={prefill} /> : <CrmSetup />}
+      {crmConnected() ? <LeadForm prefill={prefill} packages={dealPackages(await getOffer())} /> : <CrmSetup />}
     </>
   );
 }
