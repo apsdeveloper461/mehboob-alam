@@ -25,9 +25,11 @@ function adminPolicy(nonce: string) {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' ${themeHash}${dev ? " 'unsafe-eval'" : ""}`,
     // Components set inline styles (charts, menus, toasts), which can't carry a nonce.
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    "font-src 'self' data:",
+    // Email previews draw the email as mail apps will: Mona Sans from Google Fonts, and a
+    // logo that may live on another https site.
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data: https://fonts.gstatic.com",
     "media-src 'self' blob:",
     // GitHub's API for the import page; the dev server's live reload.
     `connect-src 'self' https://api.github.com${dev ? " ws: wss:" : ""}`,

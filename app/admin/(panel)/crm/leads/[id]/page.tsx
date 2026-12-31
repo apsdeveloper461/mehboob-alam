@@ -7,7 +7,7 @@ import { requireAdmin } from "@/lib/auth";
 import { crmConnected, getLead, listActivities } from "@/lib/crm/db";
 import { formatWhen, sourceLabel, todayHere, usd } from "@/lib/crm/schema";
 import { ComposeEmail, EmailList, SequenceControl } from "@/components/admin/crm/email-ui";
-import { fillValues, getSettings, leadEnrollments, listEmails, listSequences, listTemplates, whyNotEmail } from "@/lib/crm/email";
+import { fillValues, getLook, getSettings, leadEnrollments, listEmails, listSequences, listTemplates, whyNotEmail } from "@/lib/crm/email";
 import { isUk } from "@/lib/crm/email-schema";
 import { mailReady } from "@/lib/crm/mail";
 import { CallBrief, DraftWithAgent, ResearchPanel } from "@/components/admin/crm/agent-ui";
@@ -28,7 +28,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   if (!crmConnected()) return <CrmSetup />;
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id) || id < 1) notFound();
-  const [lead, history, emails, templates, sequences, enrollments, settings] = await Promise.all([getLead(id), listActivities(id), listEmails(id), listTemplates(), listSequences(), leadEnrollments(id), getSettings()]);
+  const [lead, history, emails, templates, sequences, enrollments, settings, look] = await Promise.all([getLead(id), listActivities(id), listEmails(id), listTemplates(), listSequences(), leadEnrollments(id), getSettings(), getLook()]);
   const offer = await getOffer();
   if (!lead) notFound();
   const [proposals, payments] = await Promise.all([listProposals(id), leadPayments(id)]);
@@ -137,7 +137,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
                 <DraftWithAgent leadId={lead.id} hasEmail={Boolean(lead.email)} ready={agents} firstContact={firstContact} />
               </div>
             )}
-            <ComposeEmail key={replyTo?.id ?? "new"} leadId={lead.id} templates={templates} values={fillValues(lead, settings)} blocked={blocked ?? undefined} warning={soleTraderWarning} replyTo={replyTo} />
+            <ComposeEmail key={replyTo?.id ?? "new"} leadId={lead.id} templates={templates} values={fillValues(lead, settings)} blocked={blocked ?? undefined} warning={soleTraderWarning} replyTo={replyTo} look={look} />
           </section>
           <section className="rounded-lg bg-paper p-5 md:p-7">
             <h2 className="mb-4 text-xl font-bold">Sequence</h2>

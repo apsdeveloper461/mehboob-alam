@@ -1,6 +1,9 @@
 import "server-only";
 import { getContent } from "@/lib/content";
+import { crmConnected } from "@/lib/crm/db";
+import { getLook } from "@/lib/crm/email";
 import { mailReady, sendMail } from "@/lib/crm/mail";
+import { DEFAULT_LOOK, type Look } from "@/lib/email-look";
 import { bookingGuest, bookingOwner, formOwner, formThanks, unfinishedOwner, type BookingNews, type Email, type FormMessage, type UnfinishedForm } from "@/lib/emails";
 
 /**
@@ -24,16 +27,26 @@ async function trySend(to: string, email: Email, key: string, extra: { replyTo?:
 
 const ownerEmail = async () => (await getContent()).profile.email;
 
+/** The saved look, or the brand kit when the CRM isn't connected or can't be reached. */
+async function look(): Promise<Look> {
+  if (!crmConnected()) return DEFAULT_LOOK;
+  try {
+    return await getLook();
+  } catch {
+    return DEFAULT_LOOK;
+  }
+}
+
 /**
  * After the contact form: a thank-you with the booking link to the visitor, and the message to
  * the owner. Returns whether the visitor's email went out, so the browser knows not to send its own.
  */
 export async function notifyFormSent(m: FormMessage): Promise<boolean> {
   if (!mailReady()) return false;
-  const owner = await ownerEmail();
+  const [owner, style] = await Promise.all([ownerEmail(), look()]);
   const [visitor] = await Promise.all([
-    trySend(m.email, formThanks(m), `form-thanks-${m.id}`, { kind: "form-thanks" }),
-    owner ? trySend(owner, formOwner(m), `form-owner-${m.id}`, { replyTo: m.email, kind: "form-owner" }) : Promise.resolve(false),
+    trySend(m.email, formThanks(m, style), `form-thanks-${m.id}`, { kind: "form-thanks" }),
+    owner ? trySend(owner, formOwner(m, style), `form-owner-${m.id}`, { replyTo: m.email, kind: "form-owner" }) : Promise.resolve(false),
   ]);
   return visitor;
 }
@@ -42,16 +55,16 @@ export async function notifyFormSent(m: FormMessage): Promise<boolean> {
 export async function notifyBooking(b: BookingNews): Promise<void> {
   if (!mailReady()) return;
   const key = `${b.event}-${b.uid || b.email}-${b.startTime}`;
-  const owner = await ownerEmail();
+  const [owner, style] = await Promise.all([ownerEmail(), look()]);
   await Promise.all([
-    b.email ? trySend(b.email, bookingGuest(b), `guest-${key}`, { kind: "booking-guest" }) : Promise.resolve(false),
-    owner ? trySend(owner, bookingOwner(b), `owner-${key}`, { ...(b.email ? { replyTo: b.email } : {}), kind: "booking-owner" }) : Promise.resolve(false),
+    b.email ? trySend(b.email, bookingGuest(b, style), `guest-${key}`, { kind: "booking-guest" }) : Promise.resolve(false),
+    owner ? trySend(owner, bookingOwner(b, style), `owner-${key}`, { ...(b.email ? { replyTo: b.email } : {}), kind: "booking-owner" }) : Promise.resolve(false),
   ]);
 }
 
 /** One heads-up to the owner about a form someone started and left. Never to the visitor: they didn't send it. */
 export async function notifyUnfinished(u: UnfinishedForm, leadId: number): Promise<void> {
   if (!mailReady()) return;
-  const owner = await ownerEmail();
-  if (owner) await trySend(owner, unfinishedOwner(u), `unfinished-${leadId}`, { ...(u.email ? { replyTo: u.email } : {}), kind: "unfinished-owner" });
+  const [owner, style] = await Promise.all([ownerEmail(), look()]);
+  if (owner) await trySend(owner, unfinishedOwner(u, style), `unfinished-${leadId}`, { ...(u.email ? { replyTo: u.email } : {}), kind: "unfinished-owner" });
 }

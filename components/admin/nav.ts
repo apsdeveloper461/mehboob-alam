@@ -46,7 +46,7 @@ export const NAV: NavGroup[] = [
       { href: "/admin/crm/email", label: "Email", icon: Mail, keywords: "settings resend sending" },
       { href: "/admin/crm/sequences", label: "Sequences", icon: ListOrdered, keywords: "follow-up steps" },
       { href: "/admin/crm/templates", label: "Templates", icon: FileText, keywords: "email text" },
-      { href: "/admin/emails", label: "Email previews", icon: Send, keywords: "automatic emails thank you booking html" },
+      { href: "/admin/emails", label: "Emails", icon: Send, keywords: "email look logo colours brand preview automatic thank you booking html" },
       { href: "/admin/messages", label: "Messages", icon: Inbox, keywords: "contact form inbox" },
     ],
   },

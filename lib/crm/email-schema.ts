@@ -128,6 +128,17 @@ export const FILL_INS = [
 
 export type FillValues = Partial<Record<(typeof FILL_INS)[number][0] | string, string>>;
 
+/** Made-up lead details for previews and test emails. */
+export const SAMPLE_VALUES: FillValues = {
+  first_name: "Sarah",
+  name: "Sarah Khan",
+  business: "Bright Smile Clinic",
+  opener: "I saw your clinic's new booking page last week and liked how simple it was.",
+  my_name: "Mehboob",
+  prices_link: "https://mehboobalam.vercel.app/hire",
+  work_link: "https://mehboobalam.vercel.app/work",
+};
+
 const FILL = /\{\{\s*([a-z_]+)\s*\}\}/g;
 
 /** Fill-ins used in a text that have no value for this lead. */

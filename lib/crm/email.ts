@@ -1,6 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { resolveMx, resolveTxt } from "node:dns/promises";
+import { readLook, writtenEmail, type Look } from "@/lib/email-look";
 import { absolute } from "@/lib/site";
 import { supabase } from "@/lib/supabase";
 import { addActivities, addJob, createLead, findLeadByEmail, getLead, stopSequences, updateLead } from "./db";
@@ -55,6 +56,15 @@ export async function getFlag(key: string): Promise<unknown> {
 
 export async function setFlag(key: string, value: unknown) {
   must(await db().from("crm_settings").upsert({ key, value, updated_at: new Date().toISOString() }).select("key"));
+}
+
+/** The look of every email (logo, colours, font, signature), edited at Admin → Emails. */
+export async function getLook(): Promise<Look> {
+  return readLook(await getFlag("email_look"));
+}
+
+export async function saveLook(look: Look) {
+  await setFlag("email_look", look);
 }
 
 /* -------------------------------------------------------------- Templates */
@@ -244,7 +254,8 @@ export async function sendToLead(lead: Lead, options: SendOptions): Promise<Emai
 
   const settings = await getSettings();
   const messageId = `<crm-${Date.now().toString(36)}-${randomBytes(6).toString("hex")}@${fromDomain() || "crm.local"}>`;
-  const text = `${options.body.trim()}\n\n${footer(lead, settings)}`;
+  // The same words go out as plain text and, in the brand frame, as HTML.
+  const mail = writtenEmail(await getLook(), options.subject.slice(0, 300), options.body.trim(), footer(lead, settings));
   const row = {
     lead_id: lead.id,
     direction: "out",
@@ -273,7 +284,8 @@ export async function sendToLead(lead: Lead, options: SendOptions): Promise<Emai
       {
         to: lead.email,
         subject: row.subject,
-        text,
+        text: mail.text,
+        html: mail.html,
         inReplyTo: options.inReplyTo,
         headers: {
           "Message-ID": messageId,
