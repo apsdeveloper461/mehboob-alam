@@ -15,6 +15,7 @@ const trap = { website: z.string().optional() };
 export const contactSchema = z.object({
   name: words(100).min(1, "Add your name."),
   email,
+  phone: words(50).default(""),
   service: words(100).default(""),
   message: words(4000).min(10, "Tell me a little more, at least 10 characters."),
   ...trap,
@@ -30,6 +31,26 @@ export const siteCheckSchema = z.object({
   ...trap,
 });
 export type SiteCheckInput = z.infer<typeof siteCheckSchema>;
+
+/**
+ * What a visitor had typed into a form when they left without sending it. Kept only when it holds
+ * a valid email or a phone number, so there is someone to follow up with.
+ */
+export const unfinishedSchema = z
+  .object({
+    form: z.enum(["contact form", "website check"]),
+    name: words(100).default(""),
+    email: words(200).default(""),
+    phone: words(50).default(""),
+    service: words(100).default(""),
+    message: words(4000).default(""),
+    url: words(300).default(""),
+    business: words(200).default(""),
+    ...trap,
+  })
+  .transform((v) => ({ ...v, email: z.email().safeParse(v.email).success ? v.email.toLowerCase() : "", phone: v.phone.replace(/[^\d+]/g, "").length >= 7 ? v.phone : "" }))
+  .refine((v) => v.email || v.phone, "An email or a phone number is needed.");
+export type UnfinishedInput = z.infer<typeof unfinishedSchema>;
 
 /** Accepting needs a full name and the tick; declining needs nothing. */
 export const proposalAnswerSchema = z

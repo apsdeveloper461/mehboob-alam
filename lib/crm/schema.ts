@@ -17,6 +17,9 @@ export const STAGE_KEYS = STAGES.map((s) => s[0]) as [Stage, ...Stage[]];
 export const OPEN_STAGES: Stage[] = ["new", "contacted", "replied", "call_booked", "proposal_sent"];
 export const stageLabel = (stage: string) => STAGES.find((s) => s[0] === stage)?.[1] ?? stage;
 
+/** The next step on a lead who typed their details into a website form and left without sending. The leads filter "Unfinished forms" looks for it. */
+export const UNFINISHED_STEP = "Left a website form without sending. Follow up.";
+
 export const SOURCES = [
   ["linkedin", "LinkedIn"],
   ["fiverr", "Fiverr"],

@@ -8,7 +8,7 @@ import { DataTable, SortHeader, type ColumnDef } from "@/components/blocks/data-
 import { Button } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Toggle } from "@/components/ui/toggle";
-import { formatWhen, OPEN_STAGES, SOURCES, sourceLabel, STAGES, todayHere, usd, type Lead } from "@/lib/crm/schema";
+import { formatWhen, OPEN_STAGES, SOURCES, sourceLabel, STAGES, todayHere, UNFINISHED_STEP, usd, type Lead } from "@/lib/crm/schema";
 import { DueText, StagePill } from "./bits";
 
 const upcomingCall = (lead: Lead) => Boolean(lead.call_at && new Date(lead.call_at) > new Date());
@@ -50,11 +50,12 @@ const columns: ColumnDef<Lead, unknown>[] = [
 ];
 
 /** Every lead in a table you can search, filter, sort and page through. Phones get one card per lead. */
-export function LeadsTable({ leads, initial }: { leads: Lead[]; initial: { stage: string; source: string; due: boolean } }) {
+export function LeadsTable({ leads, initial }: { leads: Lead[]; initial: { stage: string; source: string; due: boolean; unfinished: boolean } }) {
   const router = useRouter();
   const [stage, setStage] = useState(initial.stage);
   const [source, setSource] = useState(initial.source);
   const [due, setDue] = useState(initial.due);
+  const [unfinished, setUnfinished] = useState(initial.unfinished);
   const today = todayHere();
 
   const shown = useMemo(
@@ -63,11 +64,12 @@ export function LeadsTable({ leads, initial }: { leads: Lead[]; initial: { stage
         (l) =>
           (!stage || l.stage === stage) &&
           (!source || l.source === source) &&
-          (!due || (Boolean(l.next_step_on) && l.next_step_on! <= today && (OPEN_STAGES as string[]).includes(l.stage))),
+          (!due || (Boolean(l.next_step_on) && l.next_step_on! <= today && (OPEN_STAGES as string[]).includes(l.stage))) &&
+          (!unfinished || l.next_step === UNFINISHED_STEP),
       ),
-    [leads, stage, source, due, today],
+    [leads, stage, source, due, unfinished, today],
   );
-  const filtered = Boolean(stage || source || due);
+  const filtered = Boolean(stage || source || due || unfinished);
 
   return (
     <DataTable
@@ -103,6 +105,9 @@ export function LeadsTable({ leads, initial }: { leads: Lead[]; initial: { stage
           <Toggle variant="outline" pressed={due} onPressedChange={setDue}>
             Due or overdue
           </Toggle>
+          <Toggle variant="outline" pressed={unfinished} onPressedChange={setUnfinished}>
+            Unfinished forms
+          </Toggle>
           {filtered && (
             <Button
               variant="ghost"
@@ -110,6 +115,7 @@ export function LeadsTable({ leads, initial }: { leads: Lead[]; initial: { stage
                 setStage("");
                 setSource("");
                 setDue(false);
+                setUnfinished(false);
               }}
             >
               Clear filters
