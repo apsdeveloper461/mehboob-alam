@@ -47,3 +47,30 @@ export const projectLinkSchema = z.object({
   url: z.preprocess((v) => (typeof v === "string" ? v.trim() : ""), z.url({ protocol: /^https?$/, message: "Start the link with https://" }).max(1000)),
 });
 export type ProjectLinkInput = z.infer<typeof projectLinkSchema>;
+
+/* ------------------------------------------------------------ Salespeople */
+
+export const salesNoteSchema = z.object({
+  kind: z.enum(["note", "call", "message", "email"]),
+  body: z.preprocess((v) => (typeof v === "string" ? v : ""), z.string().trim().min(1, "Write what happened.").max(2000, "Keep this under 2,000 characters.")),
+});
+
+export const nextStepSchema = z.object({
+  next_step: text(300),
+  next_step_on: z.preprocess((v) => (typeof v === "string" ? v : ""), z.union([z.literal(""), z.iso.date("Pick a date.")])),
+});
+
+export const stageMoveSchema = z.object({
+  stage: z.enum(["new", "contacted", "replied", "call_booked", "proposal_sent", "won", "lost"]),
+  lost_reason: text(300),
+});
+
+/* ------------------------------------------------------------- Developers */
+
+/** Marking a job delivered, with a link to what was delivered if there is one. */
+export const deliverSchema = z
+  .object({
+    label: text(120),
+    url: z.preprocess((v) => (typeof v === "string" ? v.trim() : ""), z.union([z.literal(""), z.url({ protocol: /^https?$/, message: "Start the link with https://" }).max(1000)])),
+  })
+  .refine((v) => !v.url || v.label, { message: "Say what the link is.", path: ["label"] });
