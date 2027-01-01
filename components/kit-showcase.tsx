@@ -4,7 +4,7 @@ import { ArrowRightIcon, BriefcaseIcon, CalendarCheckIcon, DollarSignIcon, Globe
 import { toast } from "sonner";
 import { kitDemoAction } from "@/app/admin/kit-actions";
 import { ActionButton, ConfirmDialog, CopyButton } from "@/components/blocks/actions";
-import { AreaChartCard, BarChartCard, BarList, ColumnChart, DonutChartCard, LineChartCard } from "@/components/blocks/charts";
+import { AreaChartCard, BarChartCard, BarList, ColumnChartCard, DonutChartCard, LineChartCard } from "@/components/blocks/charts";
 import { DatePicker, DateRangePicker } from "@/components/blocks/date-picker";
 import { FoldingSection } from "@/components/blocks/folding-section";
 import { SelectBox } from "@/components/blocks/select-box";
@@ -192,9 +192,7 @@ export function KitShowcase() {
       </Section>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Section title="ColumnChart" description="Columns inside a card you already have, with a target line and a table view.">
-          <ColumnChart label="Messages sent each day" series={[{ key: "sent", label: "Messages" }]} data={days} target={{ value: 8, name: "Daily pace" }} height={180} />
-        </Section>
+        <ColumnChartCard title="ColumnChartCard" description="Columns with a target line. The switch at the top swaps in the table." label="Messages sent each day" series={[{ key: "sent", label: "Messages" }]} data={days} target={{ value: 8, name: "Daily pace" }} height={180} />
         <Section title="BarList" description="A ranked list on one scale. Rows can link or filter.">
           <BarList rows={packages.map((p) => ({ key: p.name, label: p.name, value: p.deals }))} empty="No deals yet." />
         </Section>

@@ -145,14 +145,9 @@ function BarListCard({ rows = 5, hint = false }: { rows?: number; hint?: boolean
   );
 }
 
-/** A Section holding a ColumnChart, with its "Show as a table" link under it. */
+/** A ColumnChartCard: title, the chart/table switch, and the chart. */
 function ColumnChartCard({ height = 224, hint = true }: { height?: number; hint?: boolean }) {
-  return (
-    <SectionSkeleton hint={hint}>
-      <Skeleton className="w-full" style={{ height }} />
-      <Skeleton className="h-4 w-24" />
-    </SectionSkeleton>
-  );
+  return <ChartSkeleton height={height} hint={hint} />;
 }
 
 /* ------------------------------------------------------------- Pages */
@@ -763,19 +758,22 @@ export function AnalyticsSkeleton() {
       </Card>
       <Card>
         <CardContent className="flex flex-col gap-6">
-          <div className="grid grid-cols-2 gap-x-5 md:flex md:gap-x-10">
-            {range(2).map((i) => (
-              <div key={i} className="flex flex-col gap-2">
-                <Skeleton className="h-4 w-16" />
-                <Skeleton className="h-10 w-16" />
-                <Skeleton className="h-4 w-36" />
-              </div>
-            ))}
+          <div className="flex items-start justify-between gap-4">
+            <div className="grid grid-cols-2 gap-x-5 md:flex md:gap-x-10">
+              {range(2).map((i) => (
+                <div key={i} className="flex flex-col gap-2">
+                  <Skeleton className="h-4 w-16" />
+                  <Skeleton className="h-10 w-16" />
+                  <Skeleton className="h-4 w-36" />
+                </div>
+              ))}
+            </div>
+            <div className="flex gap-1.5">
+              <Skeleton className="size-8 rounded-md" />
+              <Skeleton className="size-8 rounded-md" />
+            </div>
           </div>
-          <div className="flex flex-col gap-3">
-            <Skeleton className="h-56 w-full" />
-            <Skeleton className="h-4 w-24" />
-          </div>
+          <Skeleton className="h-60 w-full" />
         </CardContent>
       </Card>
       <div className="grid items-start gap-6 xl:grid-cols-2">

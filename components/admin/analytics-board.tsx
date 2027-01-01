@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useOptimistic, useState, useTransition } from "react";
-import { BarList, ColumnChart } from "@/components/blocks/charts";
+import { BarList, ColumnChart, ViewToggle, type ChartView } from "@/components/blocks/charts";
 import { DateRangePicker } from "@/components/blocks/date-picker";
 import { Section } from "@/components/blocks/page";
 import { SelectBox } from "@/components/blocks/select-box";
@@ -33,6 +33,7 @@ export function AnalyticsBoard({ query, total, before, steps, lists, options }: 
   const [busy, go] = useTransition();
   const [choice, setChoice] = useOptimistic<Choice>(query);
   const [metric, setMetric] = useState<Metric>("visitors");
+  const [view, setView] = useState<ChartView>("chart");
 
   const change = (next: Partial<Choice>) =>
     go(() => {
@@ -79,6 +80,7 @@ export function AnalyticsBoard({ query, total, before, steps, lists, options }: 
 
       <div aria-busy={busy} className={`transition-opacity ${busy ? "opacity-50" : ""}`}>
         <Section className="mb-6">
+          <div className="flex items-start justify-between gap-4">
           <div role="group" aria-label="Show" className="grid grid-cols-2 gap-x-5 md:flex md:gap-x-10">
             {METRICS.map(([key, label]) => (
               <button key={key} type="button" aria-pressed={metric === key} onClick={() => setMetric(key)} className="border-b-[3px] border-transparent pb-2 text-left text-ink-soft hover:text-ink aria-pressed:border-cobalt aria-pressed:text-ink">
@@ -88,8 +90,10 @@ export function AnalyticsBoard({ query, total, before, steps, lists, options }: 
               </button>
             ))}
           </div>
+          {total.pageviews > 0 && <ViewToggle view={view} onChange={setView} label="visits over time" className="shrink-0" />}
+          </div>
           {total.pageviews > 0 ? (
-            <Columns steps={steps} metric={metric} step={query.step} />
+            <Columns steps={steps} metric={metric} step={query.step} view={view} />
           ) : (
             <p className="mt-8 rounded-md bg-muted p-6">{filtered ? "No visits match these filters. Clear one, or choose a longer period." : "No visits in this period. New ones show up here a few minutes after they happen."}</p>
           )}
@@ -135,13 +139,16 @@ function Pick({ label, value, options, onChange, className }: { label: string; v
   );
 }
 
-function Columns({ steps, metric, step }: { steps: Step[]; metric: Metric; step: Query["step"] }) {
+/** The chart shows the chosen number; the table shows both, one row per hour or day. */
+function Columns({ steps, metric, step, view }: { steps: Step[]; metric: Metric; step: Query["step"]; view: ChartView }) {
   const name = METRICS.find(([key]) => key === metric)![1];
   return (
     <ColumnChart
       className="mt-6"
+      view={view}
+      height={240}
       label={`${name} for each ${step}`}
-      series={[{ key: metric, label: name }]}
+      series={view === "table" ? METRICS.map(([key, label]) => ({ key, label })) : [{ key: metric, label: name }]}
       data={steps.map((s) => ({ key: String(s.at), short: s.short, long: s.long, visitors: s.visitors, pageviews: s.pageviews }))}
     />
   );
