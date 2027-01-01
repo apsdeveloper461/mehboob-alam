@@ -73,3 +73,19 @@ export type MethodInput = z.infer<typeof methodSchema>;
 
 export const moneySettingsSchema = z.object({ tax_bp: basisPoints });
 export type MoneySettings = z.infer<typeof moneySettingsSchema>;
+
+/** An order from Fiverr or Upwork: the buyer becomes a won lead, brought by the platform, with its sale. */
+export const orderSchema = z.object({
+  platform_id: z.coerce.number("Pick the platform.").int().positive("Pick the platform."),
+  name: z.string().trim().min(1, "Add the buyer's name or username.").max(120, "Keep this under 120 characters."),
+  business: z.preprocess((v) => v ?? "", z.string().trim().max(120, "Keep this under 120 characters.")),
+  country: z.preprocess((v) => v ?? "", z.string().trim().max(80, "Keep this under 80 characters.")),
+  order_ref: z.preprocess((v) => v ?? "", z.string().trim().max(80, "Keep this under 80 characters.")),
+  title: z.string().trim().min(1, "Say what was sold.").max(200, "Keep this under 200 characters."),
+  package: z.preprocess((v) => (v === undefined || v === NONE ? "" : v), z.string().trim().max(100, "Keep this under 100 characters.")),
+  price_cents: cents("order price", { min: 1 }),
+  closed_on: z.iso.date("Pick the day the order came in."),
+  payment_method_id: optionalId,
+  note: z.preprocess((v) => v ?? "", z.string().trim().max(2000, "Keep this under 2,000 characters.")),
+});
+export type OrderInput = z.infer<typeof orderSchema>;

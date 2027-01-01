@@ -6,10 +6,11 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { addLine, addSalePayment, createSale, deleteLine, deleteMethod, deleteSale, saveMethod, saveMoneySettings, updateLine, updateSale } from "@/lib/crm/sales";
 import { deleteCost, saveCost } from "@/lib/crm/costs";
+import { logOrder } from "@/lib/crm/orders";
 import { echoValues, parseForm } from "@/lib/forms";
 import { costSchema } from "@/lib/schemas/costs";
 import { paymentSchema } from "@/lib/schemas/crm";
-import { lineSchema, methodSchema, moneySettingsSchema, saleSchema } from "@/lib/schemas/money";
+import { lineSchema, methodSchema, moneySettingsSchema, orderSchema, saleSchema } from "@/lib/schemas/money";
 import type { FormResult } from "./email-actions";
 
 const refresh = () => revalidatePath("/admin/crm", "layout");
@@ -29,6 +30,22 @@ async function run(work: () => Promise<unknown>, message: string, form?: FormDat
 }
 
 /* ------------------------------------------------------------------ Sales */
+
+/** Logs a Fiverr or Upwork order: a won lead, brought by the platform, and its sale. Then opens the sale. */
+export async function logOrderAction(_previous: FormResult, form: FormData): Promise<FormResult> {
+  await requireAdmin();
+  const parsed = parseForm(orderSchema, form);
+  if (!parsed.success) return parsed.state;
+  let id: number;
+  try {
+    id = await logOrder(parsed.data);
+  } catch (error) {
+    console.error("Could not log the order", error);
+    return { ok: false, message: error instanceof Error ? error.message : "Something went wrong. Try again.", values: echoValues(form), stamp: Date.now() };
+  }
+  refresh();
+  redirect(`/admin/crm/sales/${id}`);
+}
 
 /** Records a sale for a lead, then opens it so its fees and costs can be checked. */
 export async function recordSaleAction(leadId: number, _previous: FormResult, form: FormData): Promise<FormResult> {

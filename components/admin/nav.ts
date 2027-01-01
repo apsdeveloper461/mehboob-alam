@@ -14,6 +14,7 @@ import {
   Hammer,
   HandCoins,
   Handshake,
+  ShoppingBag,
   History,
   House,
   Images,
@@ -72,6 +73,7 @@ export const NAV: NavGroup[] = [
       { href: "/admin/crm/finder", label: "Lead finder", icon: MapPinned, keywords: "google maps places search businesses dentists clinics find new leads" },
       { href: "/admin/crm/import", label: "Add leads faster", icon: Upload, keywords: "csv import paste bookmarklet" },
       { href: "/admin/crm/streams/partner", label: "Partner leads", icon: Handshake, keywords: "partners fiverr upwork platforms stream" },
+      { href: "/admin/crm/orders", label: "Log an order", icon: ShoppingBag, keywords: "fiverr upwork order buyer gig platform sale" },
     ],
   },
   {

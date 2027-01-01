@@ -11,9 +11,10 @@ import { money, platformFee, roleLabel, type PaidRole } from "@/lib/crm/money";
 import { getPerson, getRoleRules, leadsFor } from "@/lib/crm/people";
 import { personMoney } from "@/lib/crm/sales";
 import { stageLabel, usd } from "@/lib/crm/schema";
-import { PortalAccess } from "@/components/admin/crm/portal-ui";
+import { LeadAddress, PortalAccess } from "@/components/admin/crm/portal-ui";
 import { mailReady } from "@/lib/crm/mail";
 import { portalStatus } from "@/lib/portal/auth";
+import { leadKeyMadeAt } from "@/lib/portal/push";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
@@ -28,7 +29,13 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   if (!Number.isSafeInteger(id) || id < 1) notFound();
   const person = await getPerson(id);
   if (!person) notFound();
-  const [mine, rules, leads, portal] = await Promise.all([personMoney(id), getRoleRules(), leadsFor(person), portalStatus(person.email)]);
+  const [mine, rules, leads, portal, keyMadeAt] = await Promise.all([
+    personMoney(id),
+    getRoleRules(),
+    leadsFor(person),
+    portalStatus(person.email),
+    person.role === "partner" ? leadKeyMadeAt(person.id) : null,
+  ]);
   const platform = person.role === "platform";
   const b = mine.balance;
 
@@ -98,6 +105,12 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
       {!platform && (
         <Section title="Portal" description="Their own dashboard at /portal, with only their leads, work and money." className="mb-6">
           <PortalAccess kind="person" id={person.id} email={person.email} on={person.portal_access} devices={portal.devices} lastSignIn={portal.lastSignIn} canEmail={mailReady()} />
+        </Section>
+      )}
+
+      {person.role === "partner" && (
+        <Section title="Lead address" description="A private address their own CRM, Zapier or Make sends new leads to." className="mb-6">
+          <LeadAddress personId={person.id} name={person.name} madeAt={keyMadeAt} />
         </Section>
       )}
 

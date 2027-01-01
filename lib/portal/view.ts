@@ -79,3 +79,27 @@ export function paymentState(p: PaymentLike, today: string, day: (iso: string) =
   if (p.status === "invoiced") return { label: p.due_on ? `Due ${day(p.due_on)}` : "Due now", tone: "warning" };
   return { label: "Later", tone: "neutral" };
 }
+
+/** The names other tools use for each field, so a partner's CRM can send what it already has. */
+const ALIASES: Record<string, string[]> = {
+  name: ["name", "full_name", "fullname", "contact_name", "contact"],
+  first: ["first_name", "firstname", "given_name"],
+  last: ["last_name", "lastname", "family_name", "surname"],
+  business: ["business", "company", "company_name", "organization", "organisation"],
+  email: ["email", "email_address", "work_email"],
+  phone: ["phone", "phone_number", "mobile", "whatsapp", "telephone"],
+  link: ["website", "link", "url", "site", "company_website"],
+  country: ["country", "country_name"],
+  note: ["note", "notes", "message", "description", "comments", "details"],
+};
+
+/** Turns whatever the partner's tool sent into the lead form's fields. */
+export function leadFields(body: Record<string, unknown>): Record<string, string> {
+  const flat = new Map<string, string>();
+  for (const [k, v] of Object.entries(body)) {
+    if (typeof v === "string" || typeof v === "number") flat.set(k.toLowerCase().replace(/[\s-]+/g, "_"), String(v).trim());
+  }
+  const pick = (field: string) => ALIASES[field].map((k) => flat.get(k)).find((v) => v) ?? "";
+  const name = pick("name") || [pick("first"), pick("last")].filter(Boolean).join(" ") || pick("business");
+  return { name, business: pick("business"), email: pick("email"), phone: pick("phone"), link: pick("link"), country: pick("country"), note: pick("note") };
+}

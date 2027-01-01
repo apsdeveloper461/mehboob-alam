@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { formError, parseForm, type FormState } from "@/lib/forms";
 import { copyLinkFor, emailLinkTo, signOutEverywhere } from "@/lib/portal/auth";
 import { addProjectLink, deleteProjectLink, setPortalAccess } from "@/lib/portal/data";
+import { dropLeadKey, makeLeadKey } from "@/lib/portal/push";
 import { projectLinkSchema } from "@/lib/schemas/portal";
 import { supabase } from "@/lib/supabase";
 
@@ -81,4 +82,22 @@ export async function addProjectLinkAction(leadId: number, _previous: FormState,
 
 export async function deleteProjectLinkAction(id: number) {
   return run(() => deleteProjectLink(idSchema.parse(id)), "Link removed.");
+}
+
+/* ------------------------------------------------------ Partner lead address */
+
+/** Makes a partner's private lead address. It is shown once; any old one stops working. */
+export async function makeLeadKeyAction(personId: number): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
+  await requireAdmin();
+  try {
+    const url = await makeLeadKey(idSchema.parse(personId));
+    refresh();
+    return { ok: true, url };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "That didn't work. Try again." };
+  }
+}
+
+export async function dropLeadKeyAction(personId: number) {
+  return run(() => dropLeadKey(idSchema.parse(personId)), "Lead address turned off.");
 }
