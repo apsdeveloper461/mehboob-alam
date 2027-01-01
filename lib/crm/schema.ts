@@ -25,6 +25,7 @@ export const SOURCES = [
   ["fiverr", "Fiverr"],
   ["upwork", "Upwork"],
   ["email", "Cold email"],
+  ["finder", "Lead finder"],
   ["website", "Website form"],
   ["calcom", "Cal.com booking"],
   ["referral", "Referral"],
