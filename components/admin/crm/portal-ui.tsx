@@ -1,10 +1,19 @@
 "use client";
 
-import { ExternalLinkIcon, LinkIcon, MailIcon, Trash2Icon } from "lucide-react";
+import { ExternalLinkIcon, InboxIcon, LinkIcon, MailIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { addProjectLinkAction, copyPortalLinkAction, deleteProjectLinkAction, emailPortalLinkAction, setPortalAccessAction, signOutPortalAction } from "@/app/admin/portal-actions";
-import { ActionButton, CopyButton } from "@/components/blocks/actions";
+import {
+  addProjectLinkAction,
+  copyPortalLinkAction,
+  deleteProjectLinkAction,
+  dropLeadKeyAction,
+  emailPortalLinkAction,
+  makeLeadKeyAction,
+  setPortalAccessAction,
+  signOutPortalAction,
+} from "@/app/admin/portal-actions";
+import { ActionButton, ConfirmDialog, CopyButton } from "@/components/blocks/actions";
 import { SubmitButton, TextField, ZodForm } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -154,6 +163,96 @@ export function ProjectLinks({ leadId, links }: { leadId: number; links: AdminPr
           Add link
         </SubmitButton>
       </ZodForm>
+    </div>
+  );
+}
+
+/**
+ * A partner's private lead address: their CRM, Zapier or Make posts leads to
+ * it. The address is shown once, when it's made.
+ */
+export function LeadAddress({ personId, name, madeAt }: { personId: number; name: string; madeAt: string | null }) {
+  const [url, setUrl] = useState("");
+  const [pending, start] = useTransition();
+  const make = () =>
+    new Promise<{ ok: boolean; message: string }>((resolve) =>
+      start(async () => {
+        const result = await makeLeadKeyAction(personId);
+        if (result.ok) {
+          setUrl(result.url);
+          resolve({ ok: true, message: "New lead address made." });
+        } else {
+          toast.error(result.message);
+          resolve({ ok: false, message: result.message });
+        }
+      }),
+    );
+  const example = `curl -X POST "${url || "<the address>"}" \\
+  -H "Content-Type: application/json" \\
+  -d '{"name":"Jane Smith","company":"Smith Dental","email":"jane@smithdental.com","phone":"+44 7700 900123","website":"smithdental.com","note":"Wants online booking"}'`;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-muted-foreground">
+        {madeAt
+          ? `On since ${formatWhen(madeAt)}. Leads sent to it come in as brought by ${name}. Leads you already have are not added again.`
+          : `Give ${name} an address their own CRM, Zapier or Make can send leads to. Each lead comes in as brought by them.`}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {madeAt ? (
+          <>
+            <ConfirmDialog
+              trigger={
+                <Button variant="outline" size="sm" disabled={pending}>
+                  {pending ? <Spinner data-icon="inline-start" /> : <RefreshCwIcon data-icon="inline-start" />}
+                  Make a new address
+                </Button>
+              }
+              title="Make a new lead address?"
+              description={`The address ${name} has now stops working at once. Send them the new one.`}
+              confirmLabel="Make a new one"
+              onConfirm={make}
+            />
+            <ConfirmDialog
+              trigger={
+                <Button variant="ghost" size="sm">
+                  Turn off
+                </Button>
+              }
+              title="Turn off the lead address?"
+              description="Leads sent to it will be turned away. You can make a new address any time."
+              confirmLabel="Turn off"
+              onConfirm={() => dropLeadKeyAction(personId)}
+            />
+          </>
+        ) : (
+          <Button variant="outline" size="sm" onClick={() => void make()} disabled={pending}>
+            {pending ? <Spinner data-icon="inline-start" /> : <InboxIcon data-icon="inline-start" />}
+            Make a lead address
+          </Button>
+        )}
+      </div>
+
+      <Dialog open={Boolean(url)} onOpenChange={(open) => !open && setUrl("")}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Lead address for {name}</DialogTitle>
+            <DialogDescription>Shown only now. Copy it and send it to {name}. Anyone with it can send you leads, so they should keep it private.</DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-2">
+            <Input readOnly value={url} aria-label="Lead address" onFocus={(e) => e.currentTarget.select()} />
+            <CopyButton text={url} />
+          </div>
+          <div className="flex flex-col gap-2 text-sm">
+            <p>
+              Their tool sends one lead at a time with POST, as JSON or a form. It needs a name and an email, phone or website. Other fields it can send: company, country, note. The reply says whether
+              the lead was added or was already known.
+            </p>
+            <pre className="overflow-x-auto rounded-md bg-muted p-3 text-xs">{example}</pre>
+            <CopyButton text={example} label="Copy the example" />
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

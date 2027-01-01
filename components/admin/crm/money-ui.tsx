@@ -12,6 +12,7 @@ import {
   saveLineAction,
   saveMethodAction,
   saveMoneySettingsAction,
+  logOrderAction,
 } from "@/app/admin/money-actions";
 import type { FormResult } from "@/app/admin/email-actions";
 import { ConfirmDialog } from "@/components/blocks/actions";
@@ -25,7 +26,7 @@ import { LINE_KINDS, lineKindLabel, money, percent } from "@/lib/crm/money";
 import type { PaymentMethod, SaleLine, SaleSummary } from "@/lib/crm/sales";
 import { formatDay } from "@/lib/crm/schema";
 import { NONE, paymentSchema } from "@/lib/schemas/crm";
-import { lineSchema, methodSchema, moneySettingsSchema, saleSchema } from "@/lib/schemas/money";
+import { lineSchema, methodSchema, moneySettingsSchema, orderSchema, saleSchema } from "@/lib/schemas/money";
 import { cn } from "@/lib/utils";
 
 const dollars = (cents: number) => (cents / 100).toFixed(cents % 100 === 0 ? 0 : 2);
@@ -364,6 +365,37 @@ export function TaxForm({ taxBp }: { taxBp: number }) {
       <SubmitButton variant="outline" className="mt-7">
         Save
       </SubmitButton>
+    </ZodForm>
+  );
+}
+
+/** A Fiverr or Upwork order in one form: the buyer, what they bought, and the price. */
+export function OrderForm({ platforms, methods, packages, today }: { platforms: { id: number; name: string }[]; methods: PaymentMethod[]; packages: string[]; today: string }) {
+  return (
+    <ZodForm schema={orderSchema} action={logOrderAction} className="gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <SelectField name="platform_id" label="Platform" defaultValue={platforms.length === 1 ? String(platforms[0].id) : undefined} options={platforms.map((p) => ({ value: String(p.id), label: p.name }))} description="Its fee comes off the sale on its own." />
+        <TextField name="order_ref" label="Order number" optional placeholder="FO1234ABCD" maxLength={80} />
+        <TextField name="name" label="Buyer" placeholder="Their name or username" maxLength={120} />
+        <TextField name="business" label="Their business" optional maxLength={120} />
+        <TextField name="country" label="Country" optional maxLength={80} />
+      </div>
+      <Separator />
+      <TextField name="title" label="What they bought" placeholder="Booking website for a dental clinic" maxLength={200} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField name="price_cents" label="Order price" prefix="$" inputMode="decimal" description="What the buyer paid, before the platform's fee." />
+        <DateField name="closed_on" label="Order date" defaultValue={today} />
+        <SelectField name="package" label="Package" defaultValue={NONE} options={[{ value: NONE, label: "Not a package" }, ...packages.map((p) => ({ value: p, label: p }))]} />
+        <SelectField
+          name="payment_method_id"
+          label="Withdrawn through"
+          defaultValue={NONE}
+          options={[{ value: NONE, label: "Not chosen yet" }, ...methods.filter((m) => m.active).map((m) => ({ value: String(m.id), label: m.name }))]}
+          description="Fills in its transaction and withdrawal fees."
+        />
+      </div>
+      <TextareaField name="note" label="Notes" optional maxLength={2000} rows={2} />
+      <SubmitButton className="self-start">Log the order</SubmitButton>
     </ZodForm>
   );
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { siteKey } from "../lib/crm/finder-parse.ts";
-import { knownLead, partnerBreakdown, paymentState, phoneKey, projectStatus } from "../lib/portal/view.ts";
+import { knownLead, leadFields, partnerBreakdown, paymentState, phoneKey, projectStatus } from "../lib/portal/view.ts";
 
 test("phone numbers match across formats", () => {
   assert.equal(phoneKey("+44 7700 900123"), phoneKey("07700 900123"));
@@ -75,4 +75,21 @@ test("a client's payments read plainly", () => {
   assert.equal(paymentState({ status: "invoiced", due_on: "2027-01-05", paid_on: null }, today).tone, "danger");
   assert.equal(paymentState({ status: "invoiced", due_on: "2027-01-15", paid_on: null }, today).label, "Due 2027-01-15");
   assert.equal(paymentState({ status: "planned", due_on: null, paid_on: null }, today).label, "Later");
+});
+
+test("a partner's CRM fields are read whatever they're called", () => {
+  assert.deepEqual(
+    leadFields({ "First Name": "Jane", last_name: "Smith", Company: "Smith Dental", Email: "jane@smith.com", phone_number: 447700900123, Website: "smith.com", Notes: "Wants booking" }),
+    {
+      name: "Jane Smith",
+      business: "Smith Dental",
+      email: "jane@smith.com",
+      phone: "447700900123",
+      link: "smith.com",
+      country: "",
+      note: "Wants booking",
+    },
+  );
+  assert.equal(leadFields({ company: "Only A Company", email: "a@b.co" }).name, "Only A Company");
+  assert.equal(leadFields({ name: { nested: true }, email: ["x"] }).email, "");
 });
