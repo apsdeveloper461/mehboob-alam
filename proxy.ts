@@ -4,12 +4,13 @@ import { readSession, SESSION_COOKIE } from "@/lib/session-token";
 import { THEME_SCRIPT } from "@/lib/theme";
 
 /**
- * Runs before every /admin request (Next.js 16 calls middleware "proxy").
+ * Runs before every /admin and /portal request (Next.js 16 calls middleware "proxy").
  *
- * 1. Turns away anyone without a valid signed token before a page renders. The
- *    pages still check the session row in Supabase, which this can't see, so a
- *    signed-out device is stopped there too.
- * 2. Gives each admin page a strict Content Security Policy with a fresh nonce:
+ * 1. Turns away anyone without a valid signed admin token before an admin page
+ *    renders. The pages still check the session row in Supabase, which this can't
+ *    see, so a signed-out device is stopped there too. Portal pages check their
+ *    own sign-in, which lives only in Supabase.
+ * 2. Gives each admin and portal page a strict Content Security Policy with a fresh nonce:
  *    only scripts Next.js marks with that nonce (and the known theme script) run,
  *    so injected markup can't run code even if it got onto the page.
  *
@@ -45,7 +46,8 @@ function adminPolicy(nonce: string) {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const open = pathname === "/admin/login" || pathname.startsWith("/admin/login/");
+  const portal = pathname === "/portal" || pathname.startsWith("/portal/");
+  const open = portal || pathname === "/admin/login" || pathname.startsWith("/admin/login/");
 
   // Page loads without a valid token go to the sign-in page. Server actions and
   // other requests carry on: they check the session themselves and answer properly.
@@ -65,5 +67,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin", "/admin/:path*"],
+  matcher: ["/admin", "/admin/:path*", "/portal", "/portal/:path*"],
 };

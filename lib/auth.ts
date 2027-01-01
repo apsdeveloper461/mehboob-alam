@@ -45,7 +45,7 @@ export type Session = {
 type Row = { id: string; created_at: string; last_seen_at: string; expires_at: string; revoked_at: string | null; two_step: boolean; device: string };
 
 /** "Chrome on Windows", from the browser's user agent. The full string is never kept. */
-function describeDevice(agent: string): string {
+export function describeDevice(agent: string): string {
   const browser =
     /Edg\//.test(agent) ? "Edge" : /OPR\//.test(agent) ? "Opera" : /Firefox\//.test(agent) ? "Firefox" : /Chrome\//.test(agent) ? "Chrome" : /Safari\//.test(agent) ? "Safari" : "A browser";
   const system =

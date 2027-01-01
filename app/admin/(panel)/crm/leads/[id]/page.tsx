@@ -25,6 +25,10 @@ import { FoldingSection } from "@/components/blocks/folding-section";
 import { money } from "@/lib/crm/money";
 import { leadSales, listMethods } from "@/lib/crm/sales";
 import { peopleChoices } from "@/lib/crm/people";
+import { PortalAccess, ProjectLinks } from "@/components/admin/crm/portal-ui";
+import { Separator } from "@/components/ui/separator";
+import { portalStatus } from "@/lib/portal/auth";
+import { listProjectLinks } from "@/lib/portal/data";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
@@ -40,7 +44,8 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   const [lead, history, emails, templates, sequences, enrollments, settings, look] = await Promise.all([getLead(id), listActivities(id), listEmails(id), listTemplates(), listSequences(), leadEnrollments(id), getSettings(), getLook()]);
   const offer = await getOffer();
   if (!lead) notFound();
-  const [proposals, payments, sales, methods, people] = await Promise.all([listProposals(id), leadPayments(id), leadSales(id), listMethods(), peopleChoices()]);
+  const [proposals, payments, sales, methods, people, portal, projectLinks] = await Promise.all([listProposals(id), leadPayments(id), leadSales(id), listMethods(), peopleChoices(), portalStatus(lead.email), listProjectLinks(id)]);
+  const showPortal = lead.stage === "won" || sales.length > 0 || lead.portal_access || projectLinks.length > 0;
   const broughtBy = people.find((p) => p.id === lead.brought_by);
   const salesperson = people.find((p) => p.id === lead.assigned_to);
   const today = todayHere();
@@ -164,6 +169,15 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
           {(lead.stage === "won" || lead.delivered_on) && (
             <Section title="After the project">
               <Delivered leadId={lead.id} deliveredOn={lead.delivered_on} today={today} />
+            </Section>
+          )}
+          {showPortal && (
+            <Section id="portal" title="Client portal" description="Their own page at /portal: the project, payments and links below.">
+              <div className="flex flex-col gap-6">
+                <PortalAccess kind="lead" id={lead.id} email={lead.email} on={lead.portal_access} devices={portal.devices} lastSignIn={portal.lastSignIn} canEmail={mailReady()} />
+                <Separator />
+                <ProjectLinks leadId={lead.id} links={projectLinks.map((l) => ({ id: l.id, label: l.label, url: l.url, byDeveloper: l.added_by ? (people.find((p) => p.id === l.added_by)?.name ?? "a developer") : null }))} />
+              </div>
             </Section>
           )}
           <LeadForm lead={lead} packages={dealPackages(offer)} people={people} />

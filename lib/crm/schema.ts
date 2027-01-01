@@ -130,6 +130,8 @@ export type Lead = Omit<LeadInput, "next_step_on"> & {
   delivered_on: string | null;
   last_visit_at: string | null;
   site_score: number | null;
+  /** Whether they can sign in to /portal as a client. */
+  portal_access: boolean;
   created_at: string;
   updated_at: string;
   stage_changed_at: string;

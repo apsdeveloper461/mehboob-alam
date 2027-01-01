@@ -194,6 +194,27 @@ export function siteCheckReport(r: SiteCheckEmail, look: Look = DEFAULT_LOOK): E
   );
 }
 
+/* ------------------------------------------------------------------ Portal */
+
+export type PortalLinkEmail = { name: string; url: string; minutes: number };
+
+/** The link that signs a partner, salesperson, developer or client in to /portal. */
+export function portalSignIn(m: PortalLinkEmail, look: Look = DEFAULT_LOOK): Email {
+  const build = (subject: string, preheader: string, parts: Part[], footer: string) => frameBuild(look, subject, preheader, parts, footer);
+  const life = m.minutes >= 120 ? `${Math.round(m.minutes / 60)} hours` : `${m.minutes} minutes`;
+  return build(
+    "Your sign-in link",
+    `Open it within ${life} to see your dashboard.`,
+    [
+      { p: `Hi ${firstName(m.name)},` },
+      { p: `Here is your link to sign in to your dashboard. It works once, in the next ${life}.` },
+      { button: { label: "Sign in", href: m.url } },
+      { p: "If you didn't ask for it, you can ignore this email. Nobody can sign in without opening the link." },
+    ],
+    "You got this because a sign-in link was asked for with this email address.",
+  );
+}
+
 /* ---------------------------------------------------------------- Previews */
 
 /** Sample data for /admin/emails. */
@@ -210,6 +231,7 @@ export function sampleEmails(look: Look = DEFAULT_LOOK): { id: string; to: strin
     { id: "booking-cancelled", to: "The guest", when: "When they cancel the call", email: bookingGuest({ ...booking, event: "BOOKING_CANCELLED" }, look) },
     { id: "booking-owner", to: "You", when: "When a call is booked, moved or cancelled", email: bookingOwner(booking, look) },
     { id: "unfinished-owner", to: "You", when: "When someone types their email or phone and leaves without sending", email: unfinishedOwner({ name: "Sarah Khan", email: "sarah@example.com", phone: "", form: "contact form", filled: "About: Website + AI\n\nHi, we run a small clinic and" }, look) },
+    { id: "portal-link", to: "A partner, team member or client", when: "When they ask to sign in to their dashboard", email: portalSignIn({ name: "Sarah Khan", url: `${SITE_URL}/portal/sign-in/sample`, minutes: 15 }, look) },
     { id: "site-check", to: "The visitor", when: "After the free website check on /hire", email: siteCheckReport({ name: "Sarah Khan", url: "https://example-clinic.com/", score: 62, seconds: 4.2, builtWith: "WordPress", problems: [{ title: "Slow to load", detail: "The page took over 4 seconds. Most people leave after 3." }, { title: "No online booking", detail: "Visitors have to call to book, so many won't." }] }, look) },
   ];
 }
