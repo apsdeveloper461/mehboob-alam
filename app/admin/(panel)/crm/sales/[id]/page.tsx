@@ -5,6 +5,8 @@ import { PageTitle } from "@/components/admin/panel";
 import { CrmSetup } from "@/components/admin/crm/bits";
 import { AddSalePayment, DeleteSale, Ledger, SaleForm, SaleLines } from "@/components/admin/crm/money-ui";
 import { PaymentRows } from "@/components/admin/crm/sale-ui";
+import { SaleShares } from "@/components/admin/crm/people-ui";
+import { listPeople } from "@/lib/crm/people";
 import { Section } from "@/components/blocks/page";
 import { requireAdmin } from "@/lib/auth";
 import { getOffer } from "@/lib/content";
@@ -26,7 +28,7 @@ export default async function SalePage({ params }: { params: Promise<{ id: strin
   if (!Number.isSafeInteger(id) || id < 1) notFound();
   const sale = await getSale(id);
   if (!sale) notFound();
-  const [payments, methods, offer] = await Promise.all([salePayments(id), listMethods(), getOffer()]);
+  const [payments, methods, offer, people] = await Promise.all([salePayments(id), listMethods(), getOffer(), listPeople()]);
 
   return (
     <>
@@ -45,6 +47,9 @@ export default async function SalePage({ params }: { params: Promise<{ id: strin
           <SaleLines saleId={sale.id} lines={sale.lines} priceCents={sale.price_cents} />
         </Section>
       </div>
+      <Section id="people" title="People on this sale" description="The partner who brought the client, whoever closed the sale, and anyone who did the work. Work comes off before net profit; commissions after." className="mb-6">
+        <SaleShares saleId={sale.id} shares={sale.shares} people={people.map(({ id, name, role, active }) => ({ id, name, role, active }))} />
+      </Section>
       <Section id="payments" title="Payments" description="What the client has been invoiced for this sale, and what came in." className="mb-6">
         <PaymentRows payments={payments} today={todayHere()} />
         <div className="mt-5 border-t pt-5">

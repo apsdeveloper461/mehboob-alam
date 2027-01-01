@@ -4,7 +4,8 @@ import type { LineInput, MethodInput, MoneySettings, SaleInput } from "@/lib/sch
 import type { Payment } from "./after-sale";
 import { addActivities } from "./db";
 import { getFlag, setFlag } from "./email";
-import { breakdown, money, type Breakdown, type MoneyLine } from "./money";
+import { balance, breakdown, money, partLabel, shareOwed, type Balance, type Breakdown, type MoneyLine } from "./money";
+import { addShare, listPayouts, SHARE_COLUMNS, shareFromRow, startingPeople, type Payout, type SaleShare } from "./people";
 
 /**
  * Sales and their money (plan phase 1). A won deal becomes a sale with its own
@@ -70,8 +71,11 @@ export type Sale = {
 };
 export type SaleLine = MoneyLine & { id: number; auto: boolean };
 
-/** A sale with what has been paid and its money worked out. */
-export type SaleSummary = Sale & { lead_name: string; lead_business: string; paid_cents: number; owed_cents: number; money: Breakdown };
+/** Someone on a sale, with what the sale pays them and how much of it is owed so far. */
+export type ShareMoney = SaleShare & { amount: number; owed: number };
+
+/** A sale with what has been paid, the people on it and its money worked out. */
+export type SaleSummary = Sale & { lead_name: string; lead_business: string; paid_cents: number; owed_cents: number; shares: ShareMoney[]; money: Breakdown };
 
 const SALE_COLUMNS = "id,lead_id,proposal_id,title,package,price_cents,closed_on,payment_method_id,note,created_at";
 const LINE_COLUMNS = "id,kind,label,percent_bp,amount_cents,auto";
@@ -80,24 +84,37 @@ type Joined = Sale & {
   crm_leads: { name: string; business: string } | null;
   crm_sale_lines: SaleLine[];
   crm_payments: { amount_usd: number; status: Payment["status"] }[];
+  crm_sale_shares: SaleShare[];
 };
 
-function summarise({ crm_leads, crm_sale_lines, crm_payments, ...sale }: Joined): SaleSummary {
+function summarise({ crm_leads, crm_sale_lines, crm_payments, crm_sale_shares, ...sale }: Joined): SaleSummary {
+  const price = Number(sale.price_cents);
   const paid = crm_payments.filter((p) => p.status === "paid").reduce((sum, p) => sum + p.amount_usd * 100, 0);
+  const shares = (crm_sale_shares ?? []).map(shareFromRow).sort((a, b) => a.id - b.id);
+  const money = breakdown(
+    price,
+    crm_sale_lines.map(fromRow),
+    shares.map((s) => ({ id: s.id, label: s.person?.name ?? "Someone", detail: partLabel(s.part), rule: s.rule, is_cost: s.part === "work", amount_cents: s.amount_cents })),
+  );
+  const amounts = new Map([...money.work, ...money.commissions].map((s) => [s.id, s.amount]));
   return {
     ...sale,
-    price_cents: Number(sale.price_cents),
+    price_cents: price,
     lead_name: crm_leads?.name ?? "",
     lead_business: crm_leads?.business ?? "",
     paid_cents: paid,
-    owed_cents: Math.max(0, Number(sale.price_cents) - paid),
-    money: breakdown(Number(sale.price_cents), crm_sale_lines.map(fromRow)),
+    owed_cents: Math.max(0, price - paid),
+    shares: shares.map((s) => {
+      const amount = amounts.get(s.id) ?? 0;
+      return { ...s, amount, owed: shareOwed(amount, s.owed_when, s.status, paid, price) };
+    }),
+    money,
   };
 }
 
 const fromRow = (line: SaleLine): SaleLine => ({ ...line, amount_cents: line.amount_cents == null ? null : Number(line.amount_cents) });
 
-const JOINED = `${SALE_COLUMNS},crm_leads(name,business),crm_sale_lines(${LINE_COLUMNS}),crm_payments(amount_usd,status)`;
+const JOINED = `${SALE_COLUMNS},crm_leads(name,business),crm_sale_lines(${LINE_COLUMNS}),crm_payments(amount_usd,status),crm_sale_shares(${SHARE_COLUMNS})`;
 
 /** Every sale, newest first, with its money worked out. */
 export async function listSales(): Promise<SaleSummary[]> {
@@ -145,7 +162,10 @@ export async function createSale(leadId: number, input: SaleInput, proposalId: n
       .single(),
   ) as { id: number };
   const lines = await autoLines(method, settings);
+  const people = await startingPeople(leadId);
+  if (people.platform?.fee_bp) lines.unshift({ kind: "platform_fee", label: `${people.platform.name} fee`, percent_bp: people.platform.fee_bp, amount_cents: null, auto: true });
   if (lines.length) must(await db().from("crm_sale_lines").insert(lines.map((l) => ({ ...l, sale_id: sale.id }))).select("id"));
+  for (const share of people.shares) await addShare(sale.id, share);
 
   let unlinked = db().from("crm_payments").update({ sale_id: sale.id }).eq("lead_id", leadId).is("sale_id", null);
   if (proposalId) unlinked = unlinked.or(`proposal_id.eq.${proposalId},proposal_id.is.null`);
@@ -199,3 +219,28 @@ export async function latestSaleId(leadId: number): Promise<number | null> {
   const row = must(await db().from("crm_sales").select("id").eq("lead_id", leadId).order("closed_on", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle()) as { id: number } | null;
   return row?.id ?? null;
 }
+
+/* ------------------------------------------------------- People's money */
+
+/** One of a person's shares, with the sale it's from. */
+export type PersonShare = ShareMoney & { sale_title: string; closed_on: string; lead_id: number; lead_name: string; price_cents: number };
+export type PersonMoney = { balance: Balance; shares: PersonShare[]; payouts: Payout[] };
+
+const emptyMoney = (): PersonMoney => ({ balance: balance([], []), shares: [], payouts: [] });
+
+/** Each person's shares across all sales, their payouts, and what you owe them. */
+export async function peopleMoney(): Promise<Map<number, PersonMoney>> {
+  const [sales, payouts] = await Promise.all([listSales(), listPayouts()]);
+  const map = new Map<number, PersonMoney>();
+  const entry = (id: number) => {
+    let e = map.get(id);
+    if (!e) map.set(id, (e = emptyMoney()));
+    return e;
+  };
+  for (const sale of sales) for (const share of sale.shares) entry(share.person_id).shares.push({ ...share, sale_title: sale.title, closed_on: sale.closed_on, lead_id: sale.lead_id, lead_name: sale.lead_name, price_cents: sale.price_cents });
+  for (const payout of payouts) entry(payout.person_id).payouts.push(payout);
+  for (const e of map.values()) e.balance = balance(e.shares, e.payouts.map((p) => p.amount_cents));
+  return map;
+}
+
+export const personMoney = async (id: number): Promise<PersonMoney> => (await peopleMoney()).get(id) ?? emptyMoney();

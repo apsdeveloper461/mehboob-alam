@@ -328,6 +328,79 @@ export function MoneySettingsSkeleton() {
   );
 }
 
+/** Team and partners: four money totals, then the table of people. */
+export function PeopleSkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={3} lines={2} />
+      <StatGridSkeleton />
+      <TableSkeleton rows={6} columns={6} />
+    </Loading>
+  );
+}
+
+/** One person: their money, their sales, then payouts beside the pay rule. */
+export function PersonSkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={2} lines={1} />
+      <StatGridSkeleton />
+      <SectionSkeleton hint>
+        <TableSkeleton rows={3} columns={5} />
+      </SectionSkeleton>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <SectionSkeleton hint>
+          <MoneyRows rows={2} />
+          <Fields count={4} />
+        </SectionSkeleton>
+        <SectionSkeleton hint>
+          <Lines count={2} />
+          <Fields count={2} />
+          <Skeleton className="h-12 w-full" />
+        </SectionSkeleton>
+      </div>
+    </Loading>
+  );
+}
+
+/** Pay rules: one rule editor per role, side by side. */
+export function PayRulesSkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={1} lines={2} />
+      <div className="grid items-start gap-6 xl:grid-cols-3">
+        {range(3).map((i) => (
+          <SectionSkeleton key={i}>
+            <Lines count={1} />
+            <Skeleton className="h-6 w-64" />
+            <Fields count={2} />
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-9 w-28" />
+          </SectionSkeleton>
+        ))}
+      </div>
+    </Loading>
+  );
+}
+
+/** Payouts: totals, then who to pay beside what was paid. */
+export function PayoutsSkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={1} lines={2} />
+      <StatGridSkeleton />
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <SectionSkeleton>
+          <MoneyRows rows={3} />
+        </SectionSkeleton>
+        <SectionSkeleton>
+          <MoneyRows rows={4} />
+        </SectionSkeleton>
+      </div>
+    </Loading>
+  );
+}
+
 export function LeadsSkeleton() {
   return (
     <CrmPage>
