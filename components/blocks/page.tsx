@@ -67,7 +67,7 @@ export function Section({ title, description, action, footer, children, classNam
         </CardHeader>
       )}
       <CardContent>{children}</CardContent>
-      {footer && <CardFooter>{footer}</CardFooter>}
+      {footer && <CardFooter className="mt-auto">{footer}</CardFooter>}
     </Card>
   );
 }
@@ -97,7 +97,7 @@ export function StatCard({ label, value, detail, icon: Icon, trend, href, progre
         )}
       </CardHeader>
       {(detail || share !== undefined) && (
-        <CardFooter className="flex-col items-stretch gap-2 text-sm text-muted-foreground">
+        <CardFooter className="mt-auto flex-col items-stretch gap-2 text-sm text-muted-foreground">
           {detail && <span>{detail}</span>}
           {share !== undefined && <Progress value={share} aria-label={`${share}% of the target`} />}
         </CardFooter>

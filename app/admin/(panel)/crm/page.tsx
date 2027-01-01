@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarList, ColumnChart, type Column } from "@/components/blocks/charts";
+import { BarList, ColumnChartCard, type Column } from "@/components/blocks/charts";
 import { Section, StatCard } from "@/components/blocks/page";
 import { count } from "@/lib/format";
 import { PageTitle } from "@/components/admin/panel";
@@ -138,8 +138,10 @@ export default async function SalesToday() {
         </div>
       </div>
 
-      <Section title="Messages sent, last 30 days" description={`The dashed line is the pace that reaches ${count(TARGETS.messages)} in a month.`} className="mb-6">
-        <ColumnChart
+      <ColumnChartCard
+          title="Messages sent, last 30 days"
+          description={`The dashed line is the pace that reaches ${count(TARGETS.messages)} in a month.`}
+          className="mb-6 h-auto"
           label="Messages sent each day for the last 30 days"
           series={[{ key: "sent", label: "Messages" }]}
           target={{ value: dailyGoal, name: "Daily pace" }}
@@ -148,7 +150,6 @@ export default async function SalesToday() {
             return { key: day, short: `${dd} ${MONTHS[mm - 1]}`, long: new Date(Date.UTC(y, mm - 1, dd)).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }), sent };
           })}
         />
-      </Section>
 
       <section aria-labelledby="months" className="mb-6">
         <h2 id="months" className="mb-4 text-xl font-bold">
@@ -156,9 +157,7 @@ export default async function SalesToday() {
         </h2>
         <div className="grid gap-6 md:grid-cols-2">
           {TREND.map(([key, title]) => (
-            <Section key={key} title={title}>
-              <ColumnChart label={`${title} each month`} series={[{ key, label: title }]} height={160} target={{ value: TARGETS[key], name: "Target" }} data={monthPoints(trend, key)} />
-            </Section>
+            <ColumnChartCard key={key} title={title} label={`${title} each month`} series={[{ key, label: title }]} height={160} target={{ value: TARGETS[key], name: "Target" }} data={monthPoints(trend, key)} />
           ))}
         </div>
       </section>

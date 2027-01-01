@@ -65,12 +65,17 @@ export function StatGridSkeleton({ count = 4, progress = false }: { count?: numb
   );
 }
 
-export function ChartSkeleton({ height = 240, className }: { height?: number; className?: string }) {
+/** A chart card: title, a line under it, the chart/table switch on the right, then the chart. */
+export function ChartSkeleton({ height = 240, hint = true, className }: { height?: number; hint?: boolean; className?: string }) {
   return (
     <Card className={className}>
-      <CardHeader className="gap-2">
+      <CardHeader className="grid-cols-[1fr_auto] gap-2">
         <Skeleton className="h-5 w-40" />
-        <Skeleton className="h-4 w-56 max-w-full" />
+        {hint && <Skeleton className="col-start-1 h-4 w-56 max-w-full" />}
+        <div className="col-start-2 row-span-2 row-start-1 flex gap-1.5">
+          <Skeleton className="size-8 rounded-md" />
+          <Skeleton className="size-8 rounded-md" />
+        </div>
       </CardHeader>
       <CardContent>
         <Skeleton className="w-full" style={{ height }} />
