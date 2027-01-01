@@ -8,7 +8,7 @@ import { requireAdmin } from "@/lib/auth";
 import { crmConnected } from "@/lib/crm/db";
 import { getRoleRules } from "@/lib/crm/people";
 
-export const metadata = { title: "Pay rules" };
+export const metadata = { title: "Roles and pay rules" };
 
 export default async function PayRulesPage() {
   await requireAdmin();
@@ -17,7 +17,7 @@ export default async function PayRulesPage() {
   return (
     <>
       <PageTitle
-        title="Pay rules"
+        title="Roles and pay rules"
         actions={
           <Button asChild variant="outline">
             <Link href="/admin/crm/people">Team and partners</Link>

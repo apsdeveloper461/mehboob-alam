@@ -32,7 +32,7 @@ const LEAD_COLUMNS =
 
 /* ------------------------------------------------------------------ Leads */
 
-export type LeadFilters = { q?: string; stage?: string; source?: string; due?: boolean };
+export type LeadFilters = { q?: string; stage?: string; source?: string; stream?: string; due?: boolean };
 
 export async function listLeads(filters: LeadFilters = {}, limit = 500): Promise<Lead[]> {
   let query = db().from("crm_leads").select(LEAD_COLUMNS).order("updated_at", { ascending: false }).limit(limit);
@@ -41,8 +41,30 @@ export async function listLeads(filters: LeadFilters = {}, limit = 500): Promise
   if (q) query = query.or(`name.ilike.%${q}%,business.ilike.%${q}%,email.ilike.%${q}%,kind.ilike.%${q}%`);
   if (filters.stage) query = query.eq("stage", filters.stage);
   if (filters.source) query = query.eq("source", filters.source);
+  if (filters.stream) query = query.eq("stream", filters.stream);
   if (filters.due) query = query.lte("next_step_on", todayHere()).in("stage", OPEN_STAGES);
   return must(await query) as Lead[];
+}
+
+/** The first moment of a day on your clock, as a timestamp the database understands. */
+export const startOfDay = (day: string) => `${day}T00:00:00${ZONE_OFFSET}`;
+
+/** Leads added between two days on your clock, both included, oldest first. */
+export async function leadsAdded(span: { from: string; to: string }): Promise<Lead[]> {
+  const next = new Date(Date.parse(`${span.to}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  return must(await db().from("crm_leads").select(LEAD_COLUMNS).gte("created_at", startOfDay(span.from)).lt("created_at", startOfDay(next)).order("created_at").limit(5000)) as Lead[];
+}
+
+/** Every stage each lead was moved to, oldest first, with when. */
+export async function stageMoves(leadIds: number[]): Promise<Map<number, { stage: string; at: string }[]>> {
+  const moves = new Map<number, { stage: string; at: string }[]>();
+  for (let i = 0; i < leadIds.length; i += 200) {
+    const rows = must(
+      await db().from("crm_activities").select("lead_id,stage,created_at").in("lead_id", leadIds.slice(i, i + 200)).not("stage", "is", null).order("created_at").limit(10000),
+    ) as { lead_id: number; stage: string; created_at: string }[];
+    for (const r of rows) moves.set(r.lead_id, [...(moves.get(r.lead_id) ?? []), { stage: r.stage, at: r.created_at }]);
+  }
+  return moves;
 }
 
 export async function getLead(id: number): Promise<Lead | null> {

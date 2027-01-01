@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { addLine, addSalePayment, createSale, deleteLine, deleteMethod, deleteSale, saveMethod, saveMoneySettings, updateLine, updateSale } from "@/lib/crm/sales";
+import { deleteCost, saveCost } from "@/lib/crm/costs";
 import { echoValues, parseForm } from "@/lib/forms";
+import { costSchema } from "@/lib/schemas/costs";
 import { paymentSchema } from "@/lib/schemas/crm";
 import { lineSchema, methodSchema, moneySettingsSchema, saleSchema } from "@/lib/schemas/money";
 import type { FormResult } from "./email-actions";
@@ -99,3 +101,14 @@ export async function saveMoneySettingsAction(_previous: FormResult, form: FormD
   if (!parsed.success) return parsed.state;
   return run(() => saveMoneySettings(parsed.data), "Saved. New sales start with this tax.", form);
 }
+
+/* ------------------------------------------------------ Business costs */
+
+export async function saveCostAction(id: number | null, _previous: FormResult, form: FormData): Promise<FormResult> {
+  await requireAdmin();
+  const parsed = parseForm(costSchema, form);
+  if (!parsed.success) return parsed.state;
+  return run(() => saveCost(id == null ? null : idSchema.parse(id), parsed.data), id ? "Saved." : "Added.", id ? form : undefined);
+}
+
+export const deleteCostAction = async (id: number) => run(() => deleteCost(idSchema.parse(id)), "Removed.");

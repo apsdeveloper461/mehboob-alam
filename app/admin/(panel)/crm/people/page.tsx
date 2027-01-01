@@ -47,7 +47,7 @@ export default async function PeoplePage() {
         actions={
           <>
             <Button asChild variant="outline">
-              <Link href="/admin/crm/pay-rules">Pay rules</Link>
+              <Link href="/admin/crm/pay-rules">Roles and pay rules</Link>
             </Button>
             <Button asChild variant="outline">
               <Link href="/admin/crm/payouts">Payouts</Link>

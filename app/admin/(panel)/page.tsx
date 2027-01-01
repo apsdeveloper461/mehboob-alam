@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { BellRing, CalendarCheck, ChartColumn, ChevronRight, Download, FolderPlus, UserPlus, UsersRound, Wallet } from "lucide-react";
-import { AreaChartCard, BarChartCard } from "@/components/blocks/charts";
+import { BellRing, CalendarCheck, ChartColumn, ChevronRight, Download, FolderPlus, Hammer, HandCoins, PiggyBank, Receipt, TrendingUp, UserPlus, Wallet } from "lucide-react";
+import { AreaChartCard, BarChartCard, BarList } from "@/components/blocks/charts";
 import { PageHeader, Section, StatCard, StatGrid } from "@/components/blocks/page";
 import { ChartSkeleton, StatGridSkeleton } from "@/components/blocks/skeletons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -13,8 +13,13 @@ import { DraftList } from "@/components/admin/draft-list";
 import { analyticsConnected, readVisitTrend } from "@/lib/analytics";
 import { parseQuery } from "@/lib/analytics-query";
 import { requireAdmin } from "@/lib/auth";
-import { crmConnected, dueLeads, listLeads, monthNumbers, upcomingCalls } from "@/lib/crm/db";
-import { STAGES, TARGETS, usd } from "@/lib/crm/schema";
+import { crmConnected, dueLeads, leadsAdded, listLeads, upcomingCalls } from "@/lib/crm/db";
+import { money } from "@/lib/crm/money";
+import { listWork } from "@/lib/crm/people";
+import { peopleMoney } from "@/lib/crm/sales";
+import { STAGES, STREAMS, TARGETS, todayHere } from "@/lib/crm/schema";
+import { monthMoney } from "@/lib/reports/data";
+import { addDays, change, parseRange } from "@/lib/reports/range";
 import { readContentFresh } from "@/lib/content";
 import { countUnread } from "@/lib/messages";
 import { tileFor } from "@/lib/projects";
@@ -71,11 +76,21 @@ export default async function Overview() {
         }
       />
       {crmConnected() && (
-        <Suspense fallback={<StatGridSkeleton />}>
-          <SalesSummary />
-        </Suspense>
+        <>
+          <Suspense fallback={<StatGridSkeleton />}>
+            <MoneyThisMonth />
+          </Suspense>
+          <Suspense fallback={<StatGridSkeleton />}>
+            <WorkToDo />
+          </Suspense>
+        </>
       )}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        {crmConnected() && (
+          <Suspense fallback={<ChartSkeleton />}>
+            <LeadsByStream />
+          </Suspense>
+        )}
         {analyticsConnected() && (
           <Suspense fallback={<ChartSkeleton />}>
             <Visits />
@@ -130,31 +145,92 @@ export default async function Overview() {
   );
 }
 
-/** This month's sales at a glance, each number opening the page behind it. */
-async function SalesSummary() {
-  const [month, due, calls, leads] = await Promise.all([monthNumbers(), dueLeads(), upcomingCalls(), listLeads({}, 1000)]);
-  const open = leads.filter((l) => l.stage !== "won" && l.stage !== "lost");
-  const openValue = open.reduce((sum, l) => sum + l.value_usd, 0);
+/** A small heading over a row of numbers, with a link to the page that explains them. */
+function RowTitle({ title, href, link }: { title: string; href: string; link: string }) {
   return (
-    <section aria-label="Sales this month">
+    <div className="mb-3 flex items-baseline justify-between gap-4">
+      <h2 className="font-heading text-lg font-semibold">{title}</h2>
+      <Link href={href} className="text-sm font-medium underline-offset-4 hover:underline">
+        {link}
+      </Link>
+    </div>
+  );
+}
+
+/** This month's money, beside the same days last month. Business costs come off what you keep. */
+async function MoneyThisMonth() {
+  const range = parseRange({ compare: "1" }, todayHere());
+  const { now, before, toCollect, owing } = await monthMoney(range);
+  return (
+    <section aria-label="Money this month">
+      <RowTitle title={`Money in ${range.label}`} href="/admin/reports/money" link="Money report" />
       <StatGrid>
-        <StatCard icon={BellRing} label="Follow-ups due" value={count(due.length)} detail={due.length ? "Today or earlier" : "You're up to date"} href="/admin/crm" />
-        <StatCard
-          icon={UsersRound}
-          label="New leads this month"
-          value={count(month.leads)}
-          detail={
-            <div className="flex w-full flex-col gap-2">
-              <span>of {TARGETS.leads} this month</span>
-              <Progress value={Math.min(100, (month.leads / TARGETS.leads) * 100)} aria-label={`${month.leads} of ${TARGETS.leads} leads`} />
-            </div>
-          }
-          href="/admin/crm/leads"
-        />
-        <StatCard icon={CalendarCheck} label="Calls this week" value={count(calls.length)} detail={`${month.calls} of ${TARGETS.calls} booked this month`} href="/admin/crm" />
-        <StatCard icon={Wallet} label="Open deals" value={usd(openValue)} detail={`${open.length} ${open.length === 1 ? "lead" : "leads"} in the pipeline`} href="/admin/crm/pipeline" />
+        <StatCard icon={Receipt} label="Sold" value={money(now.sold)} detail={`${now.count} sale${now.count === 1 ? "" : "s"} closed`} trend={change(now.sold, before.sold)} href="/admin/crm/sales" />
+        <StatCard icon={TrendingUp} label="Net profit" value={money(now.net)} detail="After fees, taxes, costs and your team's work" trend={change(now.net, before.net)} href="/admin/reports/money" />
+        <StatCard icon={PiggyBank} label="What you keep" value={money(now.kept)} detail="After commission and business costs" trend={change(now.kept, before.kept)} href="/admin/reports/money" />
+        <StatCard icon={Wallet} label="Still to collect" value={money(toCollect)} detail={owing ? `On ${owing} sale${owing === 1 ? "" : "s"}` : "Every sale is paid"} href="/admin/crm/payments" />
       </StatGrid>
     </section>
+  );
+}
+
+/** What needs doing: follow-ups, calls, your team's jobs and the people waiting to be paid. */
+async function WorkToDo() {
+  const today = todayHere();
+  const [due, calls, work, owed] = await Promise.all([dueLeads(), upcomingCalls(), listWork(), peopleMoney()]);
+  const jobs = work.filter((w) => w.status !== "delivered" && w.due_on && w.due_on <= addDays(today, 7));
+  const late = jobs.filter((w) => w.due_on! < today).length;
+  const toPay = [...owed.values()].filter((m) => m.balance.toPay > 0);
+  const total = toPay.reduce((sum, m) => sum + m.balance.toPay, 0);
+  return (
+    <section aria-label="Work to do">
+      <RowTitle title="Work to do" href="/admin/crm" link="Sales today" />
+      <StatGrid>
+        <StatCard icon={BellRing} label="Follow-ups due" value={count(due.length)} detail={due.length ? "Today or earlier" : "You're up to date"} href="/admin/crm" />
+        <StatCard icon={CalendarCheck} label="Calls this week" value={count(calls.length)} detail={calls.length ? "Booked through Cal.com or by hand" : "None booked yet"} href="/admin/crm" />
+        <StatCard
+          icon={Hammer}
+          label="Team jobs due"
+          value={count(jobs.length)}
+          detail={late ? `${late} overdue` : "In the next seven days"}
+          href={late ? "/admin/crm/work?show=late" : "/admin/crm/work"}
+        />
+        <StatCard
+          icon={HandCoins}
+          label="To pay people"
+          value={money(total)}
+          detail={toPay.length ? `${toPay.length} ${toPay.length === 1 ? "person is" : "people are"} owed` : "Nobody is owed"}
+          href="/admin/crm/payouts"
+        />
+      </StatGrid>
+    </section>
+  );
+}
+
+/** Leads added this month from each stream, toward the month's target. */
+async function LeadsByStream() {
+  const range = parseRange({}, todayHere());
+  const leads = await leadsAdded(range);
+  const rows = STREAMS.map(([key, label]) => ({ key, label, value: leads.filter((l) => l.stream === key).length, href: `/admin/crm/streams/${key}` }));
+  return (
+    <Section
+      title="Leads this month, by stream"
+      description={
+        <div className="flex flex-col gap-2">
+          <span>
+            {leads.length} of {TARGETS.leads} this month
+          </span>
+          <Progress value={Math.min(100, (leads.length / TARGETS.leads) * 100)} aria-label={`${leads.length} of ${TARGETS.leads} leads`} />
+        </div>
+      }
+      footer={
+        <Link href="/admin/reports/sources" className="text-sm font-medium underline-offset-4 hover:underline">
+          See the Sources report
+        </Link>
+      }
+    >
+      <BarList rows={rows} empty="No leads added this month yet." />
+    </Section>
   );
 }
 
@@ -189,7 +265,7 @@ async function Visits() {
         <AlertTitle>Visits couldn&rsquo;t be read from Vercel just now</AlertTitle>
         <AlertDescription>
           <Link href="/admin/analytics" className="underline underline-offset-4">
-            Open Analytics
+            Open Site traffic
           </Link>{" "}
           to try again.
         </AlertDescription>
@@ -210,7 +286,7 @@ async function Visits() {
       series={[{ key: "visitors", label: "Visitors", color: 1 }]}
       footer={
         <Link href="/admin/analytics" className="text-sm font-medium underline-offset-4 hover:underline">
-          See everything in Analytics
+          See all site traffic
         </Link>
       }
     />

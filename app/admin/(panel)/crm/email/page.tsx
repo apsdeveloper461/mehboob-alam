@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { StatCard, Section } from "@/components/blocks/page";
 import { PageTitle } from "@/components/admin/panel";
-import { CrmSetup, CrmTabs } from "@/components/admin/crm/bits";
+import { CrmSetup } from "@/components/admin/crm/bits";
 import { DoNotContact, RunNow, SettingsForm } from "@/components/admin/crm/email-ui";
 import { requireAdmin } from "@/lib/auth";
 import { crmConnected } from "@/lib/crm/db";
@@ -11,7 +11,7 @@ import { count } from "@/lib/format";
 import { AgentSettingsForm } from "@/components/admin/crm/agent-ui";
 import { agentsReady, getAgentSettings, MODEL } from "@/lib/crm/agents";
 
-export const metadata = { title: "Email" };
+export const metadata = { title: "Email sending" };
 
 const pct = (part: number, whole: number) => (whole ? `${((part / whole) * 100).toFixed(1)}%` : "0%");
 
@@ -32,8 +32,7 @@ export default async function EmailPage() {
 
   return (
     <>
-      <PageTitle title="Email">Sending, replies and the rules that keep your address trusted.</PageTitle>
-      <CrmTabs current="email" />
+      <PageTitle title="Email sending">Sending, replies and the rules that keep your address trusted.</PageTitle>
 
       <Section title="Set-up" className="mb-6">
         <ul className="space-y-2">

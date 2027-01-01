@@ -1,13 +1,19 @@
 import {
+  BadgePercent,
   Blocks,
   BriefcaseBusiness,
   ChartColumn,
+  CircleDollarSign,
+  Contact,
+  CreditCard,
   FileText,
   FolderGit2,
+  Funnel,
   GitBranchPlus,
+  Globe,
+  Hammer,
   HandCoins,
   Handshake,
-  BadgePercent,
   History,
   House,
   Images,
@@ -16,17 +22,21 @@ import {
   Layers,
   ListOrdered,
   Mail,
+  MailCheck,
+  Megaphone,
+  Palette,
   Percent,
   Receipt,
-  MailCheck,
   Search,
   Send,
   ShieldCheck,
+  Signpost,
   Tag,
   Target,
   Type,
   Upload,
   UserRound,
+  Users,
   UsersRound,
   Wallet,
   Wrench,
@@ -36,28 +46,58 @@ import {
 export type NavItem = { href: string; label: string; icon: LucideIcon; keywords?: string };
 export type NavGroup = { title: string | null; items: NavItem[] };
 
-/** The admin menu in groups: winning clients, the site itself, and looking back. Used by the sidebar, the search menu and the breadcrumbs. */
+/**
+ * The admin menu, one job per group: the daily sales work, where leads come
+ * from, money, the people you work with, reports, the site, and settings you
+ * set once. Used by the sidebar, the search menu and the breadcrumbs.
+ */
 export const NAV: NavGroup[] = [
   { title: null, items: [{ href: "/admin", label: "Overview", icon: House, keywords: "home dashboard" }] },
   {
-    title: "Sales",
+    title: "Sales work",
     items: [
-      { href: "/admin/crm", label: "Sales today", icon: Target, keywords: "crm follow-ups due" },
+      { href: "/admin/crm", label: "Today", icon: Target, keywords: "sales today crm follow-ups due calls" },
       { href: "/admin/crm/pipeline", label: "Pipeline", icon: Kanban, keywords: "deals board stages" },
-      { href: "/admin/crm/sales", label: "Sales and profit", icon: Receipt, keywords: "money net profit share fees tax costs deals closed" },
-      { href: "/admin/crm/payments", label: "Payments", icon: Wallet, keywords: "invoices money paid late" },
-      { href: "/admin/crm/people", label: "Team and partners", icon: Handshake, keywords: "partners salespeople developers helpers platforms fiverr upwork commission people team" },
-      { href: "/admin/crm/payouts", label: "Payouts", icon: HandCoins, keywords: "pay partners commission owed team money" },
-      { href: "/admin/crm/pay-rules", label: "Pay rules", icon: BadgePercent, keywords: "commission percentage steps fixed amount partner salesperson developer" },
       { href: "/admin/crm/leads", label: "Leads", icon: UsersRound, keywords: "clients people contacts" },
       { href: "/admin/crm/inbox", label: "Approve emails", icon: MailCheck, keywords: "drafts queue" },
-      { href: "/admin/crm/import", label: "Add leads faster", icon: Upload, keywords: "csv import paste" },
-      { href: "/admin/crm/money", label: "Money settings", icon: Percent, keywords: "fees tax payoneer wise paypal withdrawal transaction payment methods" },
-      { href: "/admin/crm/email", label: "Email", icon: Mail, keywords: "settings resend sending" },
-      { href: "/admin/crm/sequences", label: "Sequences", icon: ListOrdered, keywords: "follow-up steps" },
-      { href: "/admin/crm/templates", label: "Templates", icon: FileText, keywords: "email text" },
-      { href: "/admin/emails", label: "Emails", icon: Send, keywords: "email look logo colours brand preview automatic thank you booking html" },
       { href: "/admin/messages", label: "Messages", icon: Inbox, keywords: "contact form inbox" },
+    ],
+  },
+  {
+    title: "Lead streams",
+    items: [
+      { href: "/admin/crm/streams/website", label: "Website", icon: Globe, keywords: "forms bookings cal.com unfinished stream" },
+      { href: "/admin/crm/streams/outreach", label: "Your outreach", icon: Megaphone, keywords: "cold email linkedin stream lead finder" },
+      { href: "/admin/crm/import", label: "Add leads faster", icon: Upload, keywords: "csv import paste bookmarklet" },
+      { href: "/admin/crm/streams/partner", label: "Partner leads", icon: Handshake, keywords: "partners fiverr upwork platforms stream" },
+    ],
+  },
+  {
+    title: "Money",
+    items: [
+      { href: "/admin/crm/sales", label: "Sales and profit", icon: Receipt, keywords: "money net profit share fees tax costs deals closed" },
+      { href: "/admin/crm/payments", label: "Payments", icon: Wallet, keywords: "invoices money paid late" },
+      { href: "/admin/crm/costs", label: "Business costs", icon: CreditCard, keywords: "tools subscriptions software ads expenses spending" },
+    ],
+  },
+  {
+    title: "People",
+    items: [
+      { href: "/admin/crm/people", label: "Team and partners", icon: Contact, keywords: "partners salespeople developers helpers platforms fiverr upwork commission people team" },
+      { href: "/admin/crm/pay-rules", label: "Roles and pay rules", icon: BadgePercent, keywords: "commission percentage steps fixed amount partner salesperson developer" },
+      { href: "/admin/crm/payouts", label: "Payouts", icon: HandCoins, keywords: "pay partners commission owed team money" },
+      { href: "/admin/crm/work", label: "Work in progress", icon: Hammer, keywords: "projects jobs developers delivery due delivered" },
+    ],
+  },
+  {
+    title: "Reports",
+    items: [
+      { href: "/admin/reports/money", label: "Money", icon: CircleDollarSign, keywords: "report profit margin received fees taxes costs share package csv" },
+      { href: "/admin/reports/funnel", label: "Funnel", icon: Funnel, keywords: "report conversion stages win rate days to close csv" },
+      { href: "/admin/reports/sources", label: "Sources", icon: Signpost, keywords: "report streams partners where leads come from csv" },
+      { href: "/admin/reports/outreach", label: "Outreach", icon: Send, keywords: "report sent replies reply rate sequences templates csv" },
+      { href: "/admin/reports/people", label: "People", icon: Users, keywords: "report team partners earned paid owed delivered csv" },
+      { href: "/admin/analytics", label: "Site traffic", icon: ChartColumn, keywords: "analytics visitors views vercel" },
     ],
   },
   {
@@ -76,12 +116,16 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
-    title: "Insights",
+    title: "Settings",
     items: [
-      { href: "/admin/analytics", label: "Analytics", icon: ChartColumn, keywords: "visitors views" },
+      { href: "/admin/crm/money", label: "Money settings", icon: Percent, keywords: "fees tax payoneer wise paypal withdrawal transaction payment methods" },
+      { href: "/admin/crm/email", label: "Email sending", icon: Mail, keywords: "email settings resend sending domain" },
+      { href: "/admin/crm/sequences", label: "Sequences", icon: ListOrdered, keywords: "follow-up steps" },
+      { href: "/admin/crm/templates", label: "Templates", icon: FileText, keywords: "email text" },
+      { href: "/admin/emails", label: "Email look", icon: Palette, keywords: "emails logo colours brand preview automatic thank you booking html" },
+      { href: "/admin/security", label: "Sign-in and devices", icon: ShieldCheck, keywords: "security two-step 2fa authenticator sessions sign out everywhere" },
       { href: "/admin/history", label: "History", icon: History, keywords: "changes undo" },
       { href: "/admin/kit", label: "Component kit", icon: Blocks, keywords: "ui design system" },
-      { href: "/admin/security", label: "Sign-in and devices", icon: ShieldCheck, keywords: "security two-step 2fa authenticator sessions sign out everywhere" },
     ],
   },
 ];
