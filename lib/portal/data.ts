@@ -1,5 +1,6 @@
 import "server-only";
 import { leadPayments, listProposals, type Payment } from "@/lib/crm/after-sale";
+import { listContracts } from "@/lib/crm/contracts";
 import { addActivities, createLead, getLead } from "@/lib/crm/db";
 import { siteKey } from "@/lib/crm/finder-parse";
 import type { Breakdown } from "@/lib/crm/money";
@@ -126,11 +127,20 @@ export type ClientProject = {
   sales: { id: number; title: string; package: string; closed_on: string; price_cents: number }[];
   payments: Payment[];
   proposals: { title: string; token: string; accepted_at: string | null }[];
+  /** Contracts sent to them: to sign, or signed. */
+  contracts: { title: string; token: string; status: "sent" | "signed"; signed_at: string | null }[];
   links: ProjectLink[];
 };
 
 export async function clientProject(client: PortalClient): Promise<ClientProject | null> {
-  const [lead, sales, payments, proposals, links] = await Promise.all([getLead(client.id), leadSales(client.id), leadPayments(client.id), listProposals(client.id), listProjectLinks(client.id)]);
+  const [lead, sales, payments, proposals, links, contracts] = await Promise.all([
+    getLead(client.id),
+    leadSales(client.id),
+    leadPayments(client.id),
+    listProposals(client.id),
+    listProjectLinks(client.id),
+    listContracts(client.id),
+  ]);
   if (!lead) return null;
   const work = sales.flatMap((s) => s.shares.filter((x) => x.part === "work").map((x) => x.status as WorkState));
   return {
@@ -142,6 +152,7 @@ export async function clientProject(client: PortalClient): Promise<ClientProject
     sales: sales.map(({ id, title, package: pkg, closed_on, price_cents }) => ({ id, title, package: pkg, closed_on, price_cents })),
     payments: payments.filter((p) => p.status !== "cancelled"),
     proposals: proposals.filter((p) => p.status === "accepted").map((p) => ({ title: p.title, token: p.token, accepted_at: p.accepted_at })),
+    contracts: contracts.flatMap((c) => (c.status === "sent" || c.status === "signed" ? [{ title: c.title, token: c.token, status: c.status, signed_at: c.signed_at }] : [])),
     links,
   };
 }

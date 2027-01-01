@@ -8,8 +8,18 @@ import { proposalAnswerSchema } from "@/lib/schemas/public";
 
 export function AnswerProposal({ token }: { token: string }) {
   const [answer, setAnswer] = useState<ProposalState["answer"]>();
-  if (answer === "accepted") return <p role="status" className="text-xl">Accepted. Thank you. The first invoice is on its way by email.</p>;
-  if (answer === "declined") return <p role="status" className="text-xl">Thanks for letting me know. If something should change, just reply to my email.</p>;
+  if (answer === "accepted")
+    return (
+      <p role="status" className="text-xl">
+        Accepted. Thank you. The agreement to sign and the first invoice come next, by email.
+      </p>
+    );
+  if (answer === "declined")
+    return (
+      <p role="status" className="text-xl">
+        Thanks for letting me know. If something should change, just reply to my email.
+      </p>
+    );
   return (
     <ZodForm schema={proposalAnswerSchema} action={answerProposal.bind(null, token)} feedback="none" onSuccess={(state: ProposalState) => setAnswer(state.answer)} className="max-w-md gap-5 text-lg">
       <TextField name="name" label="Your full name" icon={UserIcon} autoComplete="name" maxLength={200} />

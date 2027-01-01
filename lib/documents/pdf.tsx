@@ -4,7 +4,7 @@ import path from "node:path";
 import { Document, Font, Image, Link, Page, Path, Svg, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import type { Block, Run } from "./format";
 import { BANDS, darkBand, detailLines, docLogo, palette, type DocDetails, type DocLook } from "./look";
-import { pdfPages, type DocModel, type DocSection } from "./model";
+import { pdfPages, SIGNATURE_BOX, type DocModel, type DocSection } from "./model";
 import { star } from "@/lib/tiles";
 
 /**
@@ -198,6 +198,34 @@ function Section({ section, c, f, look, first }: { section: DocSection; c: Colou
         </View>
       </View>
     );
+  if (section.type === "signatures")
+    return (
+      <View style={{ marginTop: first ? 0 : 22 }} wrap={false}>
+        {heading}
+        <View style={{ flexDirection: "row" }}>
+          {section.parties.map((p, i) => (
+            <View key={i} style={{ flex: 1, marginRight: i < section.parties.length - 1 ? 28 : 0 }}>
+              <Text style={{ color: c.soft, fontSize: 9 }}>{p.role}</Text>
+              <View style={{ height: 54, marginTop: 4, borderBottomWidth: 0.75, borderBottomColor: c.ink, justifyContent: "flex-end" }}>
+                {p.drawn ? (
+                  <Svg viewBox={`0 0 ${SIGNATURE_BOX.width} ${SIGNATURE_BOX.height}`} style={{ width: 156, height: 52 }}>
+                    <Path d={p.drawn} fill="none" stroke={c.ink} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
+                  </Svg>
+                ) : p.signed ? (
+                  <Text style={{ fontFamily: "Times-Roman", fontStyle: "italic", fontSize: 20, lineHeight: 1.2, paddingBottom: 4 }}>{p.name}</Text>
+                ) : null}
+              </View>
+              <Text style={{ fontFamily: f.bold, marginTop: 5 }}>{p.name || "Name not added yet"}</Text>
+              {p.lines.map((l) => (
+                <Text key={l} style={{ color: c.soft, fontSize: 9 }}>
+                  {l}
+                </Text>
+              ))}
+            </View>
+          ))}
+        </View>
+      </View>
+    );
   return (
     <View style={{ marginTop: first ? 0 : 22 }} wrap={false}>
       {heading}
@@ -330,7 +358,7 @@ function Sheet({ model, look, details }: { model: DocModel; look: DocLook; detai
               <Section key={i} section={s} c={c} f={f} look={look} first={pi > 0 && i === 0} />
             ))}
 
-            {pi === pages.length - 1 && look.showSignature && (
+            {pi === pages.length - 1 && look.showSignature && !model.sections.some((s) => s.type === "signatures") && (
               <View wrap={false} style={{ flexDirection: "row", marginTop: 28, paddingTop: 14, borderTopWidth: 0.75, borderTopColor: c.line }}>
                 <View style={{ width: 3, backgroundColor: c.highlight, borderRadius: 2, marginRight: 10 }} />
                 <View>

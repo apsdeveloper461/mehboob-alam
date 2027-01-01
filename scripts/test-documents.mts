@@ -27,8 +27,11 @@ registerHooks({
 
 const { toBlocks, runs, blocksText } = await import("../lib/documents/format.ts");
 const { fillDoc, unknownFields, fieldsIn } = await import("../lib/documents/fill.ts");
-const { proposalModel, paymentParts, proposalState, pdfPages } = await import("../lib/documents/model.ts");
-const { readTemplates, TEMPLATES, TEMPLATE_KEYS, sampleProposal, sampleValues, SAMPLE_CLIENT } = await import("../lib/documents/kinds.ts");
+const { proposalModel, paymentParts, proposalState, pdfPages, contractModel, contractState, waitingTooLong, unfilledParts, groupedFingerprint, SIGNATURE_PATH } =
+  await import("../lib/documents/model.ts");
+const { readTemplates, TEMPLATES, TEMPLATE_KEYS, sampleProposal, sampleValues, SAMPLE_CLIENT, sampleContract, sampleContractValues } = await import("../lib/documents/kinds.ts");
+const { contractFingerprint } = await import("../lib/documents/fingerprint.ts");
+const { contractSignSchema } = await import("../lib/schemas/public.ts");
 const { readDocLook, fromEmailLook, docLogo, readDetails, detailLines } = await import("../lib/documents/look.ts");
 const { DEFAULT_LOOK } = await import("../lib/email-look.ts");
 
@@ -160,4 +163,101 @@ test("your details: empty lines are left out", () => {
   const d = readDetails({ name: "Studio", email: "hi@studio.example", address: "1 Road\n\nTown", website: "https://studio.example/" });
   assert.deepEqual(detailLines(d), ["hi@studio.example", "studio.example", "1 Road", "Town"]);
   assert.equal(readDetails({ email: "not an email" }).email, "", "a broken save goes back to the defaults");
+});
+
+/* ------------------------------------------------------------ Contracts */
+
+const fp = /^[0-9a-f]{64}$/;
+
+test("the contract fingerprint: the same words give the same one, any change a new one", () => {
+  const c = sampleContract("## Payment\nPaid in two parts.");
+  const base = contractFingerprint(c, SAMPLE_CLIENT, "Mehboob Alam");
+  assert.match(base, fp);
+  assert.equal(contractFingerprint({ ...c }, SAMPLE_CLIENT, "Mehboob Alam"), base, "same words, same fingerprint");
+  assert.equal(contractFingerprint({ ...c, body: "## Payment\r\nPaid in two parts.\n\n" }, SAMPLE_CLIENT, "Mehboob Alam"), base, "line ends and trailing space don't count");
+  for (const changed of [
+    { ...c, body: "## Payment\nPaid in three parts." },
+    { ...c, title: `${c.title}!` },
+    { ...c, price_usd: c.price_usd + 1 },
+    { ...c, payment_plan: "full" as const },
+    { ...c, scope: [...c.scope, "One more thing"] },
+    { ...c, client_name: "Someone Else" },
+  ])
+    assert.notEqual(contractFingerprint(changed, SAMPLE_CLIENT, "Mehboob Alam"), base);
+});
+
+test("once sent, the parties are fixed: editing the lead doesn't change what was signed", () => {
+  const sent = sampleContract("Words.");
+  const before = contractFingerprint(sent, SAMPLE_CLIENT, "Mehboob Alam");
+  assert.equal(
+    contractFingerprint({ ...sent, owner_name: "Mehboob Alam" }, { ...SAMPLE_CLIENT, name: "Renamed" }, "Other Name"),
+    contractFingerprint({ ...sent, owner_name: "Mehboob Alam" }, SAMPLE_CLIENT, "Mehboob Alam"),
+  );
+  const draft = { ...sent, status: "draft" as const };
+  assert.notEqual(contractFingerprint(draft, { ...SAMPLE_CLIENT, name: "Renamed" }, "Mehboob Alam"), contractFingerprint(draft, SAMPLE_CLIENT, "Mehboob Alam"), "a draft follows the lead");
+  assert.match(before, fp);
+});
+
+test("a contract shows the work, the price, the agreement and both signatures", () => {
+  const c = sampleContract("## Ownership\nYou own it once it's paid.");
+  const model = contractModel(c, SAMPLE_CLIENT, "Mehboob Alam", "2027-01-01");
+  assert.equal(model.label, "Service agreement");
+  assert.deepEqual(
+    model.sections.map((s) => s.type),
+    ["checklist", "price", "text", "signatures"],
+  );
+  const sigs = model.sections.at(-1);
+  assert.ok(sigs?.type === "signatures");
+  assert.equal(sigs.parties[1].signed, false);
+  assert.ok(sigs.parties[1].lines.includes("Not signed yet"));
+  assert.equal(model.stamp?.text, "Waiting for your signature");
+
+  const hash = contractFingerprint(c, SAMPLE_CLIENT, "Mehboob Alam");
+  const signed = contractModel(
+    { ...c, status: "signed", signed_at: "2027-01-03T10:15:00Z", signer_name: "Sarah Khan", signer_ip: "203.0.113.9", signature: "M10 20 L30 40", fingerprint: hash },
+    SAMPLE_CLIENT,
+    "Mehboob Alam",
+    "2027-01-03",
+  );
+  assert.equal(signed.stamp?.tone, "good");
+  const record = signed.sections.at(-1);
+  assert.ok(record?.type === "facts");
+  assert.ok(record.rows.some(([k, v]) => k === "Signed at" && v.includes("10:15 UTC")));
+  assert.ok(record.rows.some(([k, v]) => k.startsWith("Fingerprint") && v === groupedFingerprint(hash) && v.split(" ").length === 8));
+  const who = signed.sections.find((s) => s.type === "signatures");
+  assert.ok(who?.type === "signatures");
+  assert.equal(who.parties[1].drawn, "M10 20 L30 40");
+});
+
+test("where a contract stands", () => {
+  const now = Date.parse("2027-01-10T12:00:00Z");
+  assert.equal(contractState({ status: "draft", viewed_at: null }), "draft");
+  assert.equal(contractState({ status: "sent", viewed_at: null }), "sent");
+  assert.equal(contractState({ status: "sent", viewed_at: "2027-01-02T00:00:00Z" }), "opened");
+  assert.equal(contractState({ status: "signed", viewed_at: "2027-01-02T00:00:00Z" }), "signed");
+  assert.equal(waitingTooLong({ status: "sent", sent_at: "2027-01-06T12:00:00Z" }, now), true, "4 days unsigned");
+  assert.equal(waitingTooLong({ status: "sent", sent_at: "2027-01-08T12:00:00Z" }, now), false);
+  assert.equal(waitingTooLong({ status: "signed", sent_at: "2027-01-01T12:00:00Z" }, now), false);
+});
+
+test("the starting contract leaves the governing law for you, and its emails carry the link", () => {
+  assert.deepEqual(unfilledParts(TEMPLATES.contract_body.start.body), ["[add your country or state]"]);
+  const filled = fillDoc(TEMPLATES.contract_body.start.body, sampleContractValues("Mehboob Alam"));
+  assert.doesNotMatch(filled, /\{\{/);
+  assert.match(filled, /\$2,400, paid half to start, half on delivery/);
+  const mail = fillDoc(TEMPLATES.contract_email.start.body, sampleContractValues("Mehboob Alam"));
+  assert.equal(toBlocks(mail).filter((b) => b.kind === "button").length, 1, "the link becomes a button");
+});
+
+test("signing: a typed name and the box are needed; a drawing is optional and only strokes", () => {
+  const good = { name: "Sarah Khan", agree: "on", signature: "", fingerprint: "a".repeat(64) };
+  assert.equal(contractSignSchema.safeParse(good).success, true);
+  assert.equal(contractSignSchema.safeParse({ ...good, signature: "M10 20 L30.5 40 M50 60 L70 80" }).success, true);
+  assert.equal(contractSignSchema.safeParse({ ...good, agree: undefined }).success, false);
+  assert.equal(contractSignSchema.safeParse({ ...good, name: "S" }).success, false);
+  assert.equal(contractSignSchema.safeParse({ ...good, fingerprint: "nope" }).success, false);
+  for (const bad of ["M10 20 Z", "<script>", "M-5 20", "M1000 20", "M10 20 C1 2 3 4"]) {
+    assert.equal(SIGNATURE_PATH.test(bad), false, bad);
+    assert.equal(contractSignSchema.safeParse({ ...good, signature: bad }).success, false, bad);
+  }
 });

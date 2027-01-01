@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import type { Block, Run } from "@/lib/documents/format";
 import { BANDS, darkBand, detailLines, docLogo, palette, type DocDetails, type DocLook } from "@/lib/documents/look";
-import type { DocModel, DocSection } from "@/lib/documents/model";
+import { SIGNATURE_BOX, type DocModel, type DocSection } from "@/lib/documents/model";
 import { star } from "@/lib/tiles";
 
 /**
@@ -162,6 +162,38 @@ function Section({ section, c, look, showBreaks }: { section: DocSection; c: Col
         </div>
       </section>
     );
+  if (section.type === "signatures")
+    return (
+      <section className="mt-10 break-inside-avoid">
+        {heading}
+        <div className="grid gap-8 sm:grid-cols-2">
+          {section.parties.map((p, i) => (
+            <div key={i} className="min-w-0">
+              <p className="text-sm" style={{ color: c.soft }}>
+                {p.role}
+              </p>
+              <div className="mt-2 flex h-20 items-end border-b" style={{ borderColor: c.ink }}>
+                {p.drawn ? (
+                  <svg viewBox={`0 0 ${SIGNATURE_BOX.width} ${SIGNATURE_BOX.height}`} role="img" aria-label={`Signature of ${p.name}`} className="h-full w-auto max-w-full">
+                    <path d={p.drawn} fill="none" stroke={c.ink} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                ) : p.signed ? (
+                  <span className="truncate pb-2 text-3xl italic" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+                    {p.name}
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-2 font-bold">{p.name || "Name not added yet"}</p>
+              {p.lines.map((l) => (
+                <p key={l} className="text-sm" style={{ color: c.soft }}>
+                  {l}
+                </p>
+              ))}
+            </div>
+          ))}
+        </div>
+      </section>
+    );
   return (
     <section className="mt-10">
       {heading}
@@ -169,7 +201,7 @@ function Section({ section, c, look, showBreaks }: { section: DocSection; c: Col
         {section.rows.map(([k, v], i) => (
           <div key={i} className="contents">
             <dt style={{ color: c.soft }}>{k}</dt>
-            <dd className="font-semibold">{v}</dd>
+            <dd className="break-words font-semibold">{v}</dd>
           </div>
         ))}
       </dl>
@@ -273,7 +305,7 @@ export function DocumentSheet({ model, look, details, showBreaks = false, classN
           <Section key={i} section={s} c={c} look={look} showBreaks={showBreaks} />
         ))}
 
-        {look.showSignature && (
+        {look.showSignature && !model.sections.some((s) => s.type === "signatures") && (
           <div className="mt-12 flex gap-4 border-t pt-6 text-sm" style={{ borderColor: c.line }}>
             <span className="w-1 shrink-0 rounded-full" style={{ background: c.highlight }} />
             <p style={{ color: c.soft }}>

@@ -8,6 +8,7 @@ import {
   CreditCard,
   FilePen,
   FileSignature,
+  Signature,
   FileText,
   FolderGit2,
   Funnel,
@@ -83,7 +84,8 @@ export const NAV: NavGroup[] = [
     title: "Documents",
     items: [
       { href: "/admin/crm/proposals", label: "Proposals", icon: FileSignature, keywords: "proposal quote offer accept pdf send client" },
-      { href: "/admin/documents/templates", label: "Document templates", icon: FilePen, keywords: "words text proposal terms email template placeholders" },
+      { href: "/admin/crm/contracts", label: "Contracts", icon: Signature, keywords: "contract agreement sign signature signed esign pdf client" },
+      { href: "/admin/documents/templates", label: "Document templates", icon: FilePen, keywords: "words text proposal contract agreement terms email template placeholders" },
     ],
   },
   {

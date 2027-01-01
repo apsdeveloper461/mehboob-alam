@@ -13,7 +13,11 @@ export type DocSection =
   | { type: "text"; heading?: string; blocks: Block[] }
   | { type: "checklist"; heading: string; items: Run[][] }
   | { type: "price"; heading: string; label: string; total: string; detail: string[]; lines: [string, string][] }
-  | { type: "facts"; heading?: string; rows: [string, string][] };
+  | { type: "facts"; heading?: string; rows: [string, string][] }
+  | { type: "signatures"; heading: string; parties: Signer[] };
+
+/** One side of a contract's signatures. `drawn` is the path of a signature drawn on the page. */
+export type Signer = { role: string; name: string; lines: string[]; signed: boolean; drawn?: string };
 
 export type Stamp = { text: string; tone: "good" | "due" | "late" | "void" };
 
@@ -162,3 +166,153 @@ export function pdfPages(sections: DocSection[]): DocSection[][] {
   }
   return pages;
 }
+
+/* ------------------------------------------------------------ Contracts */
+
+export type ContractStatus = "draft" | "sent" | "signed" | "void";
+
+export type ContractDoc = {
+  title: string;
+  scope: string[];
+  price_usd: number;
+  payment_plan: PaymentPlan;
+  timeline: string;
+  body: string;
+  status: ContractStatus;
+  owner_name: string;
+  client_name: string;
+  client_business: string;
+  client_email: string;
+  created_at: string;
+  sent_at: string | null;
+  signed_at: string | null;
+  signer_name: string;
+  signer_ip: string;
+  signer_agent: string;
+  signature: string;
+  fingerprint: string;
+};
+
+/** The box a signature is drawn in, on the page and in the PDF. */
+export const SIGNATURE_BOX = { width: 600, height: 200 } as const;
+
+/** A drawn signature: straight strokes inside the box, nothing else. */
+export const SIGNATURE_PATH = /^(?:[ML]\d{1,3}(?:\.\d)? \d{1,3}(?:\.\d)?)(?: [ML]\d{1,3}(?:\.\d)? \d{1,3}(?:\.\d)?)*$/;
+
+/** Once it's sent, the parties are the ones it was sent to; before that, the lead as it is now. */
+export function contractParties(c: Pick<ContractDoc, "status" | "owner_name" | "client_name" | "client_business" | "client_email">, client: Client, myName: string) {
+  const frozen = c.status !== "draft";
+  return {
+    owner: frozen && c.owner_name ? c.owner_name : myName,
+    client: frozen ? { name: c.client_name, business: c.client_business, email: c.client_email } : client,
+  };
+}
+
+/**
+ * The exact words of a contract as one text: what the fingerprint is taken from. Any change to
+ * the parties, the work, the price or the agreement changes it.
+ */
+export function contractText(c: Pick<ContractDoc, "title" | "scope" | "price_usd" | "payment_plan" | "timeline" | "body">, parties: { owner: string; client: Pick<Client, "name" | "business"> }) {
+  return [
+    `Title: ${c.title.trim()}`,
+    `Between: ${parties.owner.trim()} and ${[parties.client.name.trim(), parties.client.business.trim()].filter(Boolean).join(", ")}`,
+    "The work:",
+    ...c.scope.map((s) => `- ${s.trim()}`),
+    `Price: ${usd(c.price_usd)}, ${PLAN_LABEL[c.payment_plan].toLowerCase()}`,
+    `Timeline: ${c.timeline.trim()}`,
+    "",
+    c.body.replace(/\r\n?/g, "\n").trim(),
+  ].join("\n");
+}
+
+/** Parts of the text still to fill in, written like [add your country or state]. */
+export const unfilledParts = (text: string) => [...new Set(text.match(/\[add [^\]\n]{1,80}\]/gi) ?? [])];
+
+/** A fingerprint in groups of eight, so it reads (and wraps) easily. */
+export const groupedFingerprint = (hex: string) => hex.match(/.{1,8}/g)?.join(" ") ?? "";
+
+const timeUtc = (iso: string) => `${formatDay(iso.slice(0, 10))}, ${iso.slice(11, 16)} UTC`;
+
+export function contractModel(c: ContractDoc, client: Client, myName: string, today: string): DocModel {
+  const parts = paymentParts(c.price_usd, c.payment_plan);
+  const { owner, client: party } = contractParties(c, client, myName);
+  const signed = c.status === "signed" && Boolean(c.signed_at);
+  const stamp: Stamp | undefined = signed
+    ? { text: `Signed by ${c.signer_name} on ${formatDay(c.signed_at!.slice(0, 10))}`, tone: "good" }
+    : c.status === "void"
+      ? { text: "Void: no longer in force", tone: "void" }
+      : c.status === "draft"
+        ? { text: "Draft, not sent yet", tone: "due" }
+        : { text: "Waiting for your signature", tone: "due" };
+  const sections: DocSection[] = [];
+  const scope = c.scope.map((s) => s.trim()).filter(Boolean);
+  if (scope.length) sections.push({ type: "checklist", heading: "The work", items: scope.map(runs) });
+  sections.push({
+    type: "price",
+    heading: "Price and payments",
+    label: "Fixed price",
+    total: usd(c.price_usd),
+    detail: [c.timeline ? `Ready in ${c.timeline}` : "", PLAN_LABEL[c.payment_plan]].filter(Boolean),
+    lines: parts.map((part) => [part.label, usd(part.amount)]),
+  });
+  if (c.body.trim()) sections.push({ type: "text", blocks: toBlocks(c.body) });
+  const sentOn = c.sent_at ? formatDay(c.sent_at.slice(0, 10)) : "";
+  sections.push({
+    type: "signatures",
+    heading: "Signatures",
+    parties: [
+      { role: "Service provider", name: owner, lines: sentOn ? [`Signed when sent, ${sentOn}`] : ["Signs when it's sent"], signed: Boolean(c.sent_at) },
+      {
+        role: "Client",
+        name: signed ? c.signer_name : party.name,
+        lines: signed ? [party.business, `Signed ${formatDay(c.signed_at!.slice(0, 10))}`].filter(Boolean) : [party.business, "Not signed yet"].filter(Boolean),
+        signed,
+        ...(signed && c.signature ? { drawn: c.signature } : {}),
+      },
+    ],
+  });
+  if (signed)
+    sections.push({
+      type: "facts",
+      heading: "Signature record",
+      rows: [
+        ["Signed by", c.signer_name],
+        ...(c.client_email ? ([["Sent to", c.client_email]] as [string, string][]) : []),
+        ["Signed at", timeUtc(c.signed_at!)],
+        ...(c.signer_ip ? ([["IP address", c.signer_ip]] as [string, string][]) : []),
+        ...(c.signer_agent ? ([["Browser", c.signer_agent.slice(0, 120)]] as [string, string][]) : []),
+        ["Fingerprint (SHA-256)", groupedFingerprint(c.fingerprint)],
+      ],
+    });
+  return {
+    kind: "contract",
+    label: "Service agreement",
+    title: c.title,
+    to: { heading: "Client", name: party.name, lines: [party.business, party.email].filter(Boolean) },
+    facts: [
+      ["Date", formatDay((c.sent_at ?? (c.status === "draft" ? `${today}T00:00:00Z` : c.created_at)).slice(0, 10))],
+      ...(signed ? ([["Signed", formatDay(c.signed_at!.slice(0, 10))]] as [string, string][]) : []),
+    ],
+    sections,
+    stamp,
+  };
+}
+
+export type ContractState = "draft" | "sent" | "opened" | "signed" | "void";
+export const CONTRACT_STATES: [ContractState, string][] = [
+  ["draft", "Draft"],
+  ["sent", "Sent, not opened"],
+  ["opened", "Opened, not signed"],
+  ["signed", "Signed"],
+  ["void", "Void"],
+];
+
+export function contractState(c: { status: ContractStatus; viewed_at: string | null }): ContractState {
+  if (c.status !== "sent") return c.status;
+  return c.viewed_at ? "opened" : "sent";
+}
+
+/** Sent but not signed for this many days: it gets a reminder and shows as needing a nudge. */
+export const UNSIGNED_DAYS = 3;
+export const waitingTooLong = (c: { status: ContractStatus; sent_at: string | null }, now = Date.now()) =>
+  c.status === "sent" && Boolean(c.sent_at) && now - Date.parse(c.sent_at!) > UNSIGNED_DAYS * 86_400_000;

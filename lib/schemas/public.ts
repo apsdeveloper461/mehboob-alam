@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SIGNATURE_PATH } from "@/lib/documents/model";
 import { checkbox, mustTick } from "@/lib/validation";
 
 /**
@@ -6,7 +7,11 @@ import { checkbox, mustTick } from "@/lib/validation";
  * sending) and the server actions (the real check), so messages match.
  */
 
-const words = (max: number) => z.string().trim().max(max, `Keep this under ${max.toLocaleString("en-US")} characters.`);
+const words = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Keep this under ${max.toLocaleString("en-US")} characters.`);
 const email = z.string().trim().min(1, "Add your email.").max(200, "That email is too long.").pipe(z.email("That email doesn't look right."));
 
 /** People never see the "website" box, so anything in it came from a bot. Left loose so a bot gets no hint. */
@@ -53,6 +58,14 @@ export const unfinishedSchema = z
 export type UnfinishedInput = z.infer<typeof unfinishedSchema>;
 
 /** Accepting needs a full name and the tick; declining needs nothing. */
+/** Signing a contract on its page: a typed name, the box ticked, and optionally a drawn signature. */
+export const contractSignSchema = z.object({
+  name: z.string().trim().min(2, "Type your full name to sign.").max(200, "Keep this under 200 characters."),
+  agree: mustTick("Tick the box to sign."),
+  signature: z.string().trim().max(30000, "That signature is too long. Clear it and draw it again.").regex(SIGNATURE_PATH, "Clear the signature and draw it again.").or(z.literal("")).default(""),
+  fingerprint: z.string().regex(/^[0-9a-f]{64}$/, "Reload the page and try again."),
+});
+
 export const proposalAnswerSchema = z
   .object({
     choice: z.enum(["accept", "decline"]).default("accept"),
@@ -82,5 +95,8 @@ export const secondStepSchema = z.object({
 
 /** A code from the app, to prove it is set up or to change two-step settings. */
 export const appCodeSchema = z.object({
-  code: z.string().trim().regex(/^\d{6}$/, "Type the 6 digits from your app."),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Type the 6 digits from your app."),
 });

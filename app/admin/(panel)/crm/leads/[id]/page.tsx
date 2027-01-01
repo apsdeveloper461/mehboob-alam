@@ -29,6 +29,8 @@ import { PortalAccess, ProjectLinks } from "@/components/admin/crm/portal-ui";
 import { Separator } from "@/components/ui/separator";
 import { portalStatus } from "@/lib/portal/auth";
 import { listProjectLinks } from "@/lib/portal/data";
+import { ContractCard, NewContract } from "@/components/admin/documents/contract-list";
+import { listContracts } from "@/lib/crm/contracts";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
@@ -41,15 +43,33 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   if (!crmConnected()) return <CrmSetup />;
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id) || id < 1) notFound();
-  const [lead, history, emails, templates, sequences, enrollments, settings, look] = await Promise.all([getLead(id), listActivities(id), listEmails(id), listTemplates(), listSequences(), leadEnrollments(id), getSettings(), getLook()]);
+  const [lead, history, emails, templates, sequences, enrollments, settings, look] = await Promise.all([
+    getLead(id),
+    listActivities(id),
+    listEmails(id),
+    listTemplates(),
+    listSequences(),
+    leadEnrollments(id),
+    getSettings(),
+    getLook(),
+  ]);
   const offer = await getOffer();
   if (!lead) notFound();
-  const [proposals, payments, sales, methods, people, portal, projectLinks] = await Promise.all([listProposals(id), leadPayments(id), leadSales(id), listMethods(), peopleChoices(), portalStatus(lead.email), listProjectLinks(id)]);
+  const [proposals, payments, sales, methods, people, portal, projectLinks, contracts] = await Promise.all([
+    listProposals(id),
+    leadPayments(id),
+    leadSales(id),
+    listMethods(),
+    peopleChoices(),
+    portalStatus(lead.email),
+    listProjectLinks(id),
+    listContracts(id),
+  ]);
   const showPortal = lead.stage === "won" || sales.length > 0 || lead.portal_access || projectLinks.length > 0;
   const broughtBy = people.find((p) => p.id === lead.brought_by);
   const salesperson = people.find((p) => p.id === lead.assigned_to);
   const today = todayHere();
-  const showSale = proposals.length > 0 || payments.length > 0 || ["replied", "call_booked", "proposal_sent", "won"].includes(lead.stage);
+  const showSale = proposals.length > 0 || payments.length > 0 || contracts.length > 0 || ["replied", "call_booked", "proposal_sent", "won"].includes(lead.stage);
   const blocked = mailReady() ? await whyNotEmail(lead, false) : "Email isn't set up yet. See Sales → Email.";
   const replyId = Number((await searchParams).reply);
   const replyTo = emails.find((e) => e.id === replyId && e.direction === "in");
@@ -80,35 +100,33 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
 
   return (
     <>
-      <PageTitle title={lead.name}>
-        {[lead.business, lead.kind, lead.country].filter(Boolean).join(", ") || `From ${sourceLabel(lead.source)}`}
-      </PageTitle>
+      <PageTitle title={lead.name}>{[lead.business, lead.kind, lead.country].filter(Boolean).join(", ") || `From ${sourceLabel(lead.source)}`}</PageTitle>
       <CrmTabs current="leads" />
 
       <Card className="mb-6">
         <CardContent className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <StagePill stage={lead.stage} />
-        {lead.value_usd > 0 && <span className="text-xl font-bold">{usd(lead.value_usd)}</span>}
-        {lead.call_at && <span className="font-semibold">Call {formatWhen(lead.call_at)}</span>}
-        {lead.site_score != null && <span>Site check {lead.site_score}/100</span>}
-        {lead.last_visit_at && <span>Last visit {formatWhen(lead.last_visit_at)}</span>}
-        <span>
-          Next: <DueText lead={lead} />
-        </span>
-        {broughtBy && (
-          <Link href={`/admin/crm/people/${broughtBy.id}`} className="link">
-            Brought by {broughtBy.name}
-          </Link>
-        )}
-        {salesperson && (
-          <Link href={`/admin/crm/people/${salesperson.id}`} className="link">
-            Worked by {salesperson.name}
-          </Link>
-        )}
-        <span className="ml-auto">
-          <StepDone lead={lead} />
-        </span>
-        {contact.length > 0 && <p className="flex w-full flex-wrap gap-x-5 gap-y-1">{contact}</p>}
+          <StagePill stage={lead.stage} />
+          {lead.value_usd > 0 && <span className="text-xl font-bold">{usd(lead.value_usd)}</span>}
+          {lead.call_at && <span className="font-semibold">Call {formatWhen(lead.call_at)}</span>}
+          {lead.site_score != null && <span>Site check {lead.site_score}/100</span>}
+          {lead.last_visit_at && <span>Last visit {formatWhen(lead.last_visit_at)}</span>}
+          <span>
+            Next: <DueText lead={lead} />
+          </span>
+          {broughtBy && (
+            <Link href={`/admin/crm/people/${broughtBy.id}`} className="link">
+              Brought by {broughtBy.name}
+            </Link>
+          )}
+          {salesperson && (
+            <Link href={`/admin/crm/people/${salesperson.id}`} className="link">
+              Worked by {salesperson.name}
+            </Link>
+          )}
+          <span className="ml-auto">
+            <StepDone lead={lead} />
+          </span>
+          {contact.length > 0 && <p className="flex w-full flex-wrap gap-x-5 gap-y-1">{contact}</p>}
         </CardContent>
       </Card>
 
@@ -133,6 +151,24 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
             </Section>
           )}
           {showSale && (
+            <Section
+              id="contracts"
+              title="Contracts"
+              description={
+                contracts.length ? "They sign on their own page. A signed contract keeps its signature record and PDF." : "A draft appears here when they accept a proposal, or start one now."
+              }
+            >
+              <div className="flex flex-col gap-4">
+                {contracts.map((c) => (
+                  <ContractCard key={c.id} contract={c} />
+                ))}
+                <div>
+                  <NewContract leadId={lead.id} hasOpen={contracts.some((c) => c.status !== "void")} />
+                </div>
+              </div>
+            </Section>
+          )}
+          {showSale && (
             <Section id="payments" title="Payments">
               <PaymentRows payments={payments} today={today} />
               <div className="mt-5 border-t border-ink/10 pt-5">
@@ -141,7 +177,11 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
             </Section>
           )}
           {(showSale || sales.length > 0) && (
-            <Section id="sales" title="Sales" description={sales.length ? "Open a sale to see its fees, costs and what's left for you." : "Record the deal once it's closed, to work out what it really earned."}>
+            <Section
+              id="sales"
+              title="Sales"
+              description={sales.length ? "Open a sale to see its fees, costs and what's left for you." : "Record the deal once it's closed, to work out what it really earned."}
+            >
               {sales.length > 0 && (
                 <ul className="mb-5 flex flex-col divide-y">
                   {sales.map((s) => (
@@ -155,10 +195,21 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
                   ))}
                 </ul>
               )}
-              <FoldingSection title={sales.length ? "Record another sale" : "Record a sale"} description="It starts with your payment method's fees, your tax, and the people on this lead with their pay rules." defaultOpen={!sales.length && lead.stage === "won"}>
+              <FoldingSection
+                title={sales.length ? "Record another sale" : "Record a sale"}
+                description="It starts with your payment method's fees, your tax, and the people on this lead with their pay rules."
+                defaultOpen={!sales.length && lead.stage === "won"}
+              >
                 <SaleForm
                   action={recordSaleAction.bind(null, lead.id)}
-                  sale={{ title: lead.package ? `${lead.package} for ${lead.business || lead.name}` : "", price_cents: sales.length ? 0 : lead.value_usd * 100, closed_on: today, package: lead.package, payment_method_id: null, note: "" }}
+                  sale={{
+                    title: lead.package ? `${lead.package} for ${lead.business || lead.name}` : "",
+                    price_cents: sales.length ? 0 : lead.value_usd * 100,
+                    closed_on: today,
+                    package: lead.package,
+                    payment_method_id: null,
+                    note: "",
+                  }}
                   methods={methods}
                   packages={packagesOf(offer).map((p) => p.name)}
                   submitLabel="Record sale"
@@ -176,7 +227,10 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               <div className="flex flex-col gap-6">
                 <PortalAccess kind="lead" id={lead.id} email={lead.email} on={lead.portal_access} devices={portal.devices} lastSignIn={portal.lastSignIn} canEmail={mailReady()} />
                 <Separator />
-                <ProjectLinks leadId={lead.id} links={projectLinks.map((l) => ({ id: l.id, label: l.label, url: l.url, byDeveloper: l.added_by ? (people.find((p) => p.id === l.added_by)?.name ?? "a developer") : null }))} />
+                <ProjectLinks
+                  leadId={lead.id}
+                  links={projectLinks.map((l) => ({ id: l.id, label: l.label, url: l.url, byDeveloper: l.added_by ? (people.find((p) => p.id === l.added_by)?.name ?? "a developer") : null }))}
+                />
               </div>
             </Section>
           )}
@@ -193,7 +247,16 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
                 <DraftWithAgent leadId={lead.id} hasEmail={Boolean(lead.email)} ready={agents} firstContact={firstContact} />
               </div>
             )}
-            <ComposeEmail key={replyTo?.id ?? "new"} leadId={lead.id} templates={templates} values={fillValues(lead, settings)} blocked={blocked ?? undefined} warning={soleTraderWarning} replyTo={replyTo} look={look} />
+            <ComposeEmail
+              key={replyTo?.id ?? "new"}
+              leadId={lead.id}
+              templates={templates}
+              values={fillValues(lead, settings)}
+              blocked={blocked ?? undefined}
+              warning={soleTraderWarning}
+              replyTo={replyTo}
+              look={look}
+            />
           </Section>
           <Section title="Sequence">
             <SequenceControl leadId={lead.id} sequences={sequences} active={active} history={runs} />

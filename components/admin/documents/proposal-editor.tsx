@@ -3,16 +3,16 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ExternalLinkIcon, FileDownIcon, SaveIcon, SendIcon, SparklesIcon } from "lucide-react";
+import { ExternalLinkIcon, FileDownIcon, SaveIcon, SparklesIcon } from "lucide-react";
 import { emailProposalAction, markProposalSentAction, proposalAgentAction, saveProposalDocAction, withdrawProposalDocAction } from "@/app/admin/document-actions";
 import { FormatEditor } from "@/components/admin/documents/format-editor";
+import { SendDocument } from "@/components/admin/documents/send-document";
 import { ActionButton, ConfirmDialog, CopyButton } from "@/components/blocks/actions";
 import { DatePicker } from "@/components/blocks/date-picker";
 import { SelectBox } from "@/components/blocks/select-box";
 import { DocumentSheet } from "@/components/documents/sheet";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
@@ -111,7 +111,18 @@ export function ProposalEditor({
             {changed ? "Save changes" : "Saved"}
           </Button>
         )}
-        {!locked && <SendProposal id={id} mail={mail} blocked={changed ? "Save your changes first, so they see what the preview shows." : canSend} draft={proposal.status === "draft"} />}
+        {!locked && (
+          <SendDocument
+            noun="proposal"
+            description="It goes out in your email look, with the PDF attached and a button to their page. Change the words for this client if you like."
+            mail={mail}
+            mailOff={canSend === "mail-off"}
+            blocked={changed ? "Save your changes first, so they see what the preview shows." : canSend === "mail-off" ? null : canSend}
+            draft={proposal.status === "draft"}
+            send={(m) => emailProposalAction(id, m)}
+            markSent={() => markProposalSentAction(id)}
+          />
+        )}
         <Button variant="outline" asChild>
           <a href={`/admin/crm/proposals/${id}/pdf`} target="_blank" rel="noopener">
             <FileDownIcon data-icon="inline-start" />
@@ -237,74 +248,5 @@ export function ProposalEditor({
         </div>
       </div>
     </div>
-  );
-}
-
-/** Send by email with the PDF attached, or, with email not set up, mark it sent to share the link yourself. */
-function SendProposal({ id, mail, blocked, draft }: { id: number; mail: { subject: string; body: string }; blocked: string | null; draft: boolean }) {
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [subject, setSubject] = useState(mail.subject);
-  const [body, setBody] = useState(mail.body);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [pending, start] = useTransition();
-
-  if (blocked === "mail-off")
-    return draft ? (
-      <ActionButton variant="outline" action={() => markProposalSentAction(id)}>
-        <SendIcon data-icon="inline-start" />
-        Mark as sent
-      </ActionButton>
-    ) : null;
-
-  const send = () =>
-    start(async () => {
-      const result = await emailProposalAction(id, { subject, body });
-      setErrors(result.errors ?? {});
-      (result.ok ? toast.success : toast.error)(result.message);
-      if (result.ok) {
-        setOpen(false);
-        router.refresh();
-      }
-    });
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button type="button" variant="outline" disabled={Boolean(blocked)} title={blocked ?? undefined}>
-          <SendIcon data-icon="inline-start" />
-          {draft ? "Send" : "Send again"}
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Send the proposal</DialogTitle>
-          <DialogDescription>It goes out in your email look, with the PDF attached and a button to their page. Change the words for this client if you like.</DialogDescription>
-        </DialogHeader>
-        <FieldGroup className="gap-4">
-          <Field data-invalid={!!errors.subject || undefined}>
-            <FieldLabel htmlFor="send-subject">Subject</FieldLabel>
-            <Input id="send-subject" value={subject} maxLength={300} onChange={(e) => setSubject(e.target.value)} aria-invalid={!!errors.subject || undefined} />
-            {errors.subject && <FieldError>{errors.subject}</FieldError>}
-          </Field>
-          <Field data-invalid={!!errors.body || undefined}>
-            <FieldLabel htmlFor="send-body">Email</FieldLabel>
-            <FormatEditor id="send-body" value={body} onChange={setBody} rows={10} invalid={!!errors.body} />
-            {errors.body && <FieldError>{errors.body}</FieldError>}
-          </Field>
-        </FieldGroup>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button type="button" variant="ghost">
-              Cancel
-            </Button>
-          </DialogClose>
-          <Button type="button" onClick={send} disabled={pending}>
-            {pending ? <Spinner data-icon="inline-start" /> : <SendIcon data-icon="inline-start" />}
-            Send with the PDF
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
