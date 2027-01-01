@@ -28,7 +28,7 @@ function must<T>(result: { data: T | null; error: { message: string } | null }):
 }
 
 const LEAD_COLUMNS =
-  "id,name,business,kind,email,phone,country,link,source,stage,package,value_usd,lost_reason,next_step,next_step_on,call_at,cal_booking_uid,token,time_zone,sole_trader,opener,research,problems,fit_score,researched_at,call_brief,call_brief_for,delivered_on,last_visit_at,site_score,created_at,updated_at,stage_changed_at";
+  "id,name,business,kind,email,phone,country,link,source,stream,brought_by,assigned_to,stage,package,value_usd,lost_reason,next_step,next_step_on,call_at,cal_booking_uid,token,time_zone,sole_trader,opener,research,problems,fit_score,researched_at,call_brief,call_brief_for,delivered_on,last_visit_at,site_score,created_at,updated_at,stage_changed_at";
 
 /* ------------------------------------------------------------------ Leads */
 
@@ -64,7 +64,10 @@ async function withValue<T extends Partial<LeadInput>>(input: T): Promise<T> {
 
 const cleanDate = <T extends { next_step_on?: string | null }>(row: T) => ({ ...row, next_step_on: row.next_step_on || null });
 
-type NewLead = Partial<LeadInput> & { name: string; call_at?: string | null; cal_booking_uid?: string | null };
+/** Who brought a lead and who works it, set from the lead form. */
+type LeadPeople = { brought_by?: number | null; assigned_to?: number | null };
+
+type NewLead = Partial<LeadInput> & LeadPeople & { name: string; call_at?: string | null; cal_booking_uid?: string | null };
 
 export async function createLead(input: NewLead, firstNote?: { kind: ActivityKind; body: string }): Promise<number> {
   const row = cleanDate(await withValue(input));
@@ -78,7 +81,7 @@ export async function createLead(input: NewLead, firstNote?: { kind: ActivityKin
 }
 
 /** Saves a lead and, if its stage changed, notes the move so the monthly numbers count it. */
-export async function updateLead(id: number, changes: Partial<LeadInput> & { call_at?: string | null; cal_booking_uid?: string | null }) {
+export async function updateLead(id: number, changes: Partial<LeadInput> & LeadPeople & { call_at?: string | null; cal_booking_uid?: string | null }) {
   const before = await getLead(id);
   if (!before) throw new Error("That lead no longer exists.");
   const row = "next_step_on" in changes ? cleanDate(changes) : changes;

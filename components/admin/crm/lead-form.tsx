@@ -12,8 +12,16 @@ type Values = Partial<Lead>;
 const options = (list: readonly (readonly [string, string, ...string[]])[]): Option[] => list.map(([value, label]) => ({ value, label }));
 const text = (value: unknown) => (value == null ? "" : String(value));
 
+/** Someone who can bring or work a lead, for the two dropdowns. */
+export type LeadPerson = { id: number; name: string; role: string; active: boolean };
+
+function peopleOptions(people: LeadPerson[], roles: string[], current: number | null | undefined, none: string): Option[] {
+  const label = (p: LeadPerson) => (p.role === "platform" ? `${p.name} (platform)` : p.name);
+  return [{ value: NONE, label: none }, ...people.filter((p) => roles.includes(p.role) && (p.active || p.id === current)).map((p) => ({ value: String(p.id), label: label(p) }))];
+}
+
 /** Adds a lead, or edits one when `lead` is given. */
-export function LeadForm({ lead, prefill, packages: deals }: { lead?: Lead; prefill?: Values; packages: [name: string, usd: number][] }) {
+export function LeadForm({ lead, prefill, packages: deals, people = [] }: { lead?: Lead; prefill?: Values; packages: [name: string, usd: number][]; people?: LeadPerson[] }) {
   const values: Values = lead ?? { source: "linkedin", stage: "new", ...Object.fromEntries(Object.entries(prefill ?? {}).filter(([, v]) => v)) };
   const packages: Option[] = [{ value: NONE, label: "Not decided" }, ...deals.map(([name, usd]) => ({ value: name, label: usd ? `${name} ($${usd.toLocaleString("en-US")})` : name }))];
   if (lead?.package && !packages.some((p) => p.value === lead.package)) packages.push({ value: lead.package, label: lead.package });
@@ -51,6 +59,25 @@ export function LeadForm({ lead, prefill, packages: deals }: { lead?: Lead; pref
           <SelectField name="package" label="Package" options={packages} defaultValue={text(values.package) || NONE} />
           <TextField name="value_usd" label="Deal value" prefix="$" inputMode="numeric" defaultValue={text(values.value_usd ?? 0)} description="Left at 0, it takes the package price." />
           <TextField name="lost_reason" label="Why it was lost" optional defaultValue={text(values.lost_reason)} maxLength={300} description="Only for lost deals: price, timing, no reply." className="md:col-span-2" />
+        </div>
+      </Section>
+
+      <Section title="People" description="Their sales start with these people on them, paid by their rules. Add people under Team and partners.">
+        <div className="grid gap-5 md:grid-cols-2">
+          <SelectField
+            name="brought_by"
+            label="Brought by"
+            options={peopleOptions(people, ["partner", "platform"], values.brought_by, "Nobody, you found them")}
+            defaultValue={values.brought_by ? String(values.brought_by) : NONE}
+            description="A partner earns commission on their sales. A platform takes its fee."
+          />
+          <SelectField
+            name="assigned_to"
+            label="Salesperson"
+            options={peopleOptions(people, ["salesperson"], values.assigned_to, "You")}
+            defaultValue={values.assigned_to ? String(values.assigned_to) : NONE}
+            description="Who works this lead and closes the sale."
+          />
         </div>
       </Section>
 

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { settingsSchema, templateSchema } from "@/lib/crm/email-schema";
 import { ACTIVITY_KINDS, leadSchema, SOURCE_KEYS } from "@/lib/crm/schema";
+import { leadPeopleFields } from "./people";
 
 /**
  * Schemas for the CRM's own forms, shared by the browser and the server
@@ -23,6 +24,7 @@ export const leadFormSchema = z.preprocess(
     value_usd: z.preprocess((v) => (v === "" ? 0 : v), leadSchema.shape.value_usd),
     /** Only when adding a lead: how you found them. */
     note: z.string().trim().max(5000, "Keep it under 5,000 characters."),
+    ...leadPeopleFields,
   }),
 );
 

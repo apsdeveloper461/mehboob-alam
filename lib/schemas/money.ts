@@ -9,7 +9,7 @@ import { LINE_KINDS, type LineKind } from "@/lib/crm/money";
 const NONE = "none";
 
 /** "$1,234.50" → 123450 cents. */
-const cents = (label: string, { min = 0 }: { min?: number } = {}) =>
+export const cents = (label: string, { min = 0 }: { min?: number } = {}) =>
   z.preprocess(
     (v) => (typeof v === "string" ? v.replace(/[,$\s]/g, "") : v),
     z.coerce
@@ -20,7 +20,7 @@ const cents = (label: string, { min = 0 }: { min?: number } = {}) =>
   );
 
 /** "2.5" or "2.5%" → 250 basis points. */
-const basisPoints = z.preprocess(
+export const basisPoints = z.preprocess(
   (v) => (typeof v === "string" ? (v.replace(/[%\s]/g, "") === "" ? "0" : v.replace(/[%\s]/g, "")) : v),
   z.coerce
     .number("Write a percentage, like 2.5.")
@@ -29,7 +29,7 @@ const basisPoints = z.preprocess(
     .transform((p) => Math.round(p * 100)),
 );
 
-const optionalId = z.preprocess((v) => (v === undefined || v === "" || v === NONE ? null : v), z.coerce.number().int().positive().nullable());
+export const optionalId = z.preprocess((v) => (v === undefined || v === "" || v === NONE ? null : v), z.coerce.number().int().positive().nullable());
 
 export const saleSchema = z.object({
   title: z.string().trim().min(1, "Say what was sold.").max(200, "Keep this under 200 characters."),

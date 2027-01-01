@@ -57,12 +57,12 @@ export function Ledger({ breakdown: b, paidCents }: { breakdown: Breakdown; paid
           <Row key={line.id ?? i} label={line.label} detail={line.percent_bp != null ? `${percent(line.percent_bp)} of sale` : lineKindLabel(line.kind)} value={line.amount} minus />
         ))}
         {b.work.map((s, i) => (
-          <Row key={`w${i}`} label={s.label} detail="work" value={s.amount} minus />
+          <Row key={`w${i}`} label={s.label} detail={s.detail?.toLowerCase() ?? "work"} value={s.amount} minus />
         ))}
         <Separator className="my-2" />
         <Row label="Net profit" value={b.net} strong />
         {b.commissions.map((s, i) => (
-          <Row key={`c${i}`} label={s.label} detail="commission" value={s.amount} minus />
+          <Row key={`c${i}`} label={s.label} detail={s.detail?.toLowerCase() ?? "commission"} value={s.amount} minus />
         ))}
         {b.commissions.length > 0 && <Separator className="my-2" />}
         <Row label="Your share" detail={b.price > 0 ? `${Math.round(b.margin * 100)}% of the sale` : undefined} value={b.yours} strong className={b.yours < 0 ? "text-destructive" : undefined} />

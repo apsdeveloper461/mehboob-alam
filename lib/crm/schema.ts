@@ -33,6 +33,15 @@ export const SOURCES = [
 ] as const;
 
 export type Source = (typeof SOURCES)[number][0];
+
+/** The three ways leads come in. Worked out by the database from the source and who brought them. */
+export const STREAMS = [
+  ["website", "Website", "Forms, bookings and unfinished forms"],
+  ["outreach", "Your outreach", "People you found and contacted"],
+  ["partner", "Partners and platforms", "Brought by a partner, Fiverr or Upwork"],
+] as const;
+export type Stream = (typeof STREAMS)[number][0];
+export const streamLabel = (stream: string) => STREAMS.find((s) => s[0] === stream)?.[1] ?? stream;
 export const SOURCE_KEYS = SOURCES.map((s) => s[0]) as [Source, ...Source[]];
 export const sourceLabel = (source: string) => SOURCES.find((s) => s[0] === source)?.[1] ?? source;
 
@@ -102,6 +111,11 @@ export type LeadInput = z.infer<typeof leadSchema>;
 
 export type Lead = Omit<LeadInput, "next_step_on"> & {
   id: number;
+  /** The partner or platform that brought them. */
+  brought_by: number | null;
+  /** The salesperson working them; empty when it's you. */
+  assigned_to: number | null;
+  stream: Stream;
   next_step_on: string | null;
   call_at: string | null;
   cal_booking_uid: string | null;

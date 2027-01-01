@@ -24,6 +24,7 @@ import { SaleForm } from "@/components/admin/crm/money-ui";
 import { FoldingSection } from "@/components/blocks/folding-section";
 import { money } from "@/lib/crm/money";
 import { leadSales, listMethods } from "@/lib/crm/sales";
+import { peopleChoices } from "@/lib/crm/people";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
@@ -39,7 +40,9 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   const [lead, history, emails, templates, sequences, enrollments, settings, look] = await Promise.all([getLead(id), listActivities(id), listEmails(id), listTemplates(), listSequences(), leadEnrollments(id), getSettings(), getLook()]);
   const offer = await getOffer();
   if (!lead) notFound();
-  const [proposals, payments, sales, methods] = await Promise.all([listProposals(id), leadPayments(id), leadSales(id), listMethods()]);
+  const [proposals, payments, sales, methods, people] = await Promise.all([listProposals(id), leadPayments(id), leadSales(id), listMethods(), peopleChoices()]);
+  const broughtBy = people.find((p) => p.id === lead.brought_by);
+  const salesperson = people.find((p) => p.id === lead.assigned_to);
   const today = todayHere();
   const showSale = proposals.length > 0 || payments.length > 0 || ["replied", "call_booked", "proposal_sent", "won"].includes(lead.stage);
   const blocked = mailReady() ? await whyNotEmail(lead, false) : "Email isn't set up yet. See Sales → Email.";
@@ -87,6 +90,16 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
         <span>
           Next: <DueText lead={lead} />
         </span>
+        {broughtBy && (
+          <Link href={`/admin/crm/people/${broughtBy.id}`} className="link">
+            Brought by {broughtBy.name}
+          </Link>
+        )}
+        {salesperson && (
+          <Link href={`/admin/crm/people/${salesperson.id}`} className="link">
+            Worked by {salesperson.name}
+          </Link>
+        )}
         <span className="ml-auto">
           <StepDone lead={lead} />
         </span>
@@ -137,7 +150,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
                   ))}
                 </ul>
               )}
-              <FoldingSection title={sales.length ? "Record another sale" : "Record a sale"} description="It starts with your payment method's fees and your tax, from Money settings." defaultOpen={!sales.length && lead.stage === "won"}>
+              <FoldingSection title={sales.length ? "Record another sale" : "Record a sale"} description="It starts with your payment method's fees, your tax, and the people on this lead with their pay rules." defaultOpen={!sales.length && lead.stage === "won"}>
                 <SaleForm
                   action={recordSaleAction.bind(null, lead.id)}
                   sale={{ title: lead.package ? `${lead.package} for ${lead.business || lead.name}` : "", price_cents: sales.length ? 0 : lead.value_usd * 100, closed_on: today, package: lead.package, payment_method_id: null, note: "" }}
@@ -153,7 +166,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               <Delivered leadId={lead.id} deliveredOn={lead.delivered_on} today={today} />
             </Section>
           )}
-          <LeadForm lead={lead} packages={dealPackages(offer)} />
+          <LeadForm lead={lead} packages={dealPackages(offer)} people={people} />
           <Section title="Personal links">
             <PersonalLinks prices={personalLink(lead)} work={personalLink(lead, "/work")} lastVisit={lead.last_visit_at} />
           </Section>

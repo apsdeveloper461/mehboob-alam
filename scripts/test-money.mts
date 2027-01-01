@@ -1,7 +1,7 @@
 // Checks the money maths against worked examples: npm run test:money
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { breakdown, lineAmount, money, owedSoFar, shareAmount, type MoneyLine, type Rule } from "../lib/crm/money.ts";
+import { balance, breakdown, describeRule, lineAmount, money, owedSoFar, shareAmount, shareOwed, ZERO_RULE, type MoneyLine, type Rule } from "../lib/crm/money.ts";
 
 const pct = (kind: MoneyLine["kind"], label: string, p: number): MoneyLine => ({ kind, label, percent_bp: Math.round(p * 100), amount_cents: null });
 const fixed = (kind: MoneyLine["kind"], label: string, dollars: number): MoneyLine => ({ kind, label, percent_bp: null, amount_cents: Math.round(dollars * 100) });
@@ -94,4 +94,30 @@ test("a sale that loses money shows it and pays no percentage commission", () =>
 
 test("percentages round to the nearest cent", () => {
   assert.equal(lineAmount({ percent_bp: 275, amount_cents: null }, 33_333), 917);
+});
+
+test("developer pay is owed only once the work is delivered", () => {
+  assert.equal(shareOwed(30_000, "on_delivery", "in_progress", 150_000, 150_000), 0);
+  assert.equal(shareOwed(30_000, "on_delivery", "delivered", 0, 150_000), 30_000);
+  assert.equal(shareOwed(11_050, "as_client_pays", "todo", 75_000, 150_000), 5_525);
+});
+
+test("a person's balance: earned, owed now, paid, and still to come", () => {
+  const b = balance(
+    [
+      { amount: 11_050, owed: 5_525 },
+      { amount: 7_100, owed: 7_100 },
+    ],
+    [5_000],
+  );
+  assert.deepEqual(b, { earned: 18_150, owed: 12_625, paid: 5_000, toPay: 7_625, ahead: 0, toCome: 5_525 });
+  assert.equal(balance([{ amount: 1_000, owed: 0 }], [2_000]).ahead, 2_000);
+});
+
+test("rules in plain words", () => {
+  assert.equal(describeRule(partner("net")), "10% of net profit when the sale price is under $1,000, then 5% from $1,000");
+  assert.equal(describeRule(salesperson), "10% of net profit");
+  assert.equal(describeRule({ type: "fixed", amount_cents: 30_000 }), "$300 per sale");
+  assert.equal(describeRule(ZERO_RULE), "Nothing yet, no pay rule was set");
+  assert.equal(describeRule(null), "No rule set");
 });
