@@ -18,6 +18,12 @@ import { leadPayments, listProposals, personalLink, proposalUrl } from "@/lib/cr
 import { getOffer } from "@/lib/content";
 import { Card, CardContent } from "@/components/ui/card";
 import { dealPackages, packagesOf } from "@/lib/offer";
+import Link from "next/link";
+import { recordSaleAction } from "@/app/admin/money-actions";
+import { SaleForm } from "@/components/admin/crm/money-ui";
+import { FoldingSection } from "@/components/blocks/folding-section";
+import { money } from "@/lib/crm/money";
+import { leadSales, listMethods } from "@/lib/crm/sales";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
@@ -33,7 +39,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   const [lead, history, emails, templates, sequences, enrollments, settings, look] = await Promise.all([getLead(id), listActivities(id), listEmails(id), listTemplates(), listSequences(), leadEnrollments(id), getSettings(), getLook()]);
   const offer = await getOffer();
   if (!lead) notFound();
-  const [proposals, payments] = await Promise.all([listProposals(id), leadPayments(id)]);
+  const [proposals, payments, sales, methods] = await Promise.all([listProposals(id), leadPayments(id), leadSales(id), listMethods()]);
   const today = todayHere();
   const showSale = proposals.length > 0 || payments.length > 0 || ["replied", "call_booked", "proposal_sent", "won"].includes(lead.stage);
   const blocked = mailReady() ? await whyNotEmail(lead, false) : "Email isn't set up yet. See Sales → Email.";
@@ -114,6 +120,32 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               <div className="mt-5 border-t border-ink/10 pt-5">
                 <AddPayment leadId={lead.id} />
               </div>
+            </Section>
+          )}
+          {(showSale || sales.length > 0) && (
+            <Section id="sales" title="Sales" description={sales.length ? "Open a sale to see its fees, costs and what's left for you." : "Record the deal once it's closed, to work out what it really earned."}>
+              {sales.length > 0 && (
+                <ul className="mb-5 flex flex-col divide-y">
+                  {sales.map((s) => (
+                    <li key={s.id}>
+                      <Link href={`/admin/crm/sales/${s.id}`} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2.5 hover:underline">
+                        <span className="min-w-0 flex-1 font-semibold">{s.title}</span>
+                        <span className="tabular-nums">{money(s.price_cents)} sale</span>
+                        <span className="tabular-nums text-muted-foreground">{money(s.money.yours)} yours</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <FoldingSection title={sales.length ? "Record another sale" : "Record a sale"} description="It starts with your payment method's fees and your tax, from Money settings." defaultOpen={!sales.length && lead.stage === "won"}>
+                <SaleForm
+                  action={recordSaleAction.bind(null, lead.id)}
+                  sale={{ title: lead.package ? `${lead.package} for ${lead.business || lead.name}` : "", price_cents: sales.length ? 0 : lead.value_usd * 100, closed_on: today, package: lead.package, payment_method_id: null, note: "" }}
+                  methods={methods}
+                  packages={packagesOf(offer).map((p) => p.name)}
+                  submitLabel="Record sale"
+                />
+              </FoldingSection>
             </Section>
           )}
           {(lead.stage === "won" || lead.delivered_on) && (

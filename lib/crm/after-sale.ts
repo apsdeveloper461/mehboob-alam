@@ -15,6 +15,7 @@ import { addDraft, getLook, onJob, onPass } from "./email";
 import { mailReady, sendMail } from "./mail";
 import { siteCheckReport } from "@/lib/emails";
 import { checkSite, type SiteReport } from "./site-check";
+import { createSale, latestSaleId } from "./sales";
 import { firstName } from "./email-schema";
 import { todayHere, type Lead, type Stage } from "./schema";
 
@@ -236,6 +237,9 @@ export async function acceptProposal(token: string, name: string) {
       .from("crm_payments")
       .insert(parts.map((part, i) => ({ lead_id: p.lead_id, proposal_id: p.id, label: part.label, amount_usd: part.amount, status: i === 0 ? "invoiced" : "planned", due_on: i === 0 ? addDays(3) : null }))),
   );
+  // The accepted deal becomes a sale with its own money breakdown. A problem here
+  // never stops the client's acceptance; the sale can be recorded by hand.
+  await createSale(p.lead_id, { title: p.title, price_cents: p.price_usd * 100, closed_on: todayHere(), package: p.package, payment_method_id: null, note: "" }, p.id).catch((error) => console.error("Could not record the sale", error));
   await addActivities([{ lead_id: p.lead_id, kind: "proposal", body: `Accepted by ${name}: ${p.title}, $${p.price_usd.toLocaleString("en-US")}. Payments planned: ${parts.map((x) => `${x.label} $${x.amount.toLocaleString("en-US")}`).join("; ")}.` }]);
   await updateLead(p.lead_id, { next_step: "Send the first invoice and start the work", next_step_on: todayHere() });
   return p;
@@ -277,8 +281,10 @@ export async function allPayments(): Promise<(Payment & { lead_name: string; lea
   return rows.map(({ crm_leads, ...p }) => ({ ...p, lead_name: crm_leads?.name ?? "", lead_business: crm_leads?.business ?? "" }));
 }
 
+/** A payment added on the lead page pays for the lead's newest sale, if there is one. */
 export async function addPayment(leadId: number, input: z.infer<typeof paymentSchema>) {
-  must(await db().from("crm_payments").insert({ lead_id: leadId, label: input.label, amount_usd: input.amount_usd, due_on: input.due_on || null, status: input.status }));
+  const saleId = await latestSaleId(leadId).catch(() => null);
+  must(await db().from("crm_payments").insert({ lead_id: leadId, sale_id: saleId, label: input.label, amount_usd: input.amount_usd, due_on: input.due_on || null, status: input.status }));
   await addActivities([{ lead_id: leadId, kind: "payment", body: `${input.status === "invoiced" ? "Invoiced" : "Planned"}: ${input.label}, $${input.amount_usd.toLocaleString("en-US")}${input.due_on ? `, due ${input.due_on}` : ""}.` }]);
 }
 
