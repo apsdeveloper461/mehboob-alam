@@ -248,6 +248,86 @@ export function PaymentsSkeleton() {
   );
 }
 
+/** A list of money lines: a name with a line under it, then the amount and two small buttons. */
+function MoneyRows({ rows }: { rows: number }) {
+  return (
+    <div className="flex flex-col divide-y">
+      {range(rows).map((i) => (
+        <div key={i} className="flex items-center gap-4 py-2.5">
+          <div className="flex flex-1 flex-col gap-1.5">
+            <Skeleton className="h-4 w-36" />
+            <Skeleton className="h-3.5 w-52 max-w-full" />
+          </div>
+          <Skeleton className="h-4 w-16" />
+          <Skeleton className="size-8 rounded-md" />
+          <Skeleton className="size-8 rounded-md" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Sales: four month totals, then the table of sales. */
+export function SalesSkeleton() {
+  return (
+    <CrmPage lines={2}>
+      <StatGridSkeleton />
+      <TableSkeleton rows={6} columns={6} />
+    </CrmPage>
+  );
+}
+
+/** One sale: where the money goes beside its lines, then payments and details. */
+export function SaleSkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={1} lines={1} />
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <SectionSkeleton hint>
+          <div className="flex flex-col gap-3">
+            {range(6).map((i) => (
+              <div key={i} className="flex justify-between gap-4">
+                <Skeleton className={cn("h-4", i === 0 || i === 4 ? "w-28" : "w-44")} />
+                <Skeleton className="h-4 w-16" />
+              </div>
+            ))}
+          </div>
+          <Skeleton className="h-16 w-full" />
+        </SectionSkeleton>
+        <SectionSkeleton hint>
+          <MoneyRows rows={3} />
+          <Fields count={4} />
+        </SectionSkeleton>
+      </div>
+      <SectionSkeleton hint>
+        <MoneyRows rows={2} />
+      </SectionSkeleton>
+      <SectionSkeleton hint>
+        <Field />
+        <Fields count={4} />
+      </SectionSkeleton>
+    </Loading>
+  );
+}
+
+/** Money settings: payment methods beside the tax. */
+export function MoneySettingsSkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={1} lines={2} />
+      <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+        <SectionSkeleton hint>
+          <MoneyRows rows={3} />
+          <Fields count={3} columns={3} />
+        </SectionSkeleton>
+        <SectionSkeleton hint>
+          <Field className="w-48" />
+        </SectionSkeleton>
+      </div>
+    </Loading>
+  );
+}
+
 export function LeadsSkeleton() {
   return (
     <CrmPage>

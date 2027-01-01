@@ -11,6 +11,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "test:money": "node --test scripts/test-money.mts",
     "admin:password": "node scripts/set-admin-password.mjs",
     "admin:analytics": "node scripts/connect-analytics.mjs",
     "covers": "node scripts/covers/build.mjs",

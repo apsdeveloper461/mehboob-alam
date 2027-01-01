@@ -1,0 +1,133 @@
+/**
+ * All the money maths in one place: admin pages, portals and reports use only this,
+ * so a sale's numbers are the same everywhere.
+ *
+ * Pure on purpose (no database, no imports), so `npm run test:money` can check it.
+ * Money is in cents and percentages in basis points: 1% = 100 bp.
+ */
+
+export type LineKind = "platform_fee" | "transaction_fee" | "withdrawal_fee" | "government_tax" | "project_cost" | "other";
+
+/** A fee, tax or cost on a sale: a percentage of the sale price, or a fixed amount. */
+export type MoneyLine = { id?: number; kind: LineKind; label: string; percent_bp: number | null; amount_cents: number | null };
+
+/** The order lines are shown in, and what each kind is called. */
+export const LINE_KINDS: [LineKind, string][] = [
+  ["platform_fee", "Platform fee"],
+  ["transaction_fee", "Transaction fee"],
+  ["withdrawal_fee", "Withdrawal fee"],
+  ["government_tax", "Government tax"],
+  ["project_cost", "Project cost"],
+  ["other", "Other"],
+];
+export const lineKindLabel = (kind: string) => LINE_KINDS.find(([k]) => k === kind)?.[1] ?? kind;
+
+/** Fees and taxes take money on its way to you; costs are what the work itself needed. */
+export const FEE_KINDS: LineKind[] = ["platform_fee", "transaction_fee", "withdrawal_fee"];
+export const TAX_KINDS: LineKind[] = ["government_tax"];
+
+/** What a line takes from a sale of this price. Percentages round to the nearest cent. */
+export const lineAmount = (line: Pick<MoneyLine, "percent_bp" | "amount_cents">, priceCents: number) =>
+  line.amount_cents != null ? line.amount_cents : Math.round((priceCents * (line.percent_bp ?? 0)) / 10_000);
+
+/* ----------------------------------------------------------- Pay rules */
+
+/** One step of a percentage rule. `min` counts in, `max` doesn't: 0 to 100000 is "under $1,000". */
+export type Step = { min_cents: number; max_cents: number | null; percent_bp: number };
+
+export type Rule =
+  | { type: "fixed"; amount_cents: number }
+  | {
+      type: "percent";
+      steps: Step[];
+      /** Which amount picks the step. */
+      condition_on: "price" | "net";
+      /** Which amount the step's percentage is taken from. */
+      paid_on: "price" | "net";
+    };
+
+/** The step an amount falls in, or null when no step covers it. */
+export function pickStep(steps: Step[], amountCents: number): Step | null {
+  return steps.find((s) => amountCents >= s.min_cents && (s.max_cents == null || amountCents < s.max_cents)) ?? null;
+}
+
+/**
+ * What one person earns from a sale by their rule. One step applies to the whole
+ * amount (it is not split into parts), and nobody earns less than nothing.
+ */
+export function shareAmount(rule: Rule, priceCents: number, netCents: number): number {
+  if (rule.type === "fixed") return Math.max(0, rule.amount_cents);
+  const step = pickStep(rule.steps, rule.condition_on === "price" ? priceCents : netCents);
+  if (!step) return 0;
+  const base = rule.paid_on === "price" ? priceCents : netCents;
+  return Math.max(0, Math.round((base * step.percent_bp) / 10_000));
+}
+
+/** A share on a sale. Work shares (developers, helpers) are costs and come off before net profit. */
+export type Share = { id?: number; label: string; rule: Rule; is_cost: boolean; amount_cents?: number | null };
+
+/* ----------------------------------------------------------- Breakdown */
+
+export type Breakdown = {
+  price: number;
+  lines: (MoneyLine & { amount: number })[];
+  fees: number;
+  taxes: number;
+  costs: number;
+  /** Developers and helpers paid for the work. */
+  work: (Share & { amount: number })[];
+  workTotal: number;
+  net: number;
+  /** Partners and salespeople, paid after net profit. */
+  commissions: (Share & { amount: number })[];
+  commissionTotal: number;
+  /** What is left for you. Can be below zero when a sale loses money. */
+  yours: number;
+  /** Your share as a part of the sale price, 0 to 1 (0 for a free sale). */
+  margin: number;
+};
+
+/**
+ * Sale price, then fees, taxes, project costs and work, gives net profit; then
+ * commissions, gives your share. A share with a set `amount_cents` uses that amount
+ * (changed by hand on the sale); otherwise its rule works it out.
+ */
+export function breakdown(priceCents: number, lines: MoneyLine[], shares: Share[] = []): Breakdown {
+  const priced = lines.map((line) => ({ ...line, amount: lineAmount(line, priceCents) }));
+  const sum = (kinds: LineKind[] | null) => priced.filter((l) => (kinds ? kinds.includes(l.kind) : !FEE_KINDS.includes(l.kind) && !TAX_KINDS.includes(l.kind))).reduce((total, l) => total + l.amount, 0);
+  const fees = sum(FEE_KINDS);
+  const taxes = sum(TAX_KINDS);
+  const costs = sum(null);
+
+  // Work is paid before net profit, so its rule can only use the sale price.
+  const work = shares.filter((s) => s.is_cost).map((s) => ({ ...s, amount: s.amount_cents ?? shareAmount(s.rule, priceCents, priceCents) }));
+  const workTotal = work.reduce((total, s) => total + s.amount, 0);
+  const net = priceCents - fees - taxes - costs - workTotal;
+
+  const commissions = shares.filter((s) => !s.is_cost).map((s) => ({ ...s, amount: s.amount_cents ?? shareAmount(s.rule, priceCents, Math.max(0, net)) }));
+  const commissionTotal = commissions.reduce((total, s) => total + s.amount, 0);
+  const yours = net - commissionTotal;
+  return { price: priceCents, lines: priced, fees, taxes, costs, work, workTotal, net, commissions, commissionTotal, yours, margin: priceCents > 0 ? yours / priceCents : 0 };
+}
+
+/**
+ * How much of a share is owed so far. Paid in step with the client: when half the
+ * sale price has come in, half the share is owed. Never more than the share.
+ */
+export function owedSoFar(shareCents: number, paidCents: number, priceCents: number): number {
+  if (priceCents <= 0) return paidCents > 0 ? shareCents : 0;
+  return Math.min(shareCents, Math.round((shareCents * Math.max(0, paidCents)) / priceCents));
+}
+
+/* ------------------------------------------------------------- Display */
+
+/** $1,234.50, or $1,234 when there are no cents. Negative amounts get a minus sign. */
+export function money(cents: number) {
+  const sign = cents < 0 ? "−" : "";
+  const abs = Math.abs(cents);
+  const whole = abs % 100 === 0;
+  return `${sign}$${(abs / 100).toLocaleString("en-US", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
+}
+
+/** 2.5% from 250 bp. */
+export const percent = (bp: number) => `${(bp / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}%`;
