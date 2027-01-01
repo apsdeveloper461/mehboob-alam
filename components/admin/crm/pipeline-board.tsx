@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
 import { moveLead } from "@/app/admin/crm-actions";
 import { STAGES, formatWhen, usd, type Lead, type Stage } from "@/lib/crm/schema";
+import { SelectBox } from "@/components/blocks/select-box";
 import { DueText } from "./bits";
 
 /** Cards in columns. Drag a card to another column, or use its menu, to move it. */
@@ -79,20 +80,14 @@ export function PipelineBoard({ leads }: { leads: Lead[] }) {
                         </p>
                       )}
                       <p className="mt-1.5 text-sm">{lead.call_at && new Date(lead.call_at) > new Date() ? <span className="font-semibold">Call {formatWhen(lead.call_at)}</span> : <DueText lead={lead} />}</p>
-                      <label className="mt-2 flex items-center gap-2 text-sm text-ink-soft">
-                        <span className="sr-only">Move {lead.name} to</span>
-                        <select
-                          value={lead.stage}
-                          onChange={(e) => send(lead.id, e.target.value as Stage)}
-                          className="w-full rounded border border-line bg-white px-2 py-1 text-sm text-ink"
-                        >
-                          {STAGES.map(([value, text]) => (
-                            <option key={value} value={value}>
-                              {value === lead.stage ? text : `Move to ${text}`}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                      <SelectBox
+                        size="sm"
+                        className="mt-2"
+                        aria-label={`Move ${lead.name} to`}
+                        value={lead.stage}
+                        onValueChange={(v) => send(lead.id, v as Stage)}
+                        options={STAGES.map(([value, text]) => ({ value, label: value === lead.stage ? text : `Move to ${text}` }))}
+                      />
                     </li>
                   ))}
                 </ul>

@@ -8,7 +8,7 @@ import { saveLookAction, sendTestEmail } from "@/app/admin/email-actions";
 import { Button } from "@/components/ui/button";
 import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { SelectBox } from "@/components/blocks/select-box";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { fillIn, SAMPLE_VALUES, type FillValues } from "@/lib/crm/email-schema";
@@ -163,41 +163,19 @@ export function LookEditor({ saved, ready }: { saved: Look; ready: boolean }) {
           <div className="grid grid-cols-2 gap-4">
             <Field>
               <FieldLabel htmlFor="look-colour">Logo colour</FieldLabel>
-              <NativeSelect id="look-colour" value={look.logoColour} disabled={look.logo === "none" || singleColour(look.logo)} onChange={(e) => set("logoColour", e.target.value as Look["logoColour"])}>
-                {LOGO_COLOURS.map(([value, label]) => (
-                  <NativeSelectOption key={value} value={value}>
-                    {label}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+              <SelectBox id="look-colour" value={look.logoColour} disabled={look.logo === "none" || singleColour(look.logo)} onValueChange={(v) => set("logoColour", v as Look["logoColour"])} options={LOGO_COLOURS.map(([value, label]) => ({ value, label }))} />
             </Field>
             <Field>
               <FieldLabel htmlFor="look-size">Size</FieldLabel>
-              <NativeSelect id="look-size" value={look.logoSize} onChange={(e) => set("logoSize", e.target.value as Look["logoSize"])}>
-                {LOGO_SIZES.map(([value, label]) => (
-                  <NativeSelectOption key={value} value={value}>
-                    {label}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+              <SelectBox id="look-size" value={look.logoSize} onValueChange={(v) => set("logoSize", v as Look["logoSize"])} options={LOGO_SIZES.map(([value, label]) => ({ value, label }))} />
             </Field>
             <Field>
               <FieldLabel htmlFor="look-bg">Behind the logo</FieldLabel>
-              <NativeSelect id="look-bg" value={look.headerBg} onChange={(e) => set("headerBg", e.target.value as Look["headerBg"])}>
-                {HEADER_BACKGROUNDS.map(([value, label]) => (
-                  <NativeSelectOption key={value} value={value}>
-                    {label}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+              <SelectBox id="look-bg" value={look.headerBg} onValueChange={(v) => set("headerBg", v as Look["headerBg"])} options={HEADER_BACKGROUNDS.map(([value, label]) => ({ value, label }))} />
             </Field>
             <Field>
               <FieldLabel htmlFor="look-align">Position</FieldLabel>
-              <NativeSelect id="look-align" value={look.align} onChange={(e) => set("align", e.target.value as Look["align"])}>
-                <NativeSelectOption value="auto">Best for this logo ({bestAlign(look) === "center" ? "centre" : "left"})</NativeSelectOption>
-                <NativeSelectOption value="left">Left</NativeSelectOption>
-                <NativeSelectOption value="center">Centre</NativeSelectOption>
-              </NativeSelect>
+              <SelectBox id="look-align" value={look.align} onValueChange={(v) => set("align", v as Look["align"])} options={[{ value: "auto", label: `Best for this logo (${bestAlign(look) === "center" ? "centre" : "left"})` }, { value: "left", label: "Left" }, { value: "center", label: "Centre" }]} />
             </Field>
           </div>
           <Field data-invalid={!!errors.logoUrl || undefined}>
@@ -218,13 +196,7 @@ export function LookEditor({ saved, ready }: { saved: Look; ready: boolean }) {
           </div>
           <Field>
             <FieldLabel htmlFor="look-font">Font</FieldLabel>
-            <NativeSelect id="look-font" value={look.font} onChange={(e) => set("font", e.target.value as Look["font"])}>
-              {FONTS.map(([value, label]) => (
-                <NativeSelectOption key={value} value={value}>
-                  {label}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+            <SelectBox id="look-font" value={look.font} onValueChange={(v) => set("font", v as Look["font"])} options={FONTS.map(([value, label]) => ({ value, label }))} />
             <FieldDescription>Apple Mail and iPhone show Mona Sans; Gmail and Outlook fall back to their own clean font.</FieldDescription>
           </Field>
           <Field orientation="horizontal">
@@ -283,14 +255,7 @@ export function LookEditor({ saved, ready }: { saved: Look; ready: boolean }) {
         <div className="flex flex-wrap items-end gap-3">
           <Field className="min-w-0 flex-1">
             <FieldLabel htmlFor="look-sample">Preview</FieldLabel>
-            <NativeSelect id="look-sample" value={showing} onChange={(e) => setShowing(e.target.value)} className="w-full">
-              <NativeSelectOption value="template">An email written from a template</NativeSelectOption>
-              {samples.map((s) => (
-                <NativeSelectOption key={s.id} value={s.id}>
-                  {s.email.subject}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+            <SelectBox id="look-sample" value={showing} onValueChange={setShowing} options={[{ value: "template", label: "An email written from a template" }, ...samples.map((s) => ({ value: s.id, label: s.email.subject }))]} />
           </Field>
           <TestButton input={showing === "template" ? { kind: "written", ...TEMPLATE_SAMPLE } : { kind: "sample", id: showing }} look={safe} disabled={!ready} />
         </div>

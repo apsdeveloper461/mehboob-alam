@@ -1,4 +1,4 @@
-import { Stat } from "@/components/admin/charts";
+import { StatCard } from "@/components/blocks/page";
 import { PageTitle } from "@/components/admin/panel";
 import { CrmSetup, CrmTabs } from "@/components/admin/crm/bits";
 import { PaymentsTable } from "@/components/admin/crm/payments-table";
@@ -27,10 +27,10 @@ export default async function PaymentsPage() {
       <PageTitle title="Payments">What&rsquo;s owed, what&rsquo;s late and what came in. Money is taken outside the site; this keeps track and drafts reminders.</PageTitle>
       <CrmTabs current="pipeline" />
       <StatGrid className="mb-6">
-        <Stat label="Owed now" value={usd(sum(owed))} detail={`${owed.length} invoice${owed.length === 1 ? "" : "s"}`} />
-        <Stat label="Late" value={usd(sum(late))} detail={late.length ? "A reminder draft waits in Approve emails" : "Nothing late"} />
-        <Stat label="Still to invoice" value={usd(sum(planned))} detail="Planned parts of accepted work" />
-        <Stat label="Paid this month" value={usd(sum(paidMonth))} detail={`${paidMonth.length} payment${paidMonth.length === 1 ? "" : "s"}`} />
+        <StatCard label="Owed now" value={usd(sum(owed))} detail={`${owed.length} invoice${owed.length === 1 ? "" : "s"}`} />
+        <StatCard label="Late" value={usd(sum(late))} detail={late.length ? "A reminder draft waits in Approve emails" : "Nothing late"} />
+        <StatCard label="Still to invoice" value={usd(sum(planned))} detail="Planned parts of accepted work" />
+        <StatCard label="Paid this month" value={usd(sum(paidMonth))} detail={`${paidMonth.length} payment${paidMonth.length === 1 ? "" : "s"}`} />
       </StatGrid>
       <PaymentsTable payments={payments} today={today} />
     </>

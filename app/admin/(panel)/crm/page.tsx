@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { BarList, ColumnChart, Stat, type Point } from "@/components/admin/charts";
+import { BarList, ColumnChart, type Column } from "@/components/blocks/charts";
+import { Section, StatCard } from "@/components/blocks/page";
 import { count } from "@/lib/format";
 import { PageTitle } from "@/components/admin/panel";
 import { CrmSetup, CrmTabs, LeadRow } from "@/components/admin/crm/bits";
@@ -13,18 +14,18 @@ export const metadata = { title: "Sales today" };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const LONG_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-function monthPoints(trend: MonthPoint[], key: keyof Omit<MonthPoint, "month">): Point[] {
+function monthPoints(trend: MonthPoint[], key: keyof Omit<MonthPoint, "month">): Column[] {
   return trend.map((t) => {
     const [y, m] = t.month.split("-").map(Number);
-    return { key: t.month, short: MONTHS[m - 1], long: `${LONG_MONTHS[m - 1]} ${y}`, value: t[key] };
+    return { key: t.month, short: MONTHS[m - 1], long: `${LONG_MONTHS[m - 1]} ${y}`, [key]: t[key] };
   });
 }
 
-const TREND: [key: keyof typeof TARGETS, title: string, unit: [string, string]][] = [
-  ["messages", "Messages sent", ["message", "messages"]],
-  ["leads", "New leads", ["lead", "leads"]],
-  ["calls", "Calls booked", ["call", "calls"]],
-  ["clients", "Clients won", ["client", "clients"]],
+const TREND: [key: keyof typeof TARGETS, title: string][] = [
+  ["messages", "Messages sent"],
+  ["leads", "New leads"],
+  ["calls", "Calls booked"],
+  ["clients", "Clients won"],
 ];
 
 export default async function SalesToday() {
@@ -81,19 +82,18 @@ export default async function SalesToday() {
           {LONG_MONTHS[m - 1]} against the plan{month.wonUsd > 0 && <span className="font-semibold text-ink-soft">, {usd(month.wonUsd)} won</span>}
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Stat label="Messages sent" value={count(month.messages)} detail={`of ${count(TARGETS.messages)}, about ${dailyGoal} a day`} progress={month.messages / TARGETS.messages} />
-          <Stat label="New leads" value={count(month.leads)} detail={`of ${TARGETS.leads}`} progress={month.leads / TARGETS.leads} href="/admin/crm/leads" />
-          <Stat label="Calls booked" value={count(month.calls)} detail={`of ${TARGETS.calls}`} progress={month.calls / TARGETS.calls} />
-          <Stat label="Clients won" value={count(month.clients)} detail={`of ${TARGETS.clients}`} progress={month.clients / TARGETS.clients} href="/admin/crm/leads?stage=won" />
+          <StatCard label="Messages sent" value={count(month.messages)} detail={`of ${count(TARGETS.messages)}, about ${dailyGoal} a day`} progress={month.messages / TARGETS.messages} />
+          <StatCard label="New leads" value={count(month.leads)} detail={`of ${TARGETS.leads}`} progress={month.leads / TARGETS.leads} href="/admin/crm/leads" />
+          <StatCard label="Calls booked" value={count(month.calls)} detail={`of ${TARGETS.calls}`} progress={month.calls / TARGETS.calls} />
+          <StatCard label="Clients won" value={count(month.clients)} detail={`of ${TARGETS.clients}`} progress={month.clients / TARGETS.clients} href="/admin/crm/leads?stage=won" />
         </div>
       </section>
 
       <div className="mb-8 grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="space-y-6">
-          <section className="rounded-lg bg-paper p-5 md:p-7">
-            <h2 className="text-xl font-bold">Follow up today</h2>
+          <Section title="Follow up today">
             {late.length + now.length === 0 ? (
-              <p className="mt-3 text-ink-soft">Nothing due. Send some outreach, or give your open leads a next step.</p>
+              <p className="text-ink-soft">Nothing due. Send some outreach, or give your open leads a next step.</p>
             ) : (
               <ul className="mt-3">
                 {[...late, ...now].map((lead) => (
@@ -101,31 +101,27 @@ export default async function SalesToday() {
                 ))}
               </ul>
             )}
-          </section>
+          </Section>
 
           {noStep.length > 0 && (
-            <section className="rounded-lg bg-paper p-5 md:p-7">
-              <h2 className="text-xl font-bold">Open leads with no next step</h2>
-              <p className="mt-1 text-ink-soft">Give each one a date, so it doesn&rsquo;t go cold.</p>
+            <Section title="Open leads with no next step" description={<>Give each one a date, so it doesn&rsquo;t go cold.</>}>
               <ul className="mt-3">
                 {noStep.map((lead) => (
                   <LeadRow key={lead.id} lead={lead} />
                 ))}
               </ul>
-            </section>
+            </Section>
           )}
         </div>
 
         <div className="space-y-6">
-          <section className="rounded-lg bg-paper p-5 md:p-7">
-            <h2 className="mb-4 text-xl font-bold">Outreach</h2>
+          <Section title="Outreach">
             <OutreachButtons today={sentToday} />
-          </section>
+          </Section>
 
-          <section className="rounded-lg bg-paper p-5 md:p-7">
-            <h2 className="text-xl font-bold">Calls this week</h2>
+          <Section title="Calls this week">
             {calls.length === 0 ? (
-              <p className="mt-3 text-ink-soft">No calls booked. Bookings from Cal.com appear here by themselves.</p>
+              <p className="text-ink-soft">No calls booked. Bookings from Cal.com appear here by themselves.</p>
             ) : (
               <ul className="mt-3 space-y-2">
                 {calls.map((lead) => (
@@ -138,51 +134,42 @@ export default async function SalesToday() {
                 ))}
               </ul>
             )}
-          </section>
+          </Section>
         </div>
       </div>
 
-      <section aria-labelledby="outreach-trend" className="mb-6 rounded-lg bg-paper p-5 md:p-7">
-        <h2 id="outreach-trend" className="text-xl font-bold">
-          Messages sent, last 30 days
-        </h2>
-        <p className="mt-1 text-ink-soft">The dashed line is the pace that reaches {count(TARGETS.messages)} in a month.</p>
+      <Section title="Messages sent, last 30 days" description={`The dashed line is the pace that reaches ${count(TARGETS.messages)} in a month.`} className="mb-6">
         <ColumnChart
           label="Messages sent each day for the last 30 days"
-          unit={["message", "messages"]}
+          series={[{ key: "sent", label: "Messages" }]}
           target={{ value: dailyGoal, name: "Daily pace" }}
-          points={daily.map(({ day, sent }) => {
+          data={daily.map(({ day, sent }) => {
             const [y, mm, dd] = day.split("-").map(Number);
-            return { key: day, short: `${dd} ${MONTHS[mm - 1]}`, long: new Date(Date.UTC(y, mm - 1, dd)).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }), value: sent };
+            return { key: day, short: `${dd} ${MONTHS[mm - 1]}`, long: new Date(Date.UTC(y, mm - 1, dd)).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }), sent };
           })}
         />
-      </section>
+      </Section>
 
       <section aria-labelledby="months" className="mb-6">
         <h2 id="months" className="mb-4 text-xl font-bold">
           The last six months
         </h2>
         <div className="grid gap-6 md:grid-cols-2">
-          {TREND.map(([key, title, unit]) => (
-            <div key={key} className="rounded-lg bg-paper p-5 md:p-6">
-              <h3 className="font-bold">{title}</h3>
-              <ColumnChart label={`${title} each month`} unit={unit} height="h-32" target={{ value: TARGETS[key], name: "Target" }} points={monthPoints(trend, key)} />
-            </div>
+          {TREND.map(([key, title]) => (
+            <Section key={key} title={title}>
+              <ColumnChart label={`${title} each month`} series={[{ key, label: title }]} height={160} target={{ value: TARGETS[key], name: "Target" }} data={monthPoints(trend, key)} />
+            </Section>
           ))}
         </div>
       </section>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <section className="rounded-lg bg-paper p-5 md:p-7">
-          <h2 className="text-xl font-bold">Leads by stage</h2>
-          <p className="mb-3 mt-1 text-ink-soft">Every lead you have, with the deal value in each stage.</p>
+        <Section title="Leads by stage" description="Every lead you have, with the deal value in each stage.">
           <BarList rows={funnel} empty="No leads yet." />
-        </section>
-        <section className="rounded-lg bg-paper p-5 md:p-7">
-          <h2 className="text-xl font-bold">Where leads come from</h2>
-          <p className="mb-3 mt-1 text-ink-soft">Spend more time on the sources that bring wins.</p>
+        </Section>
+        <Section title="Where leads come from" description="Spend more time on the sources that bring wins.">
           <BarList rows={sources} empty="No leads yet. Sources show up here as you add them." />
-        </section>
+        </Section>
       </div>
     </>
   );

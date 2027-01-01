@@ -6,6 +6,7 @@ import { analyticsConnected, readAnalytics, type Problem, type Row } from "@/lib
 import { DIMENSION_KEYS, NONE, parseQuery, type Dimension, type Query } from "@/lib/analytics-query";
 import { requireAdmin } from "@/lib/auth";
 import { getContent } from "@/lib/content";
+import { Button } from "@/components/ui/button";
 import { toolPages } from "@/lib/tools";
 
 export const metadata = { title: "Analytics" };
@@ -63,9 +64,11 @@ async function Report({ query }: { query: Query }) {
     const [title, text] = PROBLEMS[result.problem];
     return (
       <Panel title={title} hint={text}>
-        <a href="/admin/analytics" className="btn btn-line">
+        <Button asChild variant="outline">
+          <a href="/admin/analytics">
           Try again
         </a>
+        </Button>
       </Panel>
     );
   }

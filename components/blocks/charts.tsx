@@ -1,7 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Label, Line, LineChart, Pie, PieChart, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Label, Line, LineChart, Pie, PieChart, ReferenceLine, XAxis, YAxis } from "recharts";
+import { XIcon } from "lucide-react";
+import { cn } from "cn";
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChartColumnIcon, TableIcon } from "lucide-react";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
@@ -225,3 +230,122 @@ export function DonutChartCard({ title, description, footer, data, nameKey, valu
 }
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "item";
+
+/* ------------------------------------------------ Charts without a card */
+
+export type Column = { key: string; /** Under the column. */ short: string; /** In the tooltip and table. */ long: string } & Record<string, string | number>;
+
+/**
+ * Columns over time, for inside a card you already have. A dashed line marks a
+ * target when there is one; "Show as a table" gives every number.
+ *
+ *   <ColumnChart data={days} series={[{ key: "leads", label: "Leads" }]} target={{ value: 10, name: "Goal" }} />
+ */
+export function ColumnChart({ data, series, target, height = 224, format, label, className }: { data: Column[]; series: Series[]; target?: { value: number; name: string }; height?: number; format?: (value: number) => string; label: string; className?: string }) {
+  const show = (v: number) => (format ? format(v) : v.toLocaleString("en-US"));
+  return (
+    <div className={cn("flex flex-col gap-3", className)}>
+      <ChartContainer config={configFor(series)} className="aspect-auto w-full" style={{ height }} aria-label={label}>
+        <BarChart data={data} margin={{ left: 0, right: 8, top: 16 }} accessibilityLayer>
+          <CartesianGrid vertical={false} />
+          <XAxis dataKey="short" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16} />
+          <YAxis tickLine={false} axisLine={false} width={40} allowDecimals={false} tickFormatter={format ? (v: number) => format(v) : undefined} />
+          <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent labelFormatter={(_, payload) => String(payload?.[0]?.payload?.long ?? "")} formatter={format ? (value, name) => <TooltipLine value={format(Number(value))} name={String(series.find((x) => x.key === name)?.label ?? name)} /> : undefined} />} />
+          {series.length > 1 && <ChartLegend content={<ChartLegendContent />} />}
+          {series.map((s) => (
+            <Bar key={s.key} dataKey={s.key} fill={`var(--color-${s.key})`} radius={[4, 4, 0, 0]} maxBarSize={28} />
+          ))}
+          {target && target.value > 0 && (
+            <ReferenceLine y={target.value} stroke="var(--muted-foreground)" strokeDasharray="4 4" ifOverflow="extendDomain" label={{ value: `${target.name} ${show(target.value)}`, position: "insideTopRight", fill: "var(--muted-foreground)", fontSize: 12 }} />
+          )}
+        </BarChart>
+      </ChartContainer>
+      <Collapsible>
+        <CollapsibleTrigger asChild>
+          <Button type="button" variant="link" size="sm" className="h-auto px-0">
+            Show as a table
+          </Button>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <div className="mt-2 max-h-72 max-w-xl overflow-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead />
+                  {series.map((s) => (
+                    <TableHead key={s.key} className="text-right">
+                      {s.label}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.map((row) => (
+                  <TableRow key={row.key}>
+                    <TableCell>{row.long}</TableCell>
+                    {series.map((s) => (
+                      <TableCell key={s.key} className="text-right tabular-nums">
+                        {show(Number(row[s.key] ?? 0))}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
+    </div>
+  );
+}
+
+export type BarRow = { key: string; label: React.ReactNode; value: number; note?: React.ReactNode; href?: string };
+
+/**
+ * A ranked list of bars on one scale, each with its number at the end. Rows can
+ * link somewhere (`href`) or be picked as a filter (`onPick`, with `chosen`).
+ */
+export function BarList({ rows, empty, format, chosen, onPick, className }: { rows: BarRow[]; empty: React.ReactNode; format?: (value: number) => string; chosen?: string; onPick?: (key: string) => void; className?: string }) {
+  const most = Math.max(1, ...rows.map((r) => r.value));
+  if (!rows.some((r) => r.value > 0)) return <p className="text-muted-foreground">{empty}</p>;
+  return (
+    <ul className={cn("-mx-2 flex flex-col", className)}>
+      {rows.map((r) => {
+        const on = chosen === r.key;
+        const inside = (
+          <>
+            <span className="flex items-baseline justify-between gap-4">
+              <span className="min-w-0 break-words">
+                <span className="font-medium">{r.label}</span>
+                {r.note && <span className="ml-2 text-sm break-all text-muted-foreground">{r.note}</span>}
+              </span>
+              <span className="flex shrink-0 items-center gap-2 font-semibold tabular-nums">
+                {format ? format(r.value) : r.value.toLocaleString("en-US")}
+                {on && <XIcon aria-hidden className="size-4" />}
+              </span>
+            </span>
+            <span aria-hidden className="mt-1.5 block h-2 rounded-full bg-muted">
+              <span className="block h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${(r.value / most) * 100}%` }} />
+            </span>
+          </>
+        );
+        const shape = "block w-full rounded-md px-2 py-2 text-left text-base";
+        return (
+          <li key={r.key}>
+            {r.href ? (
+              <Link href={r.href} className={cn(shape, "hover:bg-accent")}>
+                {inside}
+              </Link>
+            ) : onPick ? (
+              <button type="button" aria-pressed={on} title={on ? "Stop filtering by this" : "Show only this"} onClick={() => onPick(on ? "" : r.key)} className={cn(shape, "hover:bg-accent aria-pressed:bg-accent")}>
+                {inside}
+              </button>
+            ) : (
+              <div className={shape}>{inside}</div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
 import { setProjectFlags } from "@/app/admin/actions";
 
 type Draft = { slug: string; title: string; tagline: string; picture: string };
@@ -36,9 +37,9 @@ export function DraftList({ drafts }: { drafts: Draft[] }) {
               <Link href={`/admin/projects/${d.slug}`} aria-label={`Edit ${d.title}`} className="inline-flex min-h-11 items-center rounded-md px-4 font-semibold shadow-[inset_0_0_0_1.5px_var(--color-line)] hover:text-cobalt">
                 Edit
               </Link>
-              <button type="button" disabled={busy} aria-label={`Publish ${d.title}`} onClick={() => publish(d)} className="min-h-11 rounded-md bg-night px-5 font-semibold text-white hover:bg-cobalt disabled:opacity-60">
+              <Button type="button" disabled={busy} aria-label={`Publish ${d.title}`} onClick={() => publish(d)}>
                 {going === d.slug ? "Publishing" : "Publish"}
-              </button>
+              </Button>
             </span>
           </li>
         ))}

@@ -4,16 +4,20 @@ import { ArrowRightIcon, BriefcaseIcon, CalendarCheckIcon, DollarSignIcon, Globe
 import { toast } from "sonner";
 import { kitDemoAction } from "@/app/admin/kit-actions";
 import { ActionButton, ConfirmDialog, CopyButton } from "@/components/blocks/actions";
-import { AreaChartCard, BarChartCard, DonutChartCard, LineChartCard } from "@/components/blocks/charts";
+import { AreaChartCard, BarChartCard, BarList, ColumnChart, DonutChartCard, LineChartCard } from "@/components/blocks/charts";
+import { DatePicker, DateRangePicker } from "@/components/blocks/date-picker";
+import { FoldingSection } from "@/components/blocks/folding-section";
+import { SelectBox } from "@/components/blocks/select-box";
+import { useState } from "react";
 import { DataTable, SortHeader, type ColumnDef } from "@/components/blocks/data-table";
 import { EmptyState, Section, StatCard, StatGrid } from "@/components/blocks/page";
-import { DashboardSkeleton } from "@/components/blocks/skeletons";
+import { CalendarSkeleton, DashboardSkeleton, SkeletonText } from "@/components/blocks/skeletons";
 import { StatusBadge } from "@/components/blocks/status";
 import { CheckboxField, DateField, PasswordField, RadioField, SelectField, SubmitButton, SwitchField, TextareaField, TextField, ZodForm } from "@/components/form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { FieldGroup } from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { kitDemoSchema } from "@/lib/kit-demo";
 
@@ -46,6 +50,31 @@ const columns: ColumnDef<Lead, unknown>[] = [
   { accessorKey: "value", header: ({ column }) => <SortHeader column={column} label="Value" />, cell: ({ row }) => <span className="tabular-nums">{usd(row.original.value)}</span> },
   { accessorKey: "next", header: "Next step" },
 ];
+
+const days = Array.from({ length: 14 }, (_, i) => ({ key: String(i), short: `${i + 1} Dec`, long: `${i + 1} December`, sent: [4, 7, 9, 3, 11, 8, 2, 10, 12, 6, 9, 5, 13, 8][i] }));
+
+/** Controls that work outside a ZodForm: the shared dropdown and the date pickers. */
+function Controls() {
+  const [stage, setStage] = useState("");
+  const [day, setDay] = useState("2027-01-06");
+  const [range, setRange] = useState({ from: "2026-12-01", to: "2026-12-14" });
+  return (
+    <div className="grid gap-4 md:grid-cols-3">
+      <Field>
+        <FieldLabel htmlFor="kit-stage">SelectBox</FieldLabel>
+        <SelectBox id="kit-stage" value={stage} onValueChange={setStage} options={[{ value: "", label: "Any stage" }, ...["New", "Replied", "Proposal", "Won"].map((s) => ({ value: s, label: s }))]} />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="kit-day">DatePicker</FieldLabel>
+        <DatePicker id="kit-day" value={day} onValueChange={setDay} />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="kit-range">DateRangePicker</FieldLabel>
+        <DateRangePicker id="kit-range" from={range.from} to={range.to} onValueChange={setRange} />
+      </Field>
+    </div>
+  );
+}
 
 export function KitShowcase() {
   return (
@@ -158,6 +187,23 @@ export function KitShowcase() {
         <DonutChartCard title="Deals by package" data={packages} nameKey="name" valueKey="deals" totalLabel="Deals" />
       </div>
 
+      <Section title="Controls" description="The dropdown and date pickers for hand-built screens. Inside a ZodForm use SelectField and DateField.">
+        <Controls />
+      </Section>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Section title="ColumnChart" description="Columns inside a card you already have, with a target line and a table view.">
+          <ColumnChart label="Messages sent each day" series={[{ key: "sent", label: "Messages" }]} data={days} target={{ value: 8, name: "Daily pace" }} height={180} />
+        </Section>
+        <Section title="BarList" description="A ranked list on one scale. Rows can link or filter.">
+          <BarList rows={packages.map((p) => ({ key: p.name, label: p.name, value: p.deals }))} empty="No deals yet." />
+        </Section>
+      </div>
+
+      <FoldingSection title="FoldingSection" description="A card that opens and closes, for long lists you edit one at a time.">
+        <p className="text-muted-foreground">Templates and sequences use it.</p>
+      </FoldingSection>
+
       <Section title="Data table" description="Search, sort, pages and a column picker. On phones each row becomes a card.">
         <DataTable
           data={leads}
@@ -209,17 +255,24 @@ export function KitShowcase() {
         </Section>
       </div>
 
-      <Section title="Loading skeleton" description="What an admin page shows while its data loads.">
+      <Section title="Loading skeleton" description="What a page shows while its data loads. Every admin page has its own, drawn in its shape.">
         <Tabs defaultValue="skeleton">
           <TabsList>
             <TabsTrigger value="skeleton">Dashboard</TabsTrigger>
-            <TabsTrigger value="note">About</TabsTrigger>
+            <TabsTrigger value="text">Text</TabsTrigger>
+            <TabsTrigger value="calendar">Calendar</TabsTrigger>
           </TabsList>
           <TabsContent value="skeleton" className="pt-4">
             <DashboardSkeleton />
           </TabsContent>
-          <TabsContent value="note" className="pt-4 text-muted-foreground">
-            Each admin page gets a loading.tsx built from these pieces in Phase 4.
+          <TabsContent value="text" className="flex flex-col gap-4 pt-4">
+            <SkeletonText lines={1} size="display" className="w-72" />
+            <SkeletonText lines={3} />
+          </TabsContent>
+          <TabsContent value="calendar" className="pt-4">
+            <Card className="py-0">
+              <CalendarSkeleton />
+            </Card>
           </TabsContent>
         </Tabs>
       </Section>

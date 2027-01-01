@@ -8,6 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { importRepos, type Repo } from "@/app/admin/actions";
 
 async function fetchRepos(user: string): Promise<Repo[]> {
@@ -84,15 +85,14 @@ export function GithubImport({ user, known }: { user: string; known: string[] })
         <EmptyState icon={CircleCheck} title="You're up to date" description={`All ${repos.length} public repositories are already on the site.`} />
       ) : (
         <>
-          <ul className="divide-y divide-line rounded-lg bg-paper px-5 md:px-7">
+          <ul className="divide-y rounded-xl border bg-card px-5 md:px-7">
             {fresh.map((r) => (
               <li key={r.html_url}>
                 <label className="flex cursor-pointer items-start gap-4 py-4">
-                  <input
-                    type="checkbox"
-                    className="mt-1.5 size-5 accent-cobalt"
+                  <Checkbox
+                    className="mt-1"
                     checked={picked.includes(r.html_url)}
-                    onChange={(e) => setPicked(e.target.checked ? [...picked, r.html_url] : picked.filter((u) => u !== r.html_url))}
+                    onCheckedChange={(on) => setPicked(on === true ? [...picked, r.html_url] : picked.filter((u) => u !== r.html_url))}
                   />
                   <span>
                     <span className="font-bold">{r.name}</span>
@@ -104,20 +104,19 @@ export function GithubImport({ user, known }: { user: string; known: string[] })
               </li>
             ))}
           </ul>
-          <button
-            type="button"
-            disabled={busy || picked.length === 0}
-            className="btn btn-solid mt-6 disabled:opacity-45"
-            onClick={() =>
-              run(async () => {
-                const result = await importRepos(fresh.filter((r) => picked.includes(r.html_url)));
-                if (result.ok) router.push("/admin/projects?show=drafts");
-                else setError(result.message);
-              })
-            }
-          >
+          <Button type="button"
+ disabled={busy || picked.length === 0}
+ className="mt-6 disabled:opacity-45"
+ onClick={() =>
+ run(async () => {
+ const result = await importRepos(fresh.filter((r) => picked.includes(r.html_url)));
+ if (result.ok) router.push("/admin/projects?show=drafts");
+ else setError(result.message);
+ })
+ }
+>
             {busy ? "Importing" : picked.length ? `Import ${picked.length} as ${picked.length === 1 ? "a draft" : "drafts"}` : "Import as drafts"}
-          </button>
+          </Button>
         </>
       )}
     </>

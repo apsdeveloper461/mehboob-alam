@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
+import { Progress } from "@/components/ui/progress";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 
@@ -74,7 +75,8 @@ export function Section({ title, description, action, footer, children, classNam
 export type Trend = { value: string; direction: "up" | "down" | "flat"; /** Whether up is good (revenue) or bad (late payments). */ goodWhen?: "up" | "down"; label?: string };
 
 /** One number that matters, with what it means and how it is moving. */
-export function StatCard({ label, value, detail, icon: Icon, trend, href, className }: { label: string; value: React.ReactNode; detail?: React.ReactNode; icon?: LucideIcon; trend?: Trend; href?: string; className?: string }) {
+export function StatCard({ label, value, detail, icon: Icon, trend, href, progress, className }: { label: string; value: React.ReactNode; detail?: React.ReactNode; icon?: LucideIcon; trend?: Trend; href?: string; /** 0–1: a bar toward a target under the number. */ progress?: number; className?: string }) {
+  const share = progress === undefined ? undefined : Math.round(Math.min(Math.max(progress, 0), 1) * 100);
   const good = trend && trend.direction !== "flat" && trend.direction === (trend.goodWhen ?? "up");
   const body = (
     <Card className={cn("h-full gap-3", href && "transition-colors hover:bg-accent/40", className)}>
@@ -94,7 +96,12 @@ export function StatCard({ label, value, detail, icon: Icon, trend, href, classN
           </CardAction>
         )}
       </CardHeader>
-      {detail && <CardFooter className="text-sm text-muted-foreground">{detail}</CardFooter>}
+      {(detail || share !== undefined) && (
+        <CardFooter className="flex-col items-stretch gap-2 text-sm text-muted-foreground">
+          {detail && <span>{detail}</span>}
+          {share !== undefined && <Progress value={share} aria-label={`${share}% of the target`} />}
+        </CardFooter>
+      )}
     </Card>
   );
   return href ? (

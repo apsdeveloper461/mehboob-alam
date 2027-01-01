@@ -1,8 +1,10 @@
+import { Section } from "@/components/blocks/page";
 import { PageTitle } from "@/components/admin/panel";
 import { CrmSetup, CrmTabs } from "@/components/admin/crm/bits";
 import { SequenceEditor } from "@/components/admin/crm/email-ui";
 import { requireAdmin } from "@/lib/auth";
 import { crmConnected } from "@/lib/crm/db";
+import { FoldingSection } from "@/components/blocks/folding-section";
 import { listSequences, listTemplates, sequenceCounts } from "@/lib/crm/email";
 
 export const metadata = { title: "Sequences" };
@@ -19,23 +21,14 @@ export default async function SequencesPage({ searchParams }: { searchParams: Pr
       {sequences.map((s) => {
         const c = counts[s.id] ?? { active: 0, done: 0, stopped: 0 };
         return (
-          <details key={s.id} open={open === s.id} className="mb-3 rounded-lg bg-paper p-5 md:px-7">
-            <summary className="cursor-pointer text-lg font-bold">
-              {s.name}{" "}
-              <span className="text-base font-normal text-ink-soft">
-                : {s.steps.length} steps, {c.active} running, {c.done} finished, {c.stopped} stopped
-              </span>
-            </summary>
-            <div className="mt-5">
-              <SequenceEditor sequence={s} templates={templates} />
-            </div>
-          </details>
+          <FoldingSection key={s.id} defaultOpen={open === s.id} className="mb-3" title={s.name} description={`${s.steps.length} steps, ${c.active} running, ${c.done} finished, ${c.stopped} stopped`}>
+            <SequenceEditor sequence={s} templates={templates} />
+          </FoldingSection>
         );
       })}
-      <section className="mt-6 rounded-lg bg-paper p-5 md:p-7">
-        <h2 className="mb-5 text-xl font-bold">New sequence</h2>
+      <Section title="New sequence" className="mt-6">
         <SequenceEditor templates={templates} />
-      </section>
+      </Section>
     </>
   );
 }

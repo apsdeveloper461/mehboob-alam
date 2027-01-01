@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { DataTable, SortHeader, type ColumnDef } from "@/components/blocks/data-table";
 import { Button } from "@/components/ui/button";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { SelectBox } from "@/components/blocks/select-box";
 import { Toggle } from "@/components/ui/toggle";
 import { formatWhen, OPEN_STAGES, SOURCES, sourceLabel, STAGES, todayHere, UNFINISHED_STEP, usd, type Lead } from "@/lib/crm/schema";
 import { DueText, StagePill } from "./bits";
@@ -86,22 +86,8 @@ export function LeadsTable({ leads, initial }: { leads: Lead[]; initial: { stage
       }
       toolbar={
         <>
-          <NativeSelect aria-label="Stage" value={stage} onChange={(e) => setStage(e.target.value)}>
-            <NativeSelectOption value="">Any stage</NativeSelectOption>
-            {STAGES.map(([value, label]) => (
-              <NativeSelectOption key={value} value={value}>
-                {label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          <NativeSelect aria-label="Source" value={source} onChange={(e) => setSource(e.target.value)}>
-            <NativeSelectOption value="">Any source</NativeSelectOption>
-            {SOURCES.map(([value, label]) => (
-              <NativeSelectOption key={value} value={value}>
-                {label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          <SelectBox aria-label="Stage" className="w-auto min-w-36" value={stage} onValueChange={setStage} options={[{ value: "", label: "Any stage" }, ...STAGES.map(([value, label]) => ({ value, label }))]} />
+          <SelectBox aria-label="Source" className="w-auto min-w-36" value={source} onValueChange={setSource} options={[{ value: "", label: "Any source" }, ...SOURCES.map(([value, label]) => ({ value, label }))]} />
           <Toggle variant="outline" pressed={due} onPressedChange={setDue}>
             Due or overdue
           </Toggle>

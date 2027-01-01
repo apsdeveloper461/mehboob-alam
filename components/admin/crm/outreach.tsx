@@ -3,6 +3,7 @@
 import { Minus, Plus } from "lucide-react";
 import { useState, useTransition } from "react";
 import { bumpOutreach } from "@/app/admin/crm-actions";
+import { Button } from "@/components/ui/button";
 import { CHANNELS, type Channel } from "@/lib/crm/schema";
 
 /** One click for each outreach message you send, per channel. The minus fixes a wrong click. */
@@ -34,15 +35,15 @@ export function OutreachButtons({ today }: { today: Partial<Record<Channel, numb
         {CHANNELS.map(([channel, label]) => (
           <li key={channel} className="flex items-center gap-2 rounded-md border border-line bg-white px-3 py-2 text-ink">
             <span className="flex-1 font-semibold">{label}</span>
-            <button type="button" onClick={() => bump(channel, -1)} disabled={busy || !counts[channel]} aria-label={`One less on ${label}`} className="flex size-9 items-center justify-center rounded-md text-ink-soft hover:bg-glaze disabled:opacity-30">
+            <Button type="button" onClick={() => bump(channel, -1)} disabled={busy || !counts[channel]} aria-label={`One less on ${label}`} variant="ghost" size="icon">
               <Minus size={16} aria-hidden="true" />
-            </button>
+            </Button>
             <span className="w-8 text-center font-bold tabular-nums" aria-live="polite" aria-label={`${counts[channel] ?? 0} on ${label} today`}>
               {counts[channel] ?? 0}
             </span>
-            <button type="button" disabled={busy} onClick={() => bump(channel, 1)} aria-label={`One more sent on ${label}`} className="flex size-9 items-center justify-center rounded-md bg-cobalt text-white hover:opacity-90 disabled:opacity-50">
+            <Button type="button" disabled={busy} onClick={() => bump(channel, 1)} aria-label={`One more sent on ${label}`} size="icon">
               <Plus size={16} aria-hidden="true" />
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
