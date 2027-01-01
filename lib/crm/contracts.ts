@@ -146,7 +146,7 @@ function asSent(c: Contract, lead: Lead, myName: string, at: string): Contract {
 export async function markContractSent(id: number) {
   const c = await getContract(id);
   if (!c) throw new Error("That contract no longer exists.");
-  if (c.status !== "draft") throw new Error("It was sent already.");
+  if (c.status === "sent") throw new Error("It was sent already.");
   const lead = await getLead(c.lead_id);
   readyToSend(c, lead);
   const details = await getDetails();
