@@ -67,7 +67,7 @@ const TEMPLATE_SAMPLE = {
   body: "Hi {{first_name}},\n\n{{opener}}\n\nI build websites with booking and a small AI helper for clinics. Three things I would change on yours:\n\n- online booking on every page\n- a faster first screen\n- answers to common questions, day and night\n\n[See prices and examples]({{prices_link}})\n\nWorth a 30-minute call?\n\n{{my_name}}",
 };
 
-function Colour({ label, value, onChange, error }: { label: string; value: string; onChange: (v: string) => void; error?: string }) {
+export function Colour({ label, value, onChange, error }: { label: string; value: string; onChange: (v: string) => void; error?: string }) {
   const valid = /^#[0-9a-fA-F]{6}$/.test(value);
   return (
     <Field data-invalid={!!error || undefined}>
@@ -84,7 +84,7 @@ function Colour({ label, value, onChange, error }: { label: string; value: strin
 const BAND_COLOURS: Record<Look["headerBg"], string> = { page: "#ffffff", white: "#ffffff", navy: "#12205a", cobalt: "#2347c9", saffron: "#f4b223" };
 
 /** One logo choice, drawn the way the email will show it: on the chosen background, with the name if it has one. */
-function LogoTile({ look, choice, selected, onPick }: { look: Look; choice: (typeof LOGO_CHOICES)[number]; selected: boolean; onPick: () => void }) {
+export function LogoTile({ look, choice, selected, onPick }: { look: Omit<Look, "signOff">; choice: (typeof LOGO_CHOICES)[number]; selected: boolean; onPick: () => void }) {
   const dark = look.headerBg === "navy" || look.headerBg === "cobalt";
   const file = logoFile({ ...look, logo: choice.logo });
   const nameBeside = choice.showName && choice.logo !== "main" && choice.logo !== "stacked" && choice.logo !== "name";

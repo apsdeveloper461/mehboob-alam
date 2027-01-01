@@ -1093,3 +1093,71 @@ export function StreamSkeleton() {
     </Loading>
   );
 }
+
+/* ------------------------------------------------------------ Documents */
+
+/** A document page drawn small: logo, title, the who-and-when row, then paragraphs. */
+function SheetSkeleton({ className }: { className?: string }) {
+  return (
+    <div className={cn("flex flex-col gap-5 rounded-lg border bg-muted/40 p-5", className)}>
+      <div className="flex flex-col gap-5 rounded-xl border bg-card p-8">
+        <Skeleton className="h-6 w-36" />
+        <SkeletonText lines={1} size="small" className="w-20" />
+        <SkeletonText lines={1} size="display" className="w-3/4" />
+        <div className="grid grid-cols-3 gap-4 border-y py-4">
+          {range(3).map((i) => (
+            <SkeletonText key={i} lines={3} size="small" />
+          ))}
+        </div>
+        <SkeletonText lines={4} />
+        <Skeleton className="h-28 w-full" />
+        <SkeletonText lines={3} />
+      </div>
+    </div>
+  );
+}
+
+/** Templates: one card per template, the editor beside its preview. */
+export function DocTemplatesSkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={1} lines={2} />
+      {range(2).map((i) => (
+        <Card key={i}>
+          <CardHeader className="gap-2">
+            <SkeletonText lines={1} size="title" className="w-56 max-w-full" />
+            <SkeletonText lines={1} size="small" className="w-96 max-w-full" />
+          </CardHeader>
+          <CardContent className="grid gap-6 xl:grid-cols-2">
+            <div className="flex flex-col gap-3">
+              <Skeleton className="h-8 w-80 max-w-full" />
+              <Skeleton className="h-56 w-full" />
+              <Skeleton className="h-8 w-32" />
+            </div>
+            <SheetSkeleton />
+          </CardContent>
+        </Card>
+      ))}
+    </Loading>
+  );
+}
+
+/** One proposal: the editor on the left, the live document on the right. */
+export function DocEditorSkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={3} lines={1} crumbs />
+      <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <SectionSkeleton>
+          <Fields count={2} />
+          <Skeleton className="h-8 w-80 max-w-full" />
+          <Skeleton className="h-40 w-full" />
+          <Skeleton className="h-32 w-full" />
+          <Fields count={4} />
+          <Skeleton className="h-40 w-full" />
+        </SectionSkeleton>
+        <SheetSkeleton />
+      </div>
+    </Loading>
+  );
+}

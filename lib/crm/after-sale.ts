@@ -11,7 +11,12 @@ import { absolute } from "@/lib/site";
 import { supabase } from "@/lib/supabase";
 import { agentsReady, draftEmail, writeProposalText } from "./agents";
 import { addActivities, addJob, createLead, findLeadByEmail, getLead, updateLead } from "./db";
-import { addDraft, getLook, onJob, onPass } from "./email";
+import { addDraft, getLook, onJob, onPass, sendToLead } from "./email";
+import { fillDoc } from "@/lib/documents/fill";
+import { proposalValues } from "@/lib/documents/kinds";
+import { PLAN_LABEL, paymentParts, proposalModel, type PaymentPlan } from "@/lib/documents/model";
+import { documentPdf, pdfName } from "@/lib/documents/pdf";
+import { docBrand, getDetails, getDocTemplates } from "@/lib/documents/store";
 import { mailReady, sendMail } from "./mail";
 import { siteCheckReport } from "@/lib/emails";
 import { checkSite, type SiteReport } from "./site-check";
@@ -111,8 +116,7 @@ export async function recordVisit(token: string, path: string) {
 
 /* ----------------------------------------------------------- Proposals */
 
-export type PaymentPlan = "half" | "thirds" | "full";
-export const PLAN_LABEL: Record<PaymentPlan, string> = { half: "Half to start, half on delivery", thirds: "Three equal parts as it grows", full: "In full to start" };
+export { PLAN_LABEL, paymentParts, type PaymentPlan };
 
 export type Proposal = {
   id: number;
@@ -126,7 +130,9 @@ export type Proposal = {
   timeline: string;
   payment_plan: PaymentPlan;
   valid_until: string | null;
+  terms: string;
   status: "draft" | "sent" | "accepted" | "declined" | "withdrawn";
+  sent_at: string | null;
   viewed_at: string | null;
   accepted_at: string | null;
   accepted_name: string;
@@ -135,7 +141,7 @@ export type Proposal = {
 };
 
 
-const PROPOSAL_COLUMNS = "id,lead_id,token,package,title,intro,scope,price_usd,timeline,payment_plan,valid_until,status,viewed_at,accepted_at,accepted_name,created_at,updated_at";
+const PROPOSAL_COLUMNS = "id,lead_id,token,package,title,intro,scope,price_usd,timeline,payment_plan,valid_until,terms,status,sent_at,viewed_at,accepted_at,accepted_name,created_at,updated_at";
 
 export const listProposals = async (leadId: number) => must(await db().from("crm_proposals").select(PROPOSAL_COLUMNS).eq("lead_id", leadId).order("created_at", { ascending: false })) as Proposal[];
 export const getProposal = async (id: number) => must(await db().from("crm_proposals").select(PROPOSAL_COLUMNS).eq("id", id).maybeSingle()) as Proposal | null;
@@ -146,27 +152,66 @@ export async function proposalByToken(token: string) {
 export const proposalUrl = (p: Pick<Proposal, "token">) => absolute(`/proposal/${p.token}`);
 const priceOf = (price: string) => Number(price.replace(/[^\d]/g, "")) || 0;
 
-/** A draft proposal filled in from one of the packages on /hire. */
+/** A draft proposal filled in from one of the packages on /hire, its words from your templates. */
 export async function createProposal(leadId: number, packageName: string) {
   const lead = await getLead(leadId);
   if (!lead) throw new Error("That lead no longer exists.");
-  const pack = packagesOf(await getOffer()).find((p) => p.name === packageName);
-  const intro = pack
-    ? `${firstName(lead.name)}, thanks for the call. Here is what I'll build${lead.business ? ` for ${lead.business}` : ""}, by when and for how much. ${pack.gets}`
-    : `${firstName(lead.name)}, thanks for the call. Here is what I'll build, by when and for how much.`;
-  const row = {
-    lead_id: leadId,
-    package: pack?.name ?? "",
+  const [offer, templates, details] = await Promise.all([getOffer(), getDocTemplates(), getDetails()]);
+  const pack = packagesOf(offer).find((p) => p.name === packageName);
+  const draft = {
     title: pack ? `${pack.name}${lead.business ? ` for ${lead.business}` : ""}` : `Proposal${lead.business ? ` for ${lead.business}` : ""}`,
-    intro,
-    scope: pack ? [...pack.includes, ...lead.problems.slice(0, 3).map((p) => `Fix: ${p.title.toLowerCase()}`)] : ["What we agreed on the call"],
     price_usd: pack ? priceOf(pack.price) : lead.value_usd,
     timeline: pack?.time ?? "",
     payment_plan: (pack?.payment ?? "half") as PaymentPlan,
     valid_until: addDays(14),
   };
+  const values = proposalValues(draft, lead, { myName: details.name, package: pack?.name ?? "", packageSummary: pack?.gets ?? "" });
+  const row = {
+    ...draft,
+    lead_id: leadId,
+    package: pack?.name ?? "",
+    intro: fillDoc(templates.proposal_intro.body, values).slice(0, 10000),
+    terms: fillDoc(templates.proposal_terms.body, values).slice(0, 20000),
+    scope: pack ? [...pack.includes, ...lead.problems.slice(0, 3).map((p) => `Fix: ${p.title.toLowerCase()}`)] : ["What we agreed on the call"],
+  };
   const { id } = must(await db().from("crm_proposals").insert(row).select("id").single()) as { id: number };
   return id;
+}
+
+/** Every proposal, newest first, with who it's for: the Proposals page. */
+export async function listAllProposals() {
+  const rows = must(await db().from("crm_proposals").select(`${PROPOSAL_COLUMNS},crm_leads(name,business,email)`).order("created_at", { ascending: false }).limit(1000)) as unknown as (Proposal & {
+    crm_leads: { name: string; business: string; email: string } | null;
+  })[];
+  return rows.map(({ crm_leads, ...p }) => ({ ...p, lead_name: crm_leads?.name ?? "", lead_business: crm_leads?.business ?? "", lead_email: crm_leads?.email ?? "" }));
+}
+
+/** The values a proposal's email and template placeholders fill with. */
+export async function proposalFill(p: Proposal, lead: Pick<Lead, "name" | "business">) {
+  const [details, offer] = await Promise.all([getDetails(), getOffer()]);
+  const pack = packagesOf(offer).find((x) => x.name === p.package);
+  return proposalValues(p, lead, { myName: details.name, package: p.package, packageSummary: pack?.gets ?? "", link: proposalUrl(p) });
+}
+
+/** The proposal as a document model, for its page, the preview and the PDF. */
+export const proposalDoc = (p: Proposal, lead: Pick<Lead, "name" | "business" | "email">) => proposalModel(p, lead, todayHere());
+
+/**
+ * Emails the proposal to the client, in your email look, with the PDF attached, then marks it
+ * sent. The words come from the editor on the proposal's page (your template, filled in).
+ */
+export async function emailProposal(id: number, mail: { subject: string; body: string }) {
+  const p = await getProposal(id);
+  if (!p) throw new Error("That proposal no longer exists.");
+  if (p.status === "accepted" || p.status === "withdrawn" || p.status === "declined") throw new Error("This proposal is closed, so it can't be sent again.");
+  const lead = await getLead(p.lead_id);
+  if (!lead) throw new Error("That lead no longer exists.");
+  if (!lead.email) throw new Error("Add their email address on the lead first.");
+  const { look, details } = await docBrand();
+  const model = proposalDoc(p, lead);
+  const pdf = await documentPdf(model, look, details);
+  await sendToLead(lead, { subject: mail.subject, body: mail.body, origin: "manual", automatic: false, attachments: [{ filename: pdfName(model), content: pdf }] });
+  if (p.status === "draft") await markProposalSent(id);
 }
 
 /** The writer agent rewrites the intro and the list of what they get from the lead's notes and emails. */
@@ -190,7 +235,7 @@ export async function markProposalSent(id: number) {
   const p = await getProposal(id);
   if (!p) throw new Error("That proposal no longer exists.");
   if (p.status === "accepted") throw new Error("It was accepted already.");
-  must(await db().from("crm_proposals").update({ status: "sent", updated_at: new Date().toISOString() }).eq("id", id));
+  must(await db().from("crm_proposals").update({ status: "sent", sent_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", id));
   const lead = await getLead(p.lead_id);
   await updateLead(p.lead_id, {
     ...(lead && ["new", "contacted", "replied", "call_booked"].includes(lead.stage) ? { stage: "proposal_sent" as Stage } : {}),
@@ -213,13 +258,6 @@ export async function proposalViewed(p: Proposal) {
   if (p.viewed_at || p.status !== "sent") return;
   const { data } = await db().from("crm_proposals").update({ viewed_at: new Date().toISOString() }).eq("id", p.id).is("viewed_at", null).select("id");
   if (data?.length) await addActivities([{ lead_id: p.lead_id, kind: "visit", body: `Opened the proposal "${p.title}"` }]);
-}
-
-export function paymentParts(price: number, plan: PaymentPlan) {
-  if (plan === "full") return [{ label: "Full payment", amount: price }];
-  if (plan === "half") return [{ label: "First half, to start", amount: Math.round(price / 2) }, { label: "Second half, on delivery", amount: price - Math.round(price / 2) }];
-  const part = Math.round(price / 3);
-  return [{ label: "First part, to start", amount: part }, { label: "Second part, halfway", amount: part }, { label: "Last part, on delivery", amount: price - 2 * part }];
 }
 
 /** The client accepted on the proposal page: notes it and plans the payments. No money is taken here. */

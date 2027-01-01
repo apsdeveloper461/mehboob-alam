@@ -18,8 +18,9 @@ import {
 import { ConfirmDialog } from "@/components/blocks/actions";
 import { Button } from "@/components/ui/button";
 import { DateField, FormMessage, SelectField, SubmitButton, TextareaField, TextField, ZodForm } from "@/components/form";
-import { deliveredSchema, newProposalSchema, NONE, paymentSchema, proposalFormSchema } from "@/lib/schemas/crm";
-import type { Payment, PaymentPlan, Proposal } from "@/lib/crm/after-sale";
+import { deliveredSchema, newProposalSchema, NONE, paymentSchema } from "@/lib/schemas/crm";
+import { ProposalStatus } from "@/components/admin/documents/proposal-list";
+import type { Payment, Proposal } from "@/lib/crm/after-sale";
 import { formatDay, formatWhen, usd } from "@/lib/crm/schema";
 
 function Status({ state, pending }: { state: FormResult; pending: boolean }) {
@@ -62,13 +63,6 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 
 /* ------------------------------------------------------------ Proposals */
 
-const STATUS: Record<Proposal["status"], string> = { draft: "Draft", sent: "Sent", accepted: "Accepted", declined: "Declined", withdrawn: "Withdrawn" };
-const PLANS: [PaymentPlan, string][] = [
-  ["half", "Half to start, half on delivery"],
-  ["thirds", "Three equal parts"],
-  ["full", "In full to start"],
-];
-
 export function NewProposal({ leadId, packages, current }: { leadId: number; packages: string[]; current: string }) {
   return (
     <ZodForm schema={newProposalSchema} action={newProposal.bind(null, leadId)} className="flex-row flex-wrap items-end gap-3">
@@ -80,66 +74,30 @@ export function NewProposal({ leadId, packages, current }: { leadId: number; pac
         className="w-auto min-w-56"
       />
       <SubmitButton pendingLabel="Writing">New proposal</SubmitButton>
+      <FormMessage />
     </ZodForm>
   );
 }
 
-export function ProposalCard({ proposal, url, agents }: { proposal: Proposal; url: string; agents: boolean }) {
-  const locked = proposal.status === "accepted" || proposal.status === "withdrawn";
+/** One proposal on a lead's page: where it stands, and the way to its editor. */
+export function ProposalCard({ proposal, today }: { proposal: Proposal; today: string }) {
+  const open = proposal.status === "draft" || proposal.status === "sent";
   return (
-    <article className="rounded-md border border-ink/10 p-4">
-      <header className="mb-4 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h3 className="text-lg font-bold">{proposal.title}</h3>
-        <span className="font-semibold">{STATUS[proposal.status]}</span>
-        <span className="text-sm text-ink-soft">
+    <article className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-md border border-ink/10 p-4">
+      <div className="min-w-0 flex-1">
+        <Link href={`/admin/crm/proposals/${proposal.id}`} className="font-bold underline-offset-4 hover:underline">
+          {proposal.title}
+        </Link>
+        <p className="text-sm text-ink-soft">
           {usd(proposal.price_usd)}
           {proposal.viewed_at ? `, opened ${formatWhen(proposal.viewed_at)}` : proposal.status === "sent" ? ", not opened yet" : ""}
           {proposal.accepted_at ? `, accepted by ${proposal.accepted_name} ${formatWhen(proposal.accepted_at)}` : ""}
-        </span>
-      </header>
-      {locked ? (
-        <p className="text-ink-soft">{proposal.status === "accepted" ? "Accepted proposals stay as they were accepted." : "Withdrawn: the link no longer opens."}</p>
-      ) : (
-        <ZodForm key={proposal.updated_at} schema={proposalFormSchema} action={saveProposalAction.bind(null, proposal.id)} className="gap-3">
-          <TextField name="title" label="Title" defaultValue={proposal.title} maxLength={200} />
-          <TextareaField name="intro" label="Opening paragraph" optional rows={4} defaultValue={proposal.intro} maxLength={4000} />
-          <TextareaField name="scope" label="What they get" description="One per line." counter={false} rows={Math.max(4, proposal.scope.length + 1)} defaultValue={proposal.scope.join("\n")} />
-          <div className="grid gap-3 sm:grid-cols-2">
-            <TextField name="price_usd" label="Price" prefix="$" suffix="USD" inputMode="numeric" defaultValue={String(proposal.price_usd)} />
-            <TextField name="timeline" label="Ready in" optional defaultValue={proposal.timeline} maxLength={200} />
-            <SelectField name="payment_plan" label="Payments" defaultValue={proposal.payment_plan} options={PLANS.map(([value, label]) => ({ value, label }))} />
-            <DateField name="valid_until" label="Open until" optional defaultValue={proposal.valid_until ?? ""} />
-          </div>
-          <SubmitButton variant="outline" pendingLabel="Saving" className="self-start">
-            Save
-          </SubmitButton>
-          <FormMessage />
-        </ZodForm>
-      )}
-      <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-ink/10 pt-4">
-        {proposal.status !== "withdrawn" && (
-          <a href={url} target="_blank" rel="noopener" className="link font-semibold">
-            Open the page
-          </a>
-        )}
-        {proposal.status !== "withdrawn" && proposal.status !== "draft" && <CopyButton text={url} label="Copy the link" />}
-        {!locked && agents && <ActionButton run={() => proposalWithAgent(proposal.id)} label="Rewrite with the agent" />}
-        {proposal.status === "draft" && <ActionButton run={() => sendProposal(proposal.id)} label="Mark as sent" solid />}
-        {(proposal.status === "sent" || proposal.status === "draft") && (
-          <ConfirmDialog
-            trigger={
-              <Button type="button" variant="ghost" className="text-destructive">
-                Withdraw
-              </Button>
-            }
-            title={`Withdraw "${proposal.title}"?`}
-            description="The link stops opening for them. This can't be undone; write a new proposal to offer it again."
-            confirmLabel="Withdraw proposal"
-            onConfirm={() => withdrawProposalAction(proposal.id)}
-          />
-        )}
+        </p>
       </div>
-      {proposal.status === "draft" && <p className="mt-3 text-sm text-ink-soft">Drafts don&apos;t open for anyone else. Mark it as sent, then copy the link into an email.</p>}
+      <ProposalStatus proposal={proposal} today={today} />
+      <Button variant={proposal.status === "draft" ? "default" : "outline"} asChild>
+        <Link href={`/admin/crm/proposals/${proposal.id}`}>{proposal.status === "draft" ? "Edit and send" : open ? "Open" : "See it"}</Link>
+      </Button>
     </article>
   );
 }

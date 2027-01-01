@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import {
@@ -38,11 +39,19 @@ async function run(work: () => Promise<unknown>, message: string, form?: FormDat
   return { ok: true, message, stamp: Date.now() };
 }
 
+/** Writes a draft from your templates and opens it in the proposal editor. */
 export async function newProposal(leadId: number, _previous: FormResult, form: FormData): Promise<FormResult> {
   await requireAdmin();
   const parsed = parseForm(newProposalSchema, form);
   if (!parsed.success) return parsed.state;
-  return run(() => createProposal(idSchema.parse(leadId), parsed.data.package), "Draft ready below.", form);
+  let id: number;
+  try {
+    id = await createProposal(idSchema.parse(leadId), parsed.data.package);
+  } catch (error) {
+    return { ...failed(error), values: echoValues(form) };
+  }
+  refresh();
+  redirect(`/admin/crm/proposals/${id}`);
 }
 
 export async function saveProposalAction(id: number, _previous: FormResult, form: FormData): Promise<FormResult> {

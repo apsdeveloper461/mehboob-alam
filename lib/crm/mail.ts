@@ -33,6 +33,8 @@ export type Outgoing = {
   headers?: Record<string, string>;
   /** Kept with the message at Resend, to match delivery events back to it. */
   tags?: Record<string, string>;
+  /** Files sent with it, like a proposal's PDF. Resend allows 40 MB in all. */
+  attachments?: { filename: string; content: Buffer }[];
 };
 
 async function call<T>(path: string, init: RequestInit & { idempotencyKey?: string } = {}): Promise<T> {
@@ -72,6 +74,7 @@ export async function sendMail(mail: Outgoing, idempotencyKey: string): Promise<
       ...(mail.html ? { html: mail.html } : {}),
       headers,
       tags: Object.entries(mail.tags ?? {}).map(([name, value]) => ({ name, value })),
+      ...(mail.attachments?.length ? { attachments: mail.attachments.map((a) => ({ filename: a.filename, content: a.content.toString("base64") })) } : {}),
     }),
   });
 }

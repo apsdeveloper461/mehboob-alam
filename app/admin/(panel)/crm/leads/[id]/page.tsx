@@ -14,7 +14,7 @@ import { mailReady } from "@/lib/crm/mail";
 import { CallBrief, DraftWithAgent, ResearchPanel } from "@/components/admin/crm/agent-ui";
 import { agentsReady } from "@/lib/crm/agents";
 import { AddPayment, Delivered, NewProposal, PaymentRows, PersonalLinks, ProposalCard } from "@/components/admin/crm/sale-ui";
-import { leadPayments, listProposals, personalLink, proposalUrl } from "@/lib/crm/after-sale";
+import { leadPayments, listProposals, personalLink } from "@/lib/crm/after-sale";
 import { getOffer } from "@/lib/content";
 import { Card, CardContent } from "@/components/ui/card";
 import { dealPackages, packagesOf } from "@/lib/offer";
@@ -126,7 +126,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
             <Section id="proposal" title="Proposals">
               <div className="space-y-4">
                 {proposals.map((p) => (
-                  <ProposalCard key={p.id} proposal={p} url={proposalUrl(p)} agents={agents} />
+                  <ProposalCard key={p.id} proposal={p} today={today} />
                 ))}
                 <NewProposal leadId={lead.id} packages={packagesOf(offer).map((p) => p.name)} current={lead.package} />
               </div>
