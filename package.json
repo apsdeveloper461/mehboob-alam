@@ -14,6 +14,7 @@
     "test:money": "node --test scripts/test-money.mts",
     "test:reports": "node --test scripts/test-reports.mts",
     "test:finder": "node --test scripts/test-finder.mts",
+    "test:portal": "node --test scripts/test-portal.mts",
     "admin:password": "node scripts/set-admin-password.mjs",
     "admin:analytics": "node scripts/connect-analytics.mjs",
     "covers": "node scripts/covers/build.mjs",

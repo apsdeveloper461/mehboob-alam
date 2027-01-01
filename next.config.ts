@@ -53,11 +53,14 @@ const config: NextConfig = {
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
         ],
       },
-      { source: "/((?!admin(?:/|$)).*)", headers: [{ key: "Content-Security-Policy", value: sitePolicy }] },
+      // The admin and the portal get a stricter policy with a fresh nonce from proxy.ts.
+      { source: "/((?!admin(?:/|$)|portal(?:/|$)).*)", headers: [{ key: "Content-Security-Policy", value: sitePolicy }] },
       // Films are a few megabytes, so browsers keep them for a week.
       { source: "/projects/:slug/:file(film.*)", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
       { source: "/intro/:file(film.*)", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
       { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/portal/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/portal", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];
   },
   // Addresses from the 2024 version of this site.

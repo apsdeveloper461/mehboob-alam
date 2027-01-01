@@ -29,9 +29,11 @@ export type Person = {
   rule: Rule | null;
   fee_bp: number | null;
   note: string;
+  /** Whether they can sign in to /portal. */
+  portal_access: boolean;
   created_at: string;
 };
-const PERSON_COLUMNS = "id,name,email,role,job_title,active,rule,fee_bp,note,created_at";
+const PERSON_COLUMNS = "id,name,email,role,job_title,active,rule,fee_bp,note,portal_access,created_at";
 
 export const listPeople = async () => must(await db().from("crm_people").select(PERSON_COLUMNS).order("active", { ascending: false }).order("name")) as Person[];
 
