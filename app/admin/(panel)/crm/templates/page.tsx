@@ -1,6 +1,6 @@
 import { Section } from "@/components/blocks/page";
 import { PageTitle } from "@/components/admin/panel";
-import { CrmSetup, CrmTabs } from "@/components/admin/crm/bits";
+import { CrmSetup } from "@/components/admin/crm/bits";
 import { StarterSet, TemplateEditor } from "@/components/admin/crm/email-ui";
 import { requireAdmin } from "@/lib/auth";
 import { crmConnected } from "@/lib/crm/db";
@@ -18,7 +18,6 @@ export default async function TemplatesPage() {
   return (
     <>
       <PageTitle title="Email templates">Write once, see it in your brand frame as you type, then use it from any lead or in a sequence. Keep it short: one person to another, one link at most.</PageTitle>
-      <CrmTabs current="email" />
       {templates.length === 0 && (
         <Section title="Start quickly" className="mb-6">
           <StarterSet />

@@ -89,11 +89,11 @@ function SaveBarSkeleton() {
 }
 
 /** A CRM page: title, the tab row, then the page's own blocks. */
-function CrmPage({ lines = 1, children }: { lines?: number; children: React.ReactNode }) {
+function CrmPage({ lines = 1, tabs = true, actions = 0, children }: { lines?: number; /** The Today, Pipeline, Leads and Approve tabs, on the daily sales pages only. */ tabs?: boolean; actions?: number; children: React.ReactNode }) {
   return (
     <Loading>
-      <PageHeaderSkeleton actions={false} lines={lines} />
-      <CrmTabsSkeleton />
+      <PageHeaderSkeleton actions={actions || false} lines={lines} />
+      {tabs && <CrmTabsSkeleton />}
       {children}
     </Loading>
   );
@@ -152,12 +152,19 @@ function ColumnChartCard({ height = 224, hint = true }: { height?: number; hint?
 
 /* ------------------------------------------------------------- Pages */
 
+/** Overview: money this month, work to do, then leads by stream beside visitors and the pipeline. */
 export function OverviewSkeleton() {
   return (
     <Loading>
       <PageHeaderSkeleton actions={2} lines={2} />
-      <StatGridSkeleton />
+      {range(2).map((i) => (
+        <div key={i} className="flex flex-col gap-3">
+          <Skeleton className="h-6 w-44" />
+          <StatGridSkeleton />
+        </div>
+      ))}
       <div className="grid gap-6 lg:grid-cols-2">
+        <BarListCard rows={3} />
         <ChartSkeleton height={260} />
         <ChartSkeleton height={260} />
       </div>
@@ -241,7 +248,7 @@ export function PipelineSkeleton() {
 
 export function PaymentsSkeleton() {
   return (
-    <CrmPage lines={2}>
+    <CrmPage lines={2} tabs={false}>
       <StatGridSkeleton />
       <TableSkeleton rows={6} columns={5} />
     </CrmPage>
@@ -270,7 +277,7 @@ function MoneyRows({ rows }: { rows: number }) {
 /** Sales: four month totals, then the table of sales. */
 export function SalesSkeleton() {
   return (
-    <CrmPage lines={2}>
+    <CrmPage lines={2} tabs={false} actions={2}>
       <StatGridSkeleton />
       <TableSkeleton rows={6} columns={6} />
     </CrmPage>
@@ -436,7 +443,7 @@ export function InboxSkeleton() {
 
 export function CrmImportSkeleton() {
   return (
-    <CrmPage>
+    <CrmPage tabs={false}>
       <SectionSkeleton>
         <Lines count={2} />
         <div className="grid gap-5 md:grid-cols-2">
@@ -459,7 +466,7 @@ export function CrmImportSkeleton() {
 
 export function CrmEmailSkeleton() {
   return (
-    <CrmPage>
+    <CrmPage tabs={false}>
       <SectionSkeleton>
         <div className="flex flex-col gap-3">
           {range(5).map((i) => (
@@ -505,7 +512,7 @@ export function CrmEmailSkeleton() {
 
 export function TemplatesSkeleton() {
   return (
-    <CrmPage>
+    <CrmPage tabs={false}>
       <SectionSkeleton>
         <Skeleton className="h-10 w-48" />
       </SectionSkeleton>
@@ -520,7 +527,7 @@ export function TemplatesSkeleton() {
 
 export function SequencesSkeleton() {
   return (
-    <CrmPage>
+    <CrmPage tabs={false}>
       <SectionSkeleton>
         <Field />
         <div className="flex flex-col gap-3">
@@ -902,6 +909,7 @@ export function AnalyticsSkeleton() {
   return (
     <Loading>
       <PageHeaderSkeleton actions={false} lines={3} />
+      <Skeleton className="h-10 w-full rounded-lg sm:w-[30rem]" />
       <Card>
         <CardContent className="grid grid-cols-2 gap-4 lg:grid-cols-4 2xl:grid-cols-8">
           {range(7).map((i) => (
@@ -1007,6 +1015,62 @@ export function EmailsSkeleton() {
           </CardContent>
         </Card>
       ))}
+    </Loading>
+  );
+}
+
+/** Business costs and Work in progress: totals, then a table with a filter. */
+export function CostsSkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={2} lines={1} />
+      <StatGridSkeleton />
+      <TableSkeleton rows={6} columns={5} />
+    </Loading>
+  );
+}
+
+export function WorkSkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={false} lines={2} />
+      <StatGridSkeleton />
+      <TableSkeleton rows={6} columns={6} />
+    </Loading>
+  );
+}
+
+/** A report: its tabs, the date bar, four totals, a chart beside a table, then more tables. */
+export function ReportSkeleton({ actions = 0 }: { actions?: number }) {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={actions || false} lines={2} />
+      <Skeleton className="mb-4 h-10 w-full rounded-lg sm:w-[30rem]" />
+      <Skeleton className="mb-6 h-14 w-full rounded-xl" />
+      <StatGridSkeleton />
+      <div className="mb-6 grid items-start gap-6 xl:grid-cols-[3fr_2fr]">
+        <ChartSkeleton height={260} />
+        <TableSkeleton rows={6} columns={3} />
+      </div>
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+        <TableSkeleton rows={4} columns={5} />
+        <TableSkeleton rows={4} columns={3} />
+      </div>
+    </Loading>
+  );
+}
+
+/** A lead stream: the date bar, four totals, where leads came from beside the open leads. */
+export function StreamSkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={2} lines={2} />
+      <Skeleton className="mb-6 h-14 w-full rounded-xl" />
+      <StatGridSkeleton />
+      <div className="grid items-start gap-6 xl:grid-cols-[2fr_3fr]">
+        <BarListCard rows={5} />
+        <TableSkeleton rows={6} columns={4} />
+      </div>
     </Loading>
   );
 }

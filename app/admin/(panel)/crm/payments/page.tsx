@@ -1,6 +1,6 @@
 import { StatCard } from "@/components/blocks/page";
 import { PageTitle } from "@/components/admin/panel";
-import { CrmSetup, CrmTabs } from "@/components/admin/crm/bits";
+import { CrmSetup } from "@/components/admin/crm/bits";
 import { PaymentsTable } from "@/components/admin/crm/payments-table";
 import { StatGrid } from "@/components/blocks/page";
 import { requireAdmin } from "@/lib/auth";
@@ -25,7 +25,6 @@ export default async function PaymentsPage() {
   return (
     <>
       <PageTitle title="Payments">What&rsquo;s owed, what&rsquo;s late and what came in. Money is taken outside the site; this keeps track and drafts reminders.</PageTitle>
-      <CrmTabs current="pipeline" />
       <StatGrid className="mb-6">
         <StatCard label="Owed now" value={usd(sum(owed))} detail={`${owed.length} invoice${owed.length === 1 ? "" : "s"}`} />
         <StatCard label="Late" value={usd(sum(late))} detail={late.length ? "A reminder draft waits in Approve emails" : "Nothing late"} />

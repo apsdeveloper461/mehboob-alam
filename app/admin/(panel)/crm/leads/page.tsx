@@ -3,11 +3,11 @@ import { CrmSetup, CrmTabs } from "@/components/admin/crm/bits";
 import { LeadsTable } from "@/components/admin/crm/leads-table";
 import { requireAdmin } from "@/lib/auth";
 import { crmConnected, listLeads } from "@/lib/crm/db";
-import { SOURCES, STAGES } from "@/lib/crm/schema";
+import { SOURCES, STAGES, STREAMS } from "@/lib/crm/schema";
 
 export const metadata = { title: "Leads" };
 
-type Search = { stage?: string; source?: string; due?: string; unfinished?: string };
+type Search = { stage?: string; source?: string; stream?: string; due?: string; unfinished?: string };
 
 export default async function LeadsPage({ searchParams }: { searchParams: Promise<Search> }) {
   await requireAdmin();
@@ -24,6 +24,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const initial = {
     stage: STAGES.some(([s]) => s === params.stage) ? params.stage! : "",
     source: SOURCES.some(([s]) => s === params.source) ? params.source! : "",
+    stream: STREAMS.some(([s]) => s === params.stream) ? params.stream! : "",
     due: params.due === "1",
     unfinished: params.unfinished === "1",
   };

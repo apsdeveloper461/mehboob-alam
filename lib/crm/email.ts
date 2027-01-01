@@ -34,7 +34,7 @@ function must<T>(result: { data: T | null; error: { message: string; code?: stri
 }
 
 const DAY = 86_400_000;
-const EMAIL_COLUMNS = "id,lead_id,direction,status,origin,to_email,from_email,subject,body,provider_id,message_id,in_reply_to,enrollment_id,send_at,sent_at,error,reply_category,agent_note,created_at";
+const EMAIL_COLUMNS = "id,lead_id,direction,status,origin,to_email,from_email,subject,body,provider_id,message_id,in_reply_to,enrollment_id,template_id,send_at,sent_at,error,reply_category,agent_note,created_at";
 
 /* --------------------------------------------------------------- Settings */
 
@@ -230,6 +230,7 @@ type SendOptions = {
   origin: EmailOrigin;
   automatic: boolean;
   enrollmentId?: number | null;
+  templateId?: number | null;
   inReplyTo?: string;
   /** Send an email row that already exists (a queued email or an approved draft). */
   emailId?: number;
@@ -268,6 +269,7 @@ export async function sendToLead(lead: Lead, options: SendOptions): Promise<Emai
     message_id: messageId,
     in_reply_to: options.inReplyTo ?? "",
     enrollment_id: options.enrollmentId ?? null,
+    template_id: options.templateId ?? null,
   };
 
   let id = options.emailId;
@@ -327,7 +329,7 @@ export async function queueEmail(lead: Lead, mail: { subject: string; body: stri
 }
 
 /** An email that waits in the approval inbox until you send or reject it. */
-export async function addDraft(lead: Lead, mail: { subject: string; body: string; origin: EmailOrigin; enrollmentId?: number | null; inReplyTo?: string; note?: string; category?: string }) {
+export async function addDraft(lead: Lead, mail: { subject: string; body: string; origin: EmailOrigin; enrollmentId?: number | null; templateId?: number | null; inReplyTo?: string; note?: string; category?: string }) {
   return (must(
     await db()
       .from("crm_emails")
@@ -342,6 +344,7 @@ export async function addDraft(lead: Lead, mail: { subject: string; body: string
         body: mail.body.slice(0, 50000),
         in_reply_to: mail.inReplyTo ?? "",
         enrollment_id: mail.enrollmentId ?? null,
+        template_id: mail.templateId ?? null,
         agent_note: (mail.note ?? "").slice(0, 1000),
         reply_category: (mail.category ?? "").slice(0, 40),
       })
@@ -361,7 +364,7 @@ export async function approveDraft(id: number, edit: { subject: string; body: st
   if (!draft || draft.status !== "draft") throw new Error("That draft was already sent or removed.");
   const lead = draft.lead_id ? await getLead(draft.lead_id) : null;
   if (!lead) throw new Error("The lead was deleted.");
-  const sent = await sendToLead(lead, { subject: edit.subject, body: edit.body, origin: draft.origin, automatic: false, emailId: id, enrollmentId: draft.enrollment_id, inReplyTo: draft.in_reply_to || undefined });
+  const sent = await sendToLead(lead, { subject: edit.subject, body: edit.body, origin: draft.origin, automatic: false, emailId: id, enrollmentId: draft.enrollment_id, templateId: draft.template_id, inReplyTo: draft.in_reply_to || undefined });
   if (draft.enrollment_id) await advanceEnrollment(draft.enrollment_id);
   return sent;
 }
@@ -492,6 +495,7 @@ async function runSequences(now: Date, settings: CrmSettings, report: RunReport)
           origin: "sequence" as const,
           automatic: true,
           enrollmentId: enrollment.id,
+          templateId: template.id,
           inReplyTo: first?.message_id || undefined,
         };
         if (settings.sequenceApproval) {

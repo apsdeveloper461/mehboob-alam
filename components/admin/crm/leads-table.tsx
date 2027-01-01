@@ -8,7 +8,7 @@ import { DataTable, SortHeader, type ColumnDef } from "@/components/blocks/data-
 import { Button } from "@/components/ui/button";
 import { SelectBox } from "@/components/blocks/select-box";
 import { Toggle } from "@/components/ui/toggle";
-import { formatWhen, OPEN_STAGES, SOURCES, sourceLabel, STAGES, todayHere, UNFINISHED_STEP, usd, type Lead } from "@/lib/crm/schema";
+import { formatWhen, OPEN_STAGES, SOURCES, sourceLabel, STAGES, STREAMS, todayHere, UNFINISHED_STEP, usd, type Lead } from "@/lib/crm/schema";
 import { DueText, StagePill } from "./bits";
 
 const upcomingCall = (lead: Lead) => Boolean(lead.call_at && new Date(lead.call_at) > new Date());
@@ -50,10 +50,11 @@ const columns: ColumnDef<Lead, unknown>[] = [
 ];
 
 /** Every lead in a table you can search, filter, sort and page through. Phones get one card per lead. */
-export function LeadsTable({ leads, initial }: { leads: Lead[]; initial: { stage: string; source: string; due: boolean; unfinished: boolean } }) {
+export function LeadsTable({ leads, initial }: { leads: Lead[]; initial: { stage: string; source: string; stream?: string; due: boolean; unfinished: boolean } }) {
   const router = useRouter();
   const [stage, setStage] = useState(initial.stage);
   const [source, setSource] = useState(initial.source);
+  const [stream, setStream] = useState(initial.stream ?? "");
   const [due, setDue] = useState(initial.due);
   const [unfinished, setUnfinished] = useState(initial.unfinished);
   const today = todayHere();
@@ -64,12 +65,13 @@ export function LeadsTable({ leads, initial }: { leads: Lead[]; initial: { stage
         (l) =>
           (!stage || l.stage === stage) &&
           (!source || l.source === source) &&
+          (!stream || l.stream === stream) &&
           (!due || (Boolean(l.next_step_on) && l.next_step_on! <= today && (OPEN_STAGES as string[]).includes(l.stage))) &&
           (!unfinished || l.next_step === UNFINISHED_STEP),
       ),
-    [leads, stage, source, due, unfinished, today],
+    [leads, stage, source, stream, due, unfinished, today],
   );
-  const filtered = Boolean(stage || source || due || unfinished);
+  const filtered = Boolean(stage || source || stream || due || unfinished);
 
   return (
     <DataTable
@@ -82,12 +84,40 @@ export function LeadsTable({ leads, initial }: { leads: Lead[]; initial: { stage
       empty={
         filtered
           ? undefined
-          : { icon: UsersRound, title: "No leads yet", description: "Add your first one, or wait for the website form and Cal.com to add them.", action: <Button asChild><Link href="/admin/crm/leads/new">Add a lead</Link></Button> }
+          : {
+              icon: UsersRound,
+              title: "No leads yet",
+              description: "Add your first one, or wait for the website form and Cal.com to add them.",
+              action: (
+                <Button asChild>
+                  <Link href="/admin/crm/leads/new">Add a lead</Link>
+                </Button>
+              ),
+            }
       }
       toolbar={
         <>
-          <SelectBox aria-label="Stage" className="w-auto min-w-36" value={stage} onValueChange={setStage} options={[{ value: "", label: "Any stage" }, ...STAGES.map(([value, label]) => ({ value, label }))]} />
-          <SelectBox aria-label="Source" className="w-auto min-w-36" value={source} onValueChange={setSource} options={[{ value: "", label: "Any source" }, ...SOURCES.map(([value, label]) => ({ value, label }))]} />
+          <SelectBox
+            aria-label="Stage"
+            className="w-auto min-w-36"
+            value={stage}
+            onValueChange={setStage}
+            options={[{ value: "", label: "Any stage" }, ...STAGES.map(([value, label]) => ({ value, label }))]}
+          />
+          <SelectBox
+            aria-label="Stream"
+            className="w-auto min-w-36"
+            value={stream}
+            onValueChange={setStream}
+            options={[{ value: "", label: "Any stream" }, ...STREAMS.map(([value, label]) => ({ value, label }))]}
+          />
+          <SelectBox
+            aria-label="Source"
+            className="w-auto min-w-36"
+            value={source}
+            onValueChange={setSource}
+            options={[{ value: "", label: "Any source" }, ...SOURCES.map(([value, label]) => ({ value, label }))]}
+          />
           <Toggle variant="outline" pressed={due} onPressedChange={setDue}>
             Due or overdue
           </Toggle>
@@ -100,6 +130,7 @@ export function LeadsTable({ leads, initial }: { leads: Lead[]; initial: { stage
               onClick={() => {
                 setStage("");
                 setSource("");
+                setStream("");
                 setDue(false);
                 setUnfinished(false);
               }}

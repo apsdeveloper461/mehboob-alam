@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { PAID_ROLES, type PaidRole } from "@/lib/crm/money";
-import { addPayout, addShare, deletePayout, deletePerson, deleteShare, refreshShareRule, savePerson, savePersonRule, saveRoleRule, updateShare } from "@/lib/crm/people";
+import { addPayout, addShare, deletePayout, deletePerson, deleteShare, refreshShareRule, savePerson, savePersonRule, saveRoleRule, setShareStatus, updateShare } from "@/lib/crm/people";
 import { echoValues, parseForm } from "@/lib/forms";
 import { addShareSchema, payoutSchema, personRuleSchema, personSchema, roleRuleSchema, shareSchema } from "@/lib/schemas/people";
 import type { FormResult } from "./email-actions";
@@ -83,6 +83,10 @@ export async function saveShareAction(id: number, _previous: FormResult, form: F
 }
 
 export const deleteShareAction = async (id: number) => run(() => deleteShare(idSchema.parse(id)), "Removed from the sale.");
+
+const statusSchema = z.enum(["todo", "in_progress", "delivered"]);
+export const setWorkStatusAction = async (id: number, status: string) =>
+  run(() => setShareStatus(idSchema.parse(id), statusSchema.parse(status)), status === "delivered" ? "Marked as delivered. Their pay is owed now." : "Saved.");
 
 export const refreshShareRuleAction = async (id: number) => run(() => refreshShareRule(idSchema.parse(id)), "Now uses their current pay rule.");
 

@@ -60,6 +60,8 @@ export type Email = {
   message_id: string;
   in_reply_to: string;
   enrollment_id: number | null;
+  /** The template a sequence email was written from, for the Outreach report. */
+  template_id: number | null;
   send_at: string | null;
   sent_at: string | null;
   error: string;

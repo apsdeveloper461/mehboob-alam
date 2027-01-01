@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { ChartSkeleton, Loading, StatGridSkeleton, TableSkeleton } from "@/components/blocks/skeletons";
 import { AnalyticsBoard, type Item } from "@/components/admin/analytics-board";
 import { PageTitle, Panel } from "@/components/admin/panel";
+import { ReportTabs } from "@/components/admin/reports/report-bits";
 import { analyticsConnected, readAnalytics, type Problem, type Row } from "@/lib/analytics";
 import { DIMENSION_KEYS, NONE, parseQuery, type Dimension, type Query } from "@/lib/analytics-query";
 import { requireAdmin } from "@/lib/auth";
@@ -9,16 +10,17 @@ import { getContent } from "@/lib/content";
 import { Button } from "@/components/ui/button";
 import { toolPages } from "@/lib/tools";
 
-export const metadata = { title: "Analytics" };
+export const metadata = { title: "Site traffic" };
 
 export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireAdmin();
   const connected = analyticsConnected();
   return (
     <>
-      <PageTitle title="Analytics">
+      <PageTitle title="Site traffic">
         Who visits your site and what they look at, counted by Vercel without cookies. A new visit can take a few minutes to show. A new day starts at 5 am in Pakistan, because Vercel counts in UTC.
       </PageTitle>
+      <ReportTabs current="traffic" />
       {connected ? (
         <Suspense
           fallback={

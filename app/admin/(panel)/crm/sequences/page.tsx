@@ -1,6 +1,6 @@
 import { Section } from "@/components/blocks/page";
 import { PageTitle } from "@/components/admin/panel";
-import { CrmSetup, CrmTabs } from "@/components/admin/crm/bits";
+import { CrmSetup } from "@/components/admin/crm/bits";
 import { SequenceEditor } from "@/components/admin/crm/email-ui";
 import { requireAdmin } from "@/lib/auth";
 import { crmConnected } from "@/lib/crm/db";
@@ -17,7 +17,6 @@ export default async function SequencesPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageTitle title="Sequences">Emails and reminders spread over days. Start one from a lead&rsquo;s page.</PageTitle>
-      <CrmTabs current="email" />
       {sequences.map((s) => {
         const c = counts[s.id] ?? { active: 0, done: 0, stopped: 0 };
         return (

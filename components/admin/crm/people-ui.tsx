@@ -201,7 +201,7 @@ export function PersonRuleForm({ person, roleRule }: { person: Person; roleRule:
         value={mode}
         onValueChange={setMode}
         options={[
-          { value: "role", label: `The ${roleLabel(role).toLowerCase()} rule`, description: roleRule.rule ? describeRule(roleRule.rule) : "Not set yet. Set it under Pay rules." },
+          { value: "role", label: `The ${roleLabel(role).toLowerCase()} rule`, description: roleRule.rule ? describeRule(roleRule.rule) : "Not set yet. Set it under Roles and pay rules." },
           { value: "own", label: "Their own rule", description: "Replaces the role's rule for them only." },
         ]}
       />

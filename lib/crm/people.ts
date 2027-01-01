@@ -2,7 +2,7 @@ import "server-only";
 import { supabase } from "@/lib/supabase";
 import type { AddShareInput, PayoutInput, PersonInput, ShareInput } from "@/lib/schemas/people";
 import { todayHere } from "./schema";
-import { ZERO_RULE, type OwedWhen, type PaidRole, type Part, type Role, type Rule, type WorkStatus } from "./money";
+import { shareAmount, ZERO_RULE, type OwedWhen, type PaidRole, type Part, type Role, type Rule, type WorkStatus } from "./money";
 
 /**
  * People who earn from sales (plan phase 2): partners, salespeople, developers and
@@ -122,6 +122,20 @@ export const SHARE_COLUMNS = "id,sale_id,person_id,part,rule,amount_cents,owed_w
 
 export const shareFromRow = (row: SaleShare): SaleShare => ({ ...row, amount_cents: row.amount_cents == null ? null : Number(row.amount_cents) });
 
+export type WorkItem = SaleShare & { amount: number; sale_title: string; price_cents: number; lead_id: number; lead_name: string };
+
+/** Every job given to developers and helpers, with the sale it belongs to and what it pays. */
+export async function listWork(): Promise<WorkItem[]> {
+  const rows = must(
+    await db().from("crm_sale_shares").select(`${SHARE_COLUMNS},sale:crm_sales(title,price_cents,lead_id,lead:crm_leads(name))`).eq("part", "work").order("created_at", { ascending: false }).limit(1000),
+  ) as unknown as (SaleShare & { sale: { title: string; price_cents: number; lead_id: number; lead: { name: string } | null } | null })[];
+  return rows.map(({ sale, ...row }) => {
+    const share = shareFromRow(row);
+    const price = Number(sale?.price_cents ?? 0);
+    return { ...share, amount: share.amount_cents ?? shareAmount(share.rule, price, price), sale_title: sale?.title ?? "", price_cents: price, lead_id: sale?.lead_id ?? 0, lead_name: sale?.lead?.name ?? "" };
+  });
+}
+
 /** Puts someone on a sale with the rule they're paid by today. Work is paid on delivery by default. */
 export async function addShare(saleId: number, input: AddShareInput) {
   const person = await getPerson(input.person_id);
@@ -151,6 +165,13 @@ export async function updateShare(id: number, input: ShareInput) {
   if (!current) throw new Error("That share no longer exists.");
   const delivered_on = input.status === "delivered" ? (current.delivered_on ?? todayHere()) : null;
   must(await db().from("crm_sale_shares").update({ amount_cents: input.amount_cents, work: input.work, due_on: input.due_on || null, status: input.status, delivered_on }).eq("id", id).select("id"));
+}
+
+/** Moves a job on: not started, in progress or delivered (dated today the first time). */
+export async function setShareStatus(id: number, status: WorkStatus) {
+  const current = must(await db().from("crm_sale_shares").select("part,delivered_on").eq("id", id).maybeSingle()) as { part: Part; delivered_on: string | null } | null;
+  if (!current || current.part !== "work") throw new Error("That job no longer exists.");
+  must(await db().from("crm_sale_shares").update({ status, delivered_on: status === "delivered" ? (current.delivered_on ?? todayHere()) : null }).eq("id", id).select("id"));
 }
 
 /** Copies the person's current rule onto the share, for a rule set after they were added. */
