@@ -131,3 +131,34 @@ export function proposalState(p: Pick<ProposalDoc, "status" | "valid_until"> & {
   if (proposalExpired(p, today)) return "ended";
   return p.viewed_at ? "opened" : "sent";
 }
+
+/**
+ * The sections on each PDF page. A page break in the text starts a new page of its own:
+ * react-pdf only follows a break inside a box that already runs onto the next page, so a
+ * break nested in a short section would be skipped.
+ */
+export function pdfPages(sections: DocSection[]): DocSection[][] {
+  const pages: DocSection[][] = [[]];
+  for (const s of sections) {
+    if (s.type !== "text") {
+      pages[pages.length - 1].push(s);
+      continue;
+    }
+    let heading = s.heading;
+    let chunk: Block[] = [];
+    const flush = () => {
+      if (heading || chunk.length) pages[pages.length - 1].push({ type: "text", heading, blocks: chunk });
+      heading = undefined;
+      chunk = [];
+    };
+    for (const b of s.blocks) {
+      if (b.kind !== "break") chunk.push(b);
+      else {
+        flush();
+        pages.push([]);
+      }
+    }
+    flush();
+  }
+  return pages;
+}

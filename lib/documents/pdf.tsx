@@ -4,7 +4,7 @@ import path from "node:path";
 import { Document, Font, Image, Link, Page, Path, Svg, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import type { Block, Run } from "./format";
 import { BANDS, darkBand, detailLines, docLogo, palette, type DocDetails, type DocLook } from "./look";
-import type { DocModel, DocSection } from "./model";
+import { pdfPages, type DocModel, type DocSection } from "./model";
 import { star } from "@/lib/tiles";
 
 /**
@@ -134,13 +134,13 @@ function Blocks({ blocks, c, f, look }: { blocks: Block[]; c: Colours; f: Return
               </Link>
             </View>
           );
-        return <View key={i} break />;
+        return null; // page breaks are split into pages by pdfPages
       })}
     </>
   );
 }
 
-function Section({ section, c, f, look }: { section: DocSection; c: Colours; f: ReturnType<typeof faces>; look: DocLook }) {
+function Section({ section, c, f, look, first }: { section: DocSection; c: Colours; f: ReturnType<typeof faces>; look: DocLook; first: boolean }) {
   const heading =
     "heading" in section && section.heading ? (
       <Text minPresenceAhead={50} style={{ fontFamily: f.head, fontWeight: f.headWeight, fontSize: 14, lineHeight: 1.25, marginBottom: 8 }}>
@@ -149,14 +149,14 @@ function Section({ section, c, f, look }: { section: DocSection; c: Colours; f: 
     ) : null;
   if (section.type === "text")
     return (
-      <View style={{ marginTop: 22 }}>
+      <View style={{ marginTop: first ? 0 : 22 }}>
         {heading}
         <Blocks blocks={section.blocks} c={c} f={f} look={look} />
       </View>
     );
   if (section.type === "checklist")
     return (
-      <View style={{ marginTop: 22 }}>
+      <View style={{ marginTop: first ? 0 : 22 }}>
         {heading}
         {section.items.map((item, i) => (
           <View key={i} wrap={false} style={{ flexDirection: "row", marginTop: i ? 5 : 0 }}>
@@ -172,7 +172,7 @@ function Section({ section, c, f, look }: { section: DocSection; c: Colours; f: 
     );
   if (section.type === "price")
     return (
-      <View style={{ marginTop: 22 }} wrap={false}>
+      <View style={{ marginTop: first ? 0 : 22 }} wrap={false}>
         {heading}
         <View style={{ flexDirection: "row", backgroundColor: c.panel, borderRadius: look.rounded ? 10 : 2, padding: 16 }}>
           <View style={{ width: "42%", borderLeftWidth: 3, borderLeftColor: c.highlight, paddingLeft: 11, paddingRight: 12 }}>
@@ -199,7 +199,7 @@ function Section({ section, c, f, look }: { section: DocSection; c: Colours; f: 
       </View>
     );
   return (
-    <View style={{ marginTop: 22 }} wrap={false}>
+    <View style={{ marginTop: first ? 0 : 22 }} wrap={false}>
       {heading}
       {section.rows.map(([k, v], i) => (
         <View key={i} style={{ flexDirection: "row", marginTop: i ? 3 : 0 }}>
@@ -234,6 +234,7 @@ function Sheet({ model, look, details }: { model: DocModel; look: DocLook; detai
   const centre = look.align === "center";
   const footer = [look.footer, details.note].filter(Boolean).join("\n");
   const from = detailLines(details);
+  const pages = pdfPages(model.sections);
   // Every page keeps a top margin; the band on the first page pulls up into it.
   const styles = {
     // react-pdf turns a bare line height into points where it is written (1.5 × that box's font size)
@@ -244,107 +245,113 @@ function Sheet({ model, look, details }: { model: DocModel; look: DocLook; detai
   };
   return (
     <Document title={model.title} author={details.name} subject={model.label} creator={details.name} producer={details.name}>
-      <Page size={look.paper === "letter" ? "LETTER" : "A4"} style={styles.page}>
-        {band && (
-          <View
-            style={{
-              backgroundColor: BANDS[look.headerBg as keyof typeof BANDS],
-              marginTop: -44,
-              paddingVertical: 18,
-              paddingHorizontal: 50,
-              flexDirection: "row",
-              justifyContent: centre ? "center" : "flex-start",
-              borderBottomWidth: look.headerBg === "white" ? 0.75 : 0,
-              borderBottomColor: c.line,
-              marginBottom: 30,
-            }}
-          >
-            <Logo look={look} onBand />
-          </View>
-        )}
-        <View style={styles.body}>
-          {!band && (
-            <View style={{ flexDirection: "row", justifyContent: centre ? "center" : "flex-start", marginBottom: 26 }}>
-              <Logo look={look} onBand={false} />
+      {pages.map((sections, pi) => (
+        <Page key={pi} size={look.paper === "letter" ? "LETTER" : "A4"} style={styles.page}>
+          {pi === 0 && band && (
+            <View
+              style={{
+                backgroundColor: BANDS[look.headerBg as keyof typeof BANDS],
+                marginTop: -44,
+                paddingVertical: 18,
+                paddingHorizontal: 50,
+                flexDirection: "row",
+                justifyContent: centre ? "center" : "flex-start",
+                borderBottomWidth: look.headerBg === "white" ? 0.75 : 0,
+                borderBottomColor: c.line,
+                marginBottom: 30,
+              }}
+            >
+              <Logo look={look} onBand />
             </View>
           )}
-          <Text style={{ fontFamily: f.bold, color: c.accent, fontSize: 10 }}>
-            {model.label}
-            {model.number ? <Text style={{ color: c.soft }}>{`  ${model.number}`}</Text> : null}
-          </Text>
-          <Text style={{ fontFamily: f.head, fontWeight: f.headWeight, fontSize: 24, lineHeight: 1.15, marginTop: 4 }}>{model.title}</Text>
-          {model.stamp && (
-            <View style={{ flexDirection: "row", marginTop: 8 }}>
-              <Text
-                style={{
-                  fontFamily: f.bold,
-                  fontSize: 9,
-                  color: c.stamp[model.stamp.tone][0],
-                  backgroundColor: c.stamp[model.stamp.tone][1],
-                  paddingVertical: 3,
-                  paddingHorizontal: 8,
-                  borderRadius: 9,
-                }}
-              >
-                {model.stamp.text}
-              </Text>
-            </View>
-          )}
+          <View style={styles.body}>
+            {pi === 0 && (
+              <>
+                {!band && (
+                  <View style={{ flexDirection: "row", justifyContent: centre ? "center" : "flex-start", marginBottom: 26 }}>
+                    <Logo look={look} onBand={false} />
+                  </View>
+                )}
+                <Text style={{ fontFamily: f.bold, color: c.accent, fontSize: 10 }}>
+                  {model.label}
+                  {model.number ? <Text style={{ color: c.soft }}>{`  ${model.number}`}</Text> : null}
+                </Text>
+                <Text style={{ fontFamily: f.head, fontWeight: f.headWeight, fontSize: 24, lineHeight: 1.15, marginTop: 4 }}>{model.title}</Text>
+                {model.stamp && (
+                  <View style={{ flexDirection: "row", marginTop: 8 }}>
+                    <Text
+                      style={{
+                        fontFamily: f.bold,
+                        fontSize: 9,
+                        color: c.stamp[model.stamp.tone][0],
+                        backgroundColor: c.stamp[model.stamp.tone][1],
+                        paddingVertical: 3,
+                        paddingHorizontal: 8,
+                        borderRadius: 9,
+                      }}
+                    >
+                      {model.stamp.text}
+                    </Text>
+                  </View>
+                )}
 
-          <View style={{ flexDirection: "row", marginTop: 18, paddingVertical: 12, borderTopWidth: 0.75, borderBottomWidth: 0.75, borderColor: c.line, fontSize: 9, lineHeight: 1.5 }}>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={{ color: c.soft }}>{model.to.heading}</Text>
-              <Text style={{ fontFamily: f.bold, marginTop: 2 }}>{model.to.name || "Name not added yet"}</Text>
-              {model.to.lines.map((l) => (
-                <Text key={l} style={{ color: c.soft }}>
-                  {l}
-                </Text>
-              ))}
-            </View>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={{ color: c.soft }}>From</Text>
-              <Text style={{ fontFamily: f.bold, marginTop: 2 }}>{details.name}</Text>
-              {from.map((l) => (
-                <Text key={l} style={{ color: c.soft }}>
-                  {l}
-                </Text>
-              ))}
-            </View>
-            <View style={{ flex: 1 }}>
-              {model.facts.map(([k, v]) => (
-                <View key={k} style={{ flexDirection: "row" }}>
-                  <Text style={{ color: c.soft, width: 62 }}>{k}</Text>
-                  <Text style={{ fontFamily: f.bold, flex: 1 }}>{v}</Text>
+                <View style={{ flexDirection: "row", marginTop: 18, paddingVertical: 12, borderTopWidth: 0.75, borderBottomWidth: 0.75, borderColor: c.line, fontSize: 9, lineHeight: 1.5 }}>
+                  <View style={{ flex: 1, paddingRight: 10 }}>
+                    <Text style={{ color: c.soft }}>{model.to.heading}</Text>
+                    <Text style={{ fontFamily: f.bold, marginTop: 2 }}>{model.to.name || "Name not added yet"}</Text>
+                    {model.to.lines.map((l) => (
+                      <Text key={l} style={{ color: c.soft }}>
+                        {l}
+                      </Text>
+                    ))}
+                  </View>
+                  <View style={{ flex: 1, paddingRight: 10 }}>
+                    <Text style={{ color: c.soft }}>From</Text>
+                    <Text style={{ fontFamily: f.bold, marginTop: 2 }}>{details.name}</Text>
+                    {from.map((l) => (
+                      <Text key={l} style={{ color: c.soft }}>
+                        {l}
+                      </Text>
+                    ))}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    {model.facts.map(([k, v]) => (
+                      <View key={k} style={{ flexDirection: "row" }}>
+                        <Text style={{ color: c.soft, width: 62 }}>{k}</Text>
+                        <Text style={{ fontFamily: f.bold, flex: 1 }}>{v}</Text>
+                      </View>
+                    ))}
+                  </View>
                 </View>
-              ))}
-            </View>
+              </>
+            )}
+
+            {sections.map((s, i) => (
+              <Section key={i} section={s} c={c} f={f} look={look} first={pi > 0 && i === 0} />
+            ))}
+
+            {pi === pages.length - 1 && look.showSignature && (
+              <View wrap={false} style={{ flexDirection: "row", marginTop: 28, paddingTop: 14, borderTopWidth: 0.75, borderTopColor: c.line }}>
+                <View style={{ width: 3, backgroundColor: c.highlight, borderRadius: 2, marginRight: 10 }} />
+                <View>
+                  <Text style={{ fontFamily: f.bold, fontSize: 11, lineHeight: 1.35 }}>{look.name}</Text>
+                  {look.tagline ? <Text style={{ color: c.soft, fontSize: 9 }}>{look.tagline}</Text> : null}
+                  {look.showWebsite && details.website ? (
+                    <Link src={details.website} style={{ color: c.accent, fontSize: 9, textDecoration: "none" }}>
+                      {details.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+                    </Link>
+                  ) : null}
+                </View>
+              </View>
+            )}
           </View>
 
-          {model.sections.map((s, i) => (
-            <Section key={i} section={s} c={c} f={f} look={look} />
-          ))}
-
-          {look.showSignature && (
-            <View wrap={false} style={{ flexDirection: "row", marginTop: 28, paddingTop: 14, borderTopWidth: 0.75, borderTopColor: c.line }}>
-              <View style={{ width: 3, backgroundColor: c.highlight, borderRadius: 2, marginRight: 10 }} />
-              <View>
-                <Text style={{ fontFamily: f.bold, fontSize: 11, lineHeight: 1.35 }}>{look.name}</Text>
-                {look.tagline ? <Text style={{ color: c.soft, fontSize: 9 }}>{look.tagline}</Text> : null}
-                {look.showWebsite && details.website ? (
-                  <Link src={details.website} style={{ color: c.accent, fontSize: 9, textDecoration: "none" }}>
-                    {details.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
-                  </Link>
-                ) : null}
-              </View>
-            </View>
-          )}
-        </View>
-
-        <View fixed style={{ position: "absolute", bottom: 20, left: 50, right: 50, flexDirection: "row", justifyContent: "space-between" }}>
-          <Text style={{ flex: 1, paddingRight: 20, fontSize: 7.5, color: c.faint }}>{footer}</Text>
-          {look.pageNumbers && <Text style={{ fontSize: 7.5, color: c.faint }} render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />}
-        </View>
-      </Page>
+          <View fixed style={{ position: "absolute", bottom: 20, left: 50, right: 50, flexDirection: "row", justifyContent: "space-between" }}>
+            <Text style={{ flex: 1, paddingRight: 20, fontSize: 7.5, color: c.faint }}>{footer}</Text>
+            {look.pageNumbers && <Text style={{ fontSize: 7.5, color: c.faint }} render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />}
+          </View>
+        </Page>
+      ))}
     </Document>
   );
 }

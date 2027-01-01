@@ -227,6 +227,7 @@ export async function saveProposal(id: number, input: z.infer<typeof proposalSch
   const current = await getProposal(id);
   if (!current) throw new Error("That proposal no longer exists.");
   if (current.status === "accepted") throw new Error("It was accepted already, so it can't change.");
+  if (current.status !== "draft" && current.status !== "sent") throw new Error("It's closed, so it can't change. Start a new proposal from the lead's page.");
   must(await db().from("crm_proposals").update({ ...input, valid_until: input.valid_until || null, updated_at: new Date().toISOString() }).eq("id", id));
 }
 

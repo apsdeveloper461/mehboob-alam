@@ -27,7 +27,7 @@ registerHooks({
 
 const { toBlocks, runs, blocksText } = await import("../lib/documents/format.ts");
 const { fillDoc, unknownFields, fieldsIn } = await import("../lib/documents/fill.ts");
-const { proposalModel, paymentParts, proposalState } = await import("../lib/documents/model.ts");
+const { proposalModel, paymentParts, proposalState, pdfPages } = await import("../lib/documents/model.ts");
 const { readTemplates, TEMPLATES, TEMPLATE_KEYS, sampleProposal, sampleValues, SAMPLE_CLIENT } = await import("../lib/documents/kinds.ts");
 const { readDocLook, fromEmailLook, docLogo, readDetails, detailLines } = await import("../lib/documents/look.ts");
 const { DEFAULT_LOOK } = await import("../lib/email-look.ts");
@@ -118,6 +118,20 @@ test("a proposal shows its opening, what they get, the price and the terms", () 
   assert.equal(model.to.name, "Sarah Khan");
   assert.equal(model.stamp, undefined, "an open proposal has no stamp");
   assert.equal(proposalModel({ ...p, intro: " ", terms: "" }, SAMPLE_CLIENT, "2027-01-01").sections.length, 2, "empty parts are left out");
+});
+
+test("a page break starts a new PDF page, even in a short section", () => {
+  const text = (body: string, heading?: string) => ({ type: "text" as const, heading, blocks: toBlocks(body) });
+  const price = { type: "price" as const, heading: "Price", label: "Fixed price", total: "$1", detail: [], lines: [] as [string, string][] };
+  const pages = pdfPages([text("Hello"), price, text("## Good to know\n- a\n\n---\n\n# Next steps\n\n1. Accept", "Terms"), text("---")]);
+  assert.equal(pages.length, 3);
+  assert.deepEqual(
+    pages.map((p) => p.map((s) => s.type)),
+    [["text", "price", "text"], ["text"], []],
+  );
+  assert.equal(pages[0][2].type === "text" && pages[0][2].heading, "Terms", "the heading stays before the break");
+  assert.equal(pages[1][0].type === "text" && pages[1][0].heading, undefined);
+  assert.deepEqual(pdfPages([text("No breaks")]).length, 1);
 });
 
 test("where a proposal stands", () => {
