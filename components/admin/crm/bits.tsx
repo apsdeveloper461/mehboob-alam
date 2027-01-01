@@ -2,17 +2,14 @@ import { UserPlus } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Section } from "@/components/blocks/page";
 import { formatDay, formatWhen, sourceLabel, stageLabel, todayHere, usd, type Lead } from "@/lib/crm/schema";
 
 /** Shown in place of the CRM until Supabase is connected. */
 export function CrmSetup() {
   return (
-    <section className="rounded-lg bg-paper p-6 md:p-8">
-      <h2 className="text-xl font-bold">Connect the CRM to Supabase</h2>
-      <p className="mt-2 max-w-[62ch] text-ink-soft">
-        The tables are ready in your Supabase project <strong>mehboob-alam</strong>. The site only needs its secret key, which stays on the server.
-      </p>
-      <ol className="mt-5 list-decimal space-y-2 pl-6">
+    <Section title="Connect the CRM to Supabase" description={<>The tables are ready in your Supabase project <strong>mehboob-alam</strong>. The site only needs its secret key, which stays on the server.</>}>
+      <ol className="list-decimal space-y-2 pl-6">
         <li>
           In Supabase, open the project, then <strong>Project Settings → API Keys</strong>, and copy a <strong>secret</strong> key (it starts with <code>sb_secret_</code>).
         </li>
@@ -21,7 +18,7 @@ export function CrmSetup() {
         </li>
         <li>It saves the key for this computer and the live site, then redeploys.</li>
       </ol>
-    </section>
+    </Section>
   );
 }
 

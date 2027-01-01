@@ -2,6 +2,7 @@
 
 import { ArrowDown, ArrowUp, GripVertical, Trash2 } from "lucide-react";
 import { Reorder, useDragControls } from "motion/react";
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 
 let next = 0;
@@ -56,16 +57,15 @@ export function Sortable<T>({ items, onChange, noun, label, children, create, ad
         ))}
       </Reorder.Group>
       {create && items.length < max && (
-        <button
-          type="button"
-          className="btn btn-line mt-4 min-h-11 py-2"
-          onClick={() => {
-            onChange([...items, create()]);
-            setIds([...ids, newId()]);
-          }}
-        >
+        <Button type="button"
+ variant="outline" className="mt-4"
+ onClick={() => {
+ onChange([...items, create()]);
+ setIds([...ids, newId()]);
+ }}
+>
           {addLabel ?? `Add ${noun}`}
-        </button>
+        </Button>
       )}
     </div>
   );

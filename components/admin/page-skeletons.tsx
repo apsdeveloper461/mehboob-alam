@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { ChartSkeleton, Loading, PageHeaderSkeleton, StatGridSkeleton, TableSkeleton } from "@/components/blocks/skeletons";
+import { ChartSkeleton, Loading, PageHeaderSkeleton, SkeletonText, StatGridSkeleton, TableSkeleton } from "@/components/blocks/skeletons";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -32,14 +32,8 @@ function Fields({ count, columns = 2 }: { count: number; columns?: 2 | 3 | 4 }) 
   );
 }
 
-function Lines({ count, last = "w-2/3" }: { count: number; last?: string }) {
-  return (
-    <div className="flex flex-col gap-2">
-      {range(count).map((i) => (
-        <Skeleton key={i} className={cn("h-4", i === count - 1 ? last : "w-full")} />
-      ))}
-    </div>
-  );
+function Lines({ count }: { count: number }) {
+  return <SkeletonText lines={count} />;
 }
 
 /** A Card with a title and hint, like the editors' Panel. */
@@ -55,13 +49,16 @@ function PanelSkeleton({ children, hint = true }: { children: React.ReactNode; h
   );
 }
 
-/** A CRM section: the soft block with a heading. */
-function SectionSkeleton({ children, className }: { children?: React.ReactNode; className?: string }) {
+/** A Section card from the kit: its title, an optional line under it, then the body. */
+function SectionSkeleton({ children, hint = false, className }: { children?: React.ReactNode; hint?: boolean; className?: string }) {
   return (
-    <div className={cn("flex flex-col gap-4 rounded-lg bg-paper p-5 md:p-7", className)}>
-      <Skeleton className="h-7 w-44" />
-      {children}
-    </div>
+    <Card className={className}>
+      <CardHeader className="gap-2">
+        <SkeletonText lines={1} size="title" className="w-44" />
+        {hint && <SkeletonText lines={1} className="w-80 max-w-full" />}
+      </CardHeader>
+      {children && <CardContent className="flex flex-col gap-4">{children}</CardContent>}
+    </Card>
   );
 }
 
@@ -131,6 +128,33 @@ function ListCard({ rows = 4 }: { rows?: number }) {
   );
 }
 
+/** A Section holding a BarList: each row a label and number over a bar. */
+function BarListCard({ rows = 5, hint = false }: { rows?: number; hint?: boolean }) {
+  return (
+    <SectionSkeleton hint={hint}>
+      {range(rows).map((i) => (
+        <div key={i} className="flex flex-col gap-2 py-1">
+          <div className="flex items-center justify-between gap-4">
+            <Skeleton className={cn("h-4", ["w-32", "w-24", "w-40", "w-28", "w-20", "w-36"][i % 6])} />
+            <Skeleton className="h-4 w-8" />
+          </div>
+          <Skeleton className="h-2 rounded-full" style={{ width: `${100 - i * (70 / rows)}%` }} />
+        </div>
+      ))}
+    </SectionSkeleton>
+  );
+}
+
+/** A Section holding a ColumnChart, with its "Show as a table" link under it. */
+function ColumnChartCard({ height = 224, hint = true }: { height?: number; hint?: boolean }) {
+  return (
+    <SectionSkeleton hint={hint}>
+      <Skeleton className="w-full" style={{ height }} />
+      <Skeleton className="h-4 w-24" />
+    </SectionSkeleton>
+  );
+}
+
 /* ------------------------------------------------------------- Pages */
 
 export function OverviewSkeleton() {
@@ -163,8 +187,8 @@ export function CrmTodaySkeleton() {
   return (
     <CrmPage lines={2}>
       <div className="flex flex-col gap-4">
-        <Skeleton className="h-7 w-36" />
-        <StatGridSkeleton />
+        <SkeletonText lines={1} size="title" className="w-72 max-w-full" />
+        <StatGridSkeleton progress />
       </div>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <ListCard rows={5} />
@@ -183,18 +207,18 @@ export function CrmTodaySkeleton() {
           <ListCard rows={2} />
         </div>
       </div>
-      <ChartSkeleton height={300} />
+      <ColumnChartCard />
       <div className="flex flex-col gap-4">
-        <Skeleton className="h-7 w-52" />
+        <SkeletonText lines={1} size="title" className="w-52" />
         <div className="grid gap-6 md:grid-cols-2">
           {range(4).map((i) => (
-            <ChartSkeleton key={i} height={200} />
+            <ColumnChartCard key={i} height={160} hint={false} />
           ))}
         </div>
       </div>
       <div className="grid gap-6 xl:grid-cols-2">
-        <ChartSkeleton height={200} />
-        <ChartSkeleton height={200} />
+        <BarListCard rows={7} hint />
+        <BarListCard rows={4} hint />
       </div>
     </CrmPage>
   );
@@ -278,7 +302,7 @@ export function CrmImportSkeleton() {
         <Skeleton className="h-8 w-20" />
       </SectionSkeleton>
       <SectionSkeleton>
-        <Lines count={3} last="w-1/2" />
+        <Lines count={3} />
         <Skeleton className="h-10 w-40" />
       </SectionSkeleton>
     </CrmPage>
@@ -733,7 +757,7 @@ export function AnalyticsSkeleton() {
       <Card>
         <CardContent className="grid grid-cols-2 gap-4 lg:grid-cols-4 2xl:grid-cols-8">
           {range(7).map((i) => (
-            <Field key={i} />
+            <Field key={i} className={i === 0 ? "col-span-2" : undefined} />
           ))}
         </CardContent>
       </Card>
@@ -748,12 +772,21 @@ export function AnalyticsSkeleton() {
               </div>
             ))}
           </div>
-          <Skeleton className="h-56 w-full" />
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-56 w-full" />
+            <Skeleton className="h-4 w-24" />
+          </div>
         </CardContent>
       </Card>
       <div className="grid items-start gap-6 xl:grid-cols-2">
-        <ListCard rows={6} />
-        <ListCard rows={6} />
+        <div className="flex flex-col gap-6">
+          <BarListCard rows={8} />
+          <BarListCard rows={6} />
+        </div>
+        <div className="flex flex-col gap-6">
+          <BarListCard rows={5} />
+          <BarListCard rows={3} />
+        </div>
       </div>
     </Loading>
   );
@@ -772,6 +805,56 @@ export function KitSkeleton() {
           </div>
           <Fields count={2} />
         </PanelSkeleton>
+      ))}
+    </Loading>
+  );
+}
+
+/** Emails: the look editor (logo tiles and settings beside the live preview), then one card per automatic email. */
+export function EmailsSkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={1} lines={2} />
+      <SectionSkeleton hint>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+          <div className="flex flex-col gap-4">
+            <Skeleton className="h-4 w-28" />
+            <div className="grid grid-cols-2 gap-2">
+              {range(8).map((i) => (
+                <Skeleton key={i} className="h-16" />
+              ))}
+            </div>
+            <Skeleton className="h-4 w-32" />
+            <div className="grid grid-cols-2 gap-2">
+              {range(6).map((i) => (
+                <Skeleton key={i} className="h-16" />
+              ))}
+            </div>
+            <Fields count={4} />
+          </div>
+          <div className="flex flex-col gap-3">
+            <div className="flex gap-2">
+              <Skeleton className="h-8 flex-1" />
+              <Skeleton className="h-8 w-32" />
+            </div>
+            <Skeleton className="h-[560px] w-full" />
+          </div>
+        </div>
+      </SectionSkeleton>
+      <div className="flex flex-col gap-2">
+        <SkeletonText lines={1} size="title" className="w-72 max-w-full" />
+        <SkeletonText lines={1} className="w-[32rem] max-w-full" />
+      </div>
+      {range(2).map((i) => (
+        <Card key={i}>
+          <CardHeader className="gap-2">
+            <SkeletonText lines={1} size="title" className="w-64 max-w-full" />
+            <SkeletonText lines={1} size="small" className="w-48" />
+          </CardHeader>
+          <CardContent>
+            <Skeleton className="h-[560px] w-full" />
+          </CardContent>
+        </Card>
       ))}
     </Loading>
   );

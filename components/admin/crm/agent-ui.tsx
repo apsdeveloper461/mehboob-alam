@@ -25,9 +25,9 @@ function RunButton({ run, label, working, solid }: { run: () => Promise<FormResu
   const [pending, start] = useTransition();
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <button type="button" disabled={pending} onClick={() => start(async () => setState(await run()))} className={`btn ${solid ? "btn-solid" : ""} min-h-10 py-1.5`}>
+      <Button type="button" variant={solid ? "default" : "outline"} disabled={pending} onClick={() => start(async () => setState(await run()))}>
         {label}
-      </button>
+      </Button>
       <Status state={state} pending={pending} working={working} />
     </div>
   );
@@ -266,9 +266,11 @@ export function Bookmarklet({ origin }: { origin: string }) {
     <div className="space-y-3">
       <p>
         Drag this button to your bookmarks bar:{" "}
-        <a href={code} onClick={(e) => e.preventDefault()} className="btn btn-solid min-h-10 cursor-grab py-1.5" draggable>
-          Add to CRM
-        </a>
+        <Button asChild className="cursor-grab">
+          <a href={code} onClick={(e) => e.preventDefault()} draggable>
+            Add to CRM
+          </a>
+        </Button>
       </p>
       <p className="text-ink-soft">On a LinkedIn profile or a business website, click it. A new tab opens the Add a lead form with the name and link filled in. Nothing is saved until you press Add lead, and the page is read only in your own browser.</p>
     </div>

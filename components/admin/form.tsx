@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldContent, FieldDescription, FieldError, FieldLabel, Field as UiField } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { SelectBox } from "@/components/blocks/select-box";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch as UiSwitch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -202,10 +202,6 @@ export function Editor<T extends object>({ initial, base, schema, save, isNew, s
  * like the kit's fields in components/form.
  */
 
-/** The look of a plain text box, for the few hand-built controls that still need it. */
-export const inputClass =
-  "h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 py-1 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30";
-
 type FieldProps = { path: string; label: string; hint?: string; placeholder?: string; className?: string };
 
 export function Field({ id, label, hint, error, children, className }: { id?: string; label: string; hint?: string; error?: string; children: React.ReactNode; className?: string }) {
@@ -264,13 +260,7 @@ export function SelectField({ path, label, hint, options, className }: FieldProp
   const id = useId();
   return (
     <Field id={id} label={label} hint={hint} error={error} className={className}>
-      <NativeSelect id={id} value={value} onChange={(e) => set(e.target.value)} aria-invalid={Boolean(error) || undefined} className="w-full">
-        {options.map(([v, l]) => (
-          <NativeSelectOption key={v} value={v}>
-            {l}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
+      <SelectBox id={id} value={value} onValueChange={set} invalid={Boolean(error)} aria-describedby={error || hint ? `${id}-note` : undefined} options={options.map(([v, l]) => ({ value: v, label: l }))} />
     </Field>
   );
 }

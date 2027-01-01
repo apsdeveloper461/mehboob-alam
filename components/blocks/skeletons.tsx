@@ -45,7 +45,8 @@ export function PageHeaderSkeleton({ actions = true, lines = 1, crumbs = false }
   );
 }
 
-export function StatGridSkeleton({ count = 4 }: { count?: number }) {
+/** A row of StatCards. `progress` adds the bar toward a target that some of them show. */
+export function StatGridSkeleton({ count = 4, progress = false }: { count?: number; progress?: boolean }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {Array.from({ length: count }, (_, i) => (
@@ -54,8 +55,9 @@ export function StatGridSkeleton({ count = 4 }: { count?: number }) {
             <Skeleton className="h-4 w-24" />
             <Skeleton className="h-8 w-20" />
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col gap-2">
             <Skeleton className="h-3 w-32" />
+            {progress && <Skeleton className="h-2 w-full rounded-full" />}
           </CardContent>
         </Card>
       ))}
@@ -147,5 +149,75 @@ export function FormPageSkeleton({ fields }: { fields?: number }) {
       <PageHeaderSkeleton actions={false} />
       <FormSkeleton fields={fields} />
     </Loading>
+  );
+}
+
+/* ------------------------------------------------------------- Text */
+
+const WIDTHS = ["w-full", "w-11/12", "w-4/5", "w-full", "w-3/4", "w-10/12"];
+
+/**
+ * Lines of text still on their way: each bar is one line of body text tall, and
+ * the last line is shorter, as a paragraph's last line usually is.
+ *
+ *   <SkeletonText lines={3} />            a paragraph
+ *   <SkeletonText lines={1} size="title" className="w-48" />   a heading
+ */
+export function SkeletonText({ lines = 3, size = "body", className }: { lines?: number; size?: "small" | "body" | "title" | "display"; className?: string }) {
+  const bar = { small: "h-3.5", body: "h-4", title: "h-6", display: "h-9" }[size];
+  const gap = { small: "gap-2", body: "gap-2.5", title: "gap-3", display: "gap-3" }[size];
+  return (
+    <div className={cn("flex w-full flex-col", gap, className)}>
+      {Array.from({ length: lines }, (_, i) => (
+        <Skeleton key={i} className={cn(bar, lines > 1 && i === lines - 1 ? "w-2/3" : lines > 1 ? WIDTHS[i % WIDTHS.length] : "w-full")} />
+      ))}
+    </div>
+  );
+}
+
+/* --------------------------------------------------------- Calendar */
+
+/**
+ * The shape of a booking calendar (what the meeting is, a month of days, and
+ * the times of the chosen day), shown while Cal.com's calendar loads.
+ */
+export function CalendarSkeleton({ className }: { className?: string }) {
+  return (
+    <div role="status" aria-busy="true" className={cn("grid gap-6 p-5 md:grid-cols-[1fr_1.6fr_1fr] md:p-6", className)}>
+      <span className="sr-only">Loading the calendar</span>
+      <div aria-hidden className="flex flex-col gap-4 md:border-r md:pr-6">
+        <Skeleton className="size-10 rounded-full" />
+        <SkeletonText lines={1} size="small" className="w-24" />
+        <SkeletonText lines={1} size="title" className="w-48" />
+        <SkeletonText lines={3} size="small" />
+        <div className="flex flex-col gap-2.5 pt-2">
+          <Skeleton className="h-4 w-20" />
+          <Skeleton className="h-4 w-28" />
+        </div>
+      </div>
+      <div aria-hidden className="flex flex-col gap-4">
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-6 w-36" />
+          <div className="flex gap-2">
+            <Skeleton className="size-8 rounded-md" />
+            <Skeleton className="size-8 rounded-md" />
+          </div>
+        </div>
+        <div className="grid grid-cols-7 gap-1.5">
+          {Array.from({ length: 7 }, (_, i) => (
+            <Skeleton key={`d${i}`} className="mx-auto h-3 w-6" />
+          ))}
+          {Array.from({ length: 35 }, (_, i) => (
+            <Skeleton key={i} className={cn("aspect-square w-full rounded-md", i % 7 > 4 || i < 3 ? "opacity-40" : "")} />
+          ))}
+        </div>
+      </div>
+      <div aria-hidden className="hidden flex-col gap-2.5 md:flex">
+        <Skeleton className="mb-1.5 h-5 w-24" />
+        {Array.from({ length: 7 }, (_, i) => (
+          <Skeleton key={i} className="h-10 w-full rounded-md" />
+        ))}
+      </div>
+    </div>
   );
 }

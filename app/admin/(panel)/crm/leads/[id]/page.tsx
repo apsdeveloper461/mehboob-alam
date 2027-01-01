@@ -1,3 +1,4 @@
+import { Section } from "@/components/blocks/page";
 import { notFound } from "next/navigation";
 import { PageTitle } from "@/components/admin/panel";
 import { CrmSetup, CrmTabs, DueText, StagePill } from "@/components/admin/crm/bits";
@@ -15,6 +16,7 @@ import { agentsReady } from "@/lib/crm/agents";
 import { AddPayment, Delivered, NewProposal, PaymentRows, PersonalLinks, ProposalCard } from "@/components/admin/crm/sale-ui";
 import { leadPayments, listProposals, personalLink, proposalUrl } from "@/lib/crm/after-sale";
 import { getOffer } from "@/lib/content";
+import { Card, CardContent } from "@/components/ui/card";
 import { dealPackages, packagesOf } from "@/lib/offer";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -69,7 +71,8 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
       </PageTitle>
       <CrmTabs current="leads" />
 
-      <section className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg bg-paper p-5 md:p-7">
+      <Card className="mb-6">
+        <CardContent className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <StagePill stage={lead.stage} />
         {lead.value_usd > 0 && <span className="text-xl font-bold">{usd(lead.value_usd)}</span>}
         {lead.call_at && <span className="font-semibold">Call {formatWhen(lead.call_at)}</span>}
@@ -82,55 +85,49 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
           <StepDone lead={lead} />
         </span>
         {contact.length > 0 && <p className="flex w-full flex-wrap gap-x-5 gap-y-1">{contact}</p>}
-      </section>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="space-y-6">
-          <section className="rounded-lg bg-paper p-5 md:p-7">
-            <h2 className="mb-4 text-xl font-bold">Research</h2>
+          <Section title="Research">
             <ResearchPanel lead={lead} ready={agents} />
-          </section>
+          </Section>
           {(lead.call_at || lead.call_brief || ["replied", "call_booked", "proposal_sent"].includes(lead.stage)) && (
-            <section id="brief" className="rounded-lg bg-paper p-5 md:p-7">
-              <h2 className="mb-4 text-xl font-bold">Call brief</h2>
+            <Section id="brief" title="Call brief">
               <CallBrief lead={lead} ready={agents} />
-            </section>
+            </Section>
           )}
           {showSale && (
-            <section id="proposal" className="rounded-lg bg-paper p-5 md:p-7">
-              <h2 className="mb-4 text-xl font-bold">Proposals</h2>
+            <Section id="proposal" title="Proposals">
               <div className="space-y-4">
                 {proposals.map((p) => (
                   <ProposalCard key={p.id} proposal={p} url={proposalUrl(p)} agents={agents} />
                 ))}
                 <NewProposal leadId={lead.id} packages={packagesOf(offer).map((p) => p.name)} current={lead.package} />
               </div>
-            </section>
+            </Section>
           )}
           {showSale && (
-            <section id="payments" className="rounded-lg bg-paper p-5 md:p-7">
-              <h2 className="mb-2 text-xl font-bold">Payments</h2>
+            <Section id="payments" title="Payments">
               <PaymentRows payments={payments} today={today} />
               <div className="mt-5 border-t border-ink/10 pt-5">
                 <AddPayment leadId={lead.id} />
               </div>
-            </section>
+            </Section>
           )}
           {(lead.stage === "won" || lead.delivered_on) && (
-            <section className="rounded-lg bg-paper p-5 md:p-7">
-              <h2 className="mb-4 text-xl font-bold">After the project</h2>
+            <Section title="After the project">
               <Delivered leadId={lead.id} deliveredOn={lead.delivered_on} today={today} />
-            </section>
+            </Section>
           )}
           <LeadForm lead={lead} packages={dealPackages(offer)} />
-          <section className="rounded-lg bg-paper p-5 md:p-7">
-            <h2 className="mb-4 text-xl font-bold">Personal links</h2>
+          <Section title="Personal links">
             <PersonalLinks prices={personalLink(lead)} work={personalLink(lead, "/work")} lastVisit={lead.last_visit_at} />
-          </section>
+          </Section>
         </div>
         <div className="space-y-6">
-          <section id="write" className="rounded-lg bg-paper p-5 md:p-7">
-            <h2 className="mb-4 text-xl font-bold">{replyTo ? "Reply" : "Write an email"}</h2>
+          <Section id="write" title={<>{replyTo ? "Reply" : "Write an email"}</>}>
             {!replyTo && !blocked && (
               <div className="mb-6 border-b border-ink/10 pb-6">
                 <h3 className="mb-3 font-bold">Ask the writer agent</h3>
@@ -138,23 +135,19 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               </div>
             )}
             <ComposeEmail key={replyTo?.id ?? "new"} leadId={lead.id} templates={templates} values={fillValues(lead, settings)} blocked={blocked ?? undefined} warning={soleTraderWarning} replyTo={replyTo} look={look} />
-          </section>
-          <section className="rounded-lg bg-paper p-5 md:p-7">
-            <h2 className="mb-4 text-xl font-bold">Sequence</h2>
+          </Section>
+          <Section title="Sequence">
             <SequenceControl leadId={lead.id} sequences={sequences} active={active} history={runs} />
-          </section>
-          <section className="rounded-lg bg-paper p-5 md:p-7">
-            <h2 className="mb-4 text-xl font-bold">Emails</h2>
+          </Section>
+          <Section title="Emails">
             <EmailList emails={emails} onReply />
-          </section>
-          <section className="rounded-lg bg-paper p-5 md:p-7">
-            <h2 className="mb-4 text-xl font-bold">Add to history</h2>
+          </Section>
+          <Section title="Add to history">
             <NoteForm leadId={lead.id} />
-          </section>
-          <section className="rounded-lg bg-paper p-5 md:p-7">
-            <h2 className="mb-4 text-xl font-bold">History</h2>
+          </Section>
+          <Section title="History">
             <Timeline items={history} />
-          </section>
+          </Section>
           <p className="px-1 text-sm text-ink-soft">
             Added {formatWhen(lead.created_at)} from {sourceLabel(lead.source)}.
           </p>

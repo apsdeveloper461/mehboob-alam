@@ -3,6 +3,7 @@ import { PageTitle } from "@/components/admin/panel";
 import { ProjectList, type Row } from "@/components/admin/project-list";
 import { requireAdmin } from "@/lib/auth";
 import { readContentFresh } from "@/lib/content";
+import { Button } from "@/components/ui/button";
 import { tileFor } from "@/lib/projects";
 
 export const metadata = { title: "Projects" };
@@ -28,12 +29,16 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         title="Projects"
         actions={
           <>
-            <Link href="/admin/import" className="btn btn-line">
+            <Button asChild variant="outline">
+              <Link href="/admin/import">
               Import from GitHub
             </Link>
-            <Link href="/admin/projects/new" className="btn btn-solid">
+            </Button>
+            <Button asChild>
+              <Link href="/admin/projects/new">
               Add a project
             </Link>
+            </Button>
           </>
         }
       >

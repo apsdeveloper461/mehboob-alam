@@ -1,14 +1,15 @@
 "use client";
 
-import { ArrowDown, ArrowUp, FolderSearch, GripVertical } from "lucide-react";
+import { ArrowDown, ArrowUp, FolderSearch, GripVertical, SearchIcon } from "lucide-react";
 import { EmptyState } from "@/components/blocks/page";
 import { Reorder, useDragControls } from "motion/react";
 import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
 import { orderProjects, setProjectFlags } from "@/app/admin/actions";
 import { KIND_LABELS, type Kind } from "@/lib/content/schema";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Button } from "@/components/ui/button";
 import { formatMonth } from "@/lib/site";
-import { inputClass } from "./form";
 
 export type Row = {
   slug: string;
@@ -81,7 +82,12 @@ export function ProjectList({ rows: saved, start }: { rows: Row[]; start: Show }
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <input type="search" aria-label="Find a project" placeholder="Find a project" value={query} onChange={(e) => setQuery(e.target.value)} className={`${inputClass} max-w-72`} />
+        <InputGroup className="max-w-72">
+          <InputGroupAddon>
+            <SearchIcon />
+          </InputGroupAddon>
+          <InputGroupInput type="search" aria-label="Find a project" placeholder="Find a project" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </InputGroup>
         <div role="group" aria-label="Show" className="flex flex-wrap gap-x-5">
           {SHOWS.map(([key, label]) => (
             <button key={key} type="button" aria-pressed={show === key} onClick={() => setShow(key)} className="border-b-[3px] border-transparent py-1.5 text-base font-semibold text-ink-soft hover:text-ink aria-pressed:border-ink aria-pressed:text-ink">
@@ -160,9 +166,9 @@ function Item({ row, sortable, first, last, busy, onDrop, onMove, onToggle }: { 
       </Link>
       <div className="flex flex-wrap gap-2">
         {!row.published && (
-          <button type="button" disabled={busy} aria-label={`Publish ${row.title}`} onClick={() => onToggle("published", true)} className="min-h-9 rounded-md bg-night px-4 text-sm font-semibold text-white hover:bg-cobalt disabled:pointer-events-none disabled:opacity-50">
+          <Button type="button" disabled={busy} aria-label={`Publish ${row.title}`} onClick={() => onToggle("published", true)}>
             Publish
-          </button>
+          </Button>
         )}
         {(
           [

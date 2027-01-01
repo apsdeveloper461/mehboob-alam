@@ -19,7 +19,9 @@ import {
   stopSequence,
   type FormResult,
 } from "@/app/admin/email-actions";
-import { Field, inputClass } from "@/components/admin/form";
+import { Field } from "@/components/admin/form";
+import { SelectBox } from "@/components/blocks/select-box";
+import { Input } from "@/components/ui/input";
 import { FormMessage, SelectField, SubmitButton, SwitchField, TextareaField, TextField, ZodForm } from "@/components/form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ConfirmDialog } from "@/components/blocks/actions";
@@ -136,9 +138,9 @@ export function EmailList({ emails, onReply }: { emails: Email[]; onReply?: bool
                 </a>
               )}
               {(e.status === "queued" || e.status === "draft") && (
-                <button type="button" className="link text-pomegranate" disabled={busy} onClick={() => start(async () => { await discardEmail(e.id); router.refresh(); })}>
+                <Button type="button" variant="link" className="h-auto px-0 text-destructive" disabled={busy} onClick={() => start(async () => { await discardEmail(e.id); router.refresh(); })}>
                   Don&rsquo;t send
-                </button>
+                </Button>
               )}
             </p>
           </details>
@@ -162,34 +164,27 @@ export function SequenceControl({ leadId, sequences, active, history }: { leadId
           <span>
             In <strong>{active.name}</strong>, step {active.enrollment.step + 1}. Next run {formatWhen(active.enrollment.next_at)}.
           </span>
-          <button type="button" className="btn btn-line min-h-10 py-1.5" disabled={busy} onClick={() => start(() => stopSequence(leadId))}>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => start(() => stopSequence(leadId))}>
             Stop the sequence
-          </button>
+          </Button>
         </p>
       ) : sequences.length ? (
         <div className="flex flex-wrap items-end gap-3">
           <Field id={id} label="Start a sequence" className="min-w-56 flex-1">
-            <select id={id} className={inputClass} value={pick} onChange={(e) => setPick(Number(e.target.value))}>
-              {sequences.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.steps.length} steps)
-                </option>
-              ))}
-            </select>
+            <SelectBox id={id} value={String(pick)} onValueChange={(v) => setPick(Number(v))} options={sequences.map((s) => ({ value: String(s.id), label: `${s.name} (${s.steps.length} steps)` }))} />
           </Field>
-          <button
-            type="button"
-            className="btn btn-solid min-h-11 py-2"
-            disabled={busy}
-            onClick={() =>
-              start(async () => {
-                const r = await startSequence(leadId, pick);
-                setError(r.error ?? "");
-              })
-            }
-          >
+          <Button type="button"
+ 
+ disabled={busy}
+ onClick={() =>
+ start(async () => {
+ const r = await startSequence(leadId, pick);
+ setError(r.error ?? "");
+ })
+ }
+>
             Start
-          </button>
+          </Button>
         </div>
       ) : (
         <p className="text-ink-soft">
@@ -241,53 +236,40 @@ export function SequenceEditor({ sequence, templates }: { sequence?: Sequence; t
   return (
     <div className="space-y-5">
       <Field id={nameId} label="Name">
-        <input id={nameId} className={inputClass} value={name} onChange={(e) => setName(e.target.value)} maxLength={100} placeholder="Clinics, first contact" />
+        <Input id={nameId} value={name} onChange={(e) => setName(e.target.value)} maxLength={100} placeholder="Clinics, first contact" />
       </Field>
       <ol className="space-y-3">
         {steps.map((s, i) => (
           <li key={i} className="grid gap-3 rounded-md border border-line p-3 md:grid-cols-[7rem_9rem_minmax(0,1fr)_auto] md:items-end">
-            <label className="block">
-              <span className="mb-1 block text-sm font-semibold">Day</span>
-              <input type="number" min={0} max={120} className={inputClass} value={s.day} onChange={(e) => set(i, { day: Number(e.target.value) })} />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-sm font-semibold">Step</span>
-              <select className={inputClass} value={s.kind} onChange={(e) => set(i, { kind: e.target.value as DraftStep["kind"] })}>
-                <option value="email">Send email</option>
-                <option value="task">Reminder for you</option>
-              </select>
-            </label>
+            <Field id={`${nameId}-day-${i}`} label="Day">
+              <Input id={`${nameId}-day-${i}`} type="number" min={0} max={120} value={s.day} onChange={(e) => set(i, { day: Number(e.target.value) })} />
+            </Field>
+            <Field id={`${nameId}-kind-${i}`} label="Step">
+              <SelectBox id={`${nameId}-kind-${i}`} value={s.kind} onValueChange={(v) => set(i, { kind: v as DraftStep["kind"] })} options={[{ value: "email", label: "Send email" }, { value: "task", label: "Reminder for you" }]} />
+            </Field>
             {s.kind === "email" ? (
-              <label className="block">
-                <span className="mb-1 block text-sm font-semibold">Template</span>
-                <select className={inputClass} value={s.template_id} onChange={(e) => set(i, { template_id: Number(e.target.value) })}>
-                  {templates.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <Field id={`${nameId}-template-${i}`} label="Template">
+                <SelectBox id={`${nameId}-template-${i}`} value={String(s.template_id)} onValueChange={(v) => set(i, { template_id: Number(v) })} options={templates.map((t) => ({ value: String(t.id), label: t.name }))} />
+              </Field>
             ) : (
-              <label className="block">
-                <span className="mb-1 block text-sm font-semibold">What to do</span>
-                <input className={inputClass} value={s.task} maxLength={300} onChange={(e) => set(i, { task: e.target.value })} />
-              </label>
+              <Field id={`${nameId}-task-${i}`} label="What to do">
+                <Input id={`${nameId}-task-${i}`} value={s.task} maxLength={300} onChange={(e) => set(i, { task: e.target.value })} />
+              </Field>
             )}
-            <button type="button" className="link text-pomegranate md:mb-2.5" onClick={() => setSteps(steps.filter((_, j) => j !== i))}>
+            <Button type="button" variant="link" className="h-auto px-0 text-destructive md:mb-2.5" onClick={() => setSteps(steps.filter((_, j) => j !== i))}>
               Remove
-            </button>
+            </Button>
           </li>
         ))}
       </ol>
       <p className="text-sm text-ink-soft">Emails after the first go out as replies in the same thread. The sequence stops when they reply, book a call, unsubscribe, or the lead is won or lost.</p>
       <div className="flex flex-wrap items-center gap-4">
-        <button type="button" className="btn btn-line min-h-10 py-1.5" disabled={steps.length >= 12} onClick={() => setSteps([...steps, { kind: "email", day: (steps.at(-1)?.day ?? 0) + 3, template_id: templates[0]?.id ?? 0, task: "" }])}>
+        <Button type="button" variant="outline" disabled={steps.length >= 12} onClick={() => setSteps([...steps, { kind: "email", day: (steps.at(-1)?.day ?? 0) + 3, template_id: templates[0]?.id ?? 0, task: "" }])}>
           Add a step
-        </button>
-        <button type="button" className="btn btn-solid min-h-10 py-1.5" disabled={busy || !templates.length} onClick={save}>
+        </Button>
+        <Button type="button" disabled={busy || !templates.length} onClick={save}>
           {sequence ? "Save changes" : "Create sequence"}
-        </button>
+        </Button>
         {sequence && (
           <ConfirmDialog
             trigger={
@@ -434,9 +416,9 @@ export function DoNotContact({ list }: { list: { email: string; reason: string; 
                 {reason[s.reason] ?? s.reason}, {formatWhen(s.created_at)}
                 {s.note && `: ${s.note}`}
               </span>
-              <button type="button" className="link ml-auto text-sm" disabled={busy} onClick={() => start(() => removeFromDoNotContact(s.email))}>
+              <Button type="button" variant="link" className="h-auto px-0 ml-auto" disabled={busy} onClick={() => start(() => removeFromDoNotContact(s.email))}>
                 Remove
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -452,9 +434,9 @@ export function RunNow() {
   const [summary, setSummary] = useState("");
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <button type="button" className="btn btn-line min-h-10 py-1.5" disabled={busy} onClick={() => start(async () => setSummary((await runNow()).summary))}>
+      <Button type="button" variant="outline" disabled={busy} onClick={() => start(async () => setSummary((await runNow()).summary))}>
         {busy ? "Running" : "Run automation now"}
-      </button>
+      </Button>
       <p role="status" className="text-ink-soft">
         {summary}
       </p>
@@ -467,9 +449,9 @@ export function StarterSet() {
   const [error, setError] = useState("");
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <button type="button" className="btn btn-solid min-h-10 py-1.5" disabled={busy} onClick={() => start(async () => setError((await addStarter()).error ?? ""))}>
+      <Button type="button" disabled={busy} onClick={() => start(async () => setError((await addStarter()).error ?? ""))}>
         Add the starter set
-      </button>
+      </Button>
       <span className="text-ink-soft">Three outreach emails, a welcome email for won clients, and a 14-day sequence. Edit them to sound like you.</span>
       {error && <p className="font-semibold text-pomegranate">{error}</p>}
     </div>

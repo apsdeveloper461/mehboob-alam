@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Stat } from "@/components/admin/charts";
+import { StatCard, Section } from "@/components/blocks/page";
 import { PageTitle } from "@/components/admin/panel";
 import { CrmSetup, CrmTabs } from "@/components/admin/crm/bits";
 import { DoNotContact, RunNow, SettingsForm } from "@/components/admin/crm/email-ui";
@@ -35,9 +35,8 @@ export default async function EmailPage() {
       <PageTitle title="Email">Sending, replies and the rules that keep your address trusted.</PageTitle>
       <CrmTabs current="email" />
 
-      <section className="mb-6 rounded-lg bg-paper p-5 md:p-7">
-        <h2 className="text-xl font-bold">Set-up</h2>
-        <ul className="mt-4 space-y-2">
+      <Section title="Set-up" className="mb-6">
+        <ul className="space-y-2">
           {setup.map(([name, ok, note]) => (
             <li key={name} className="flex flex-wrap gap-x-3">
               <span className={`font-semibold ${ok ? "text-[#0a5a3a]" : "text-pomegranate"}`}>{ok ? "Ready" : "Missing"}</span>
@@ -63,41 +62,32 @@ export default async function EmailPage() {
         <div className="mt-6">
           <RunNow />
         </div>
-      </section>
+      </Section>
 
-      <section className="mb-6 rounded-lg bg-paper p-5 md:p-7">
-        <h2 className="text-xl font-bold">Last 30 days</h2>
-        <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          <Stat label="Sent" value={count(stats.sent)} detail={`${stats.today} today, ${stats.todayAutomatic} of ${settings.dailyCap} automatic`} />
-          <Stat label="Replies" value={count(stats.replies)} detail={stats.sent ? `${pct(stats.replies, stats.sent)} of sent` : undefined} />
-          <Stat label="Bounced" value={pct(stats.bounced, stats.sent)} detail={bounceRate >= 0.02 ? "Over 2%: clean the list before sending more" : "Keep under 2%"} />
-          <Stat label="Marked as spam" value={pct(stats.complained, stats.sent)} detail={spamRate >= 0.003 ? "Over 0.3%: slow down and check the wording" : "Keep under 0.3%"} />
+      <Section title="Last 30 days" className="mb-6">
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard label="Sent" value={count(stats.sent)} detail={`${stats.today} today, ${stats.todayAutomatic} of ${settings.dailyCap} automatic`} />
+          <StatCard label="Replies" value={count(stats.replies)} detail={stats.sent ? `${pct(stats.replies, stats.sent)} of sent` : undefined} />
+          <StatCard label="Bounced" value={pct(stats.bounced, stats.sent)} detail={bounceRate >= 0.02 ? "Over 2%: clean the list before sending more" : "Keep under 2%"} />
+          <StatCard label="Marked as spam" value={pct(stats.complained, stats.sent)} detail={spamRate >= 0.003 ? "Over 0.3%: slow down and check the wording" : "Keep under 0.3%"} />
         </div>
         <p className="mt-4 text-ink-soft">
           {count(stats.unsubscribed)} unsubscribed, {count(stats.queued)} waiting to send, {count(stats.drafts)} waiting for approval. Opens aren&rsquo;t tracked: the tracking is unreliable and hurts delivery.
         </p>
-      </section>
+      </Section>
 
-      <section className="mb-6 rounded-lg bg-paper p-5 md:p-7">
-        <h2 className="text-xl font-bold">Settings</h2>
-        <p className="mt-1 text-ink-soft">
-          Write the emails in <Link className="link" href="/admin/crm/templates">Templates</Link> and put them in order in <Link className="link" href="/admin/crm/sequences">Sequences</Link>.
-        </p>
+      <Section title="Settings" description={<>Write the emails in <Link className="link" href="/admin/crm/templates">Templates</Link> and put them in order in <Link className="link" href="/admin/crm/sequences">Sequences</Link>.</>} className="mb-6">
         <div className="mt-5">
           <SettingsForm settings={settings} templates={templates} />
         </div>
-      </section>
+      </Section>
 
-      <section className="rounded-lg bg-paper p-5 md:p-7">
-        <h2 className="text-xl font-bold">Do not contact</h2>
-        <p className="mt-1 mb-5 text-ink-soft">Nothing is ever sent to these addresses. Unsubscribes, hard bounces and spam reports are added on their own.</p>
+      <Section title="Do not contact" description="Nothing is ever sent to these addresses. Unsubscribes, hard bounces and spam reports are added on their own.">
         <DoNotContact list={suppressions} />
-      </section>
-      <section className="mt-6 rounded-lg bg-paper p-5 md:p-7">
-        <h2 className="text-xl font-bold">Agents</h2>
-        <p className="mt-1 mb-5 text-ink-soft">They read and draft. Every email they write waits in <Link className="link" href="/admin/crm/inbox">Approve</Link> until you send it.</p>
+      </Section>
+      <Section title="Agents" description={<>They read and draft. Every email they write waits in <Link className="link" href="/admin/crm/inbox">Approve</Link> until you send it.</>} className="mt-6">
         <AgentSettingsForm settings={agentSettings} />
-      </section>
+      </Section>
     </>
   );
 }

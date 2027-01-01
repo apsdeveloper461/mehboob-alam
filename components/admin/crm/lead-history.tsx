@@ -33,9 +33,9 @@ export function Timeline({ items }: { items: Activity[] }) {
             <span className="font-semibold text-ink">{activityLabel[a.kind] ?? a.kind}</span>
             <time dateTime={a.created_at}>{formatWhen(a.created_at)}</time>
             {a.kind !== "stage" && (
-              <button type="button" className="link ml-auto" disabled={busy} onClick={() => start(() => removeActivity(a.id))}>
+              <Button type="button" variant="link" className="h-auto px-0 ml-auto" disabled={busy} onClick={() => start(() => removeActivity(a.id))}>
                 Remove
-              </button>
+              </Button>
             )}
           </p>
           <p className="mt-1 max-w-[70ch] whitespace-pre-wrap break-words">{a.body}</p>
@@ -49,9 +49,9 @@ export function StepDone({ lead }: { lead: Lead }) {
   const [busy, start] = useTransition();
   if (!lead.next_step && !lead.next_step_on) return null;
   return (
-    <button type="button" className="btn btn-line min-h-10 py-1.5" disabled={busy} onClick={() => start(() => completeStep(lead.id))}>
+    <Button type="button" variant="outline" disabled={busy} onClick={() => start(() => completeStep(lead.id))}>
       Mark next step done
-    </button>
+    </Button>
   );
 }
 

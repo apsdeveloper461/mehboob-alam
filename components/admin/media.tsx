@@ -4,7 +4,11 @@ import { FileText, ImagePlus, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { getMedia, upload } from "@/app/admin/actions";
 import type { MediaItem } from "@/lib/uploads";
-import { Field, inputClass, useField } from "./form";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Field, useField } from "./form";
 
 const MAX_EDGE = 2000;
 
@@ -74,10 +78,10 @@ export function DropZone({ accept, multiple, onDone, children, className = "" }:
         }}
         className={`flex flex-wrap items-center gap-3 rounded-md border-2 border-dashed px-4 py-3 transition-colors ${over ? "border-cobalt bg-cobalt/5" : "border-[#a9b8d0]"}`}
       >
-        <button type="button" disabled={busy > 0} onClick={() => input.current?.click()} className="btn btn-line min-h-10 px-4 py-1.5 text-base disabled:opacity-60">
+        <Button type="button" disabled={busy > 0} onClick={() => input.current?.click()} variant="outline">
           <Upload size={17} aria-hidden="true" />
           {busy > 0 ? `Uploading ${busy}` : multiple ? "Upload files" : "Upload a file"}
-        </button>
+        </Button>
         <span className="text-sm text-ink-soft">or drop {multiple ? "them" : "it"} here</span>
         {children}
         <input ref={input} type="file" accept={accept} multiple={multiple} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => take(e.target.files)} />
@@ -94,33 +98,37 @@ export function DropZone({ accept, multiple, onDone, children, className = "" }:
 function Library({ kind, onPick, onClose }: { kind: "image" | "pdf"; onPick: (src: string) => void; onClose: () => void }) {
   const [items, setItems] = useState<MediaItem[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    dialog.current?.showModal();
     getMedia().then(
       (all) => setItems(all.filter((m) => m.src.endsWith(".pdf") === (kind === "pdf"))),
       () => setFailed(true),
     );
   }, [kind]);
   return (
-    <dialog ref={dialog} onClose={onClose} aria-label="Uploaded files" className="m-auto w-[min(60rem,92vw)] rounded-lg bg-paper p-6 text-ink backdrop:bg-night/60">
-      <div className="mb-5 flex items-center justify-between">
-        <h2 className="display-sm text-2xl">Uploaded files</h2>
-        <button type="button" className="btn btn-line min-h-10 py-1.5" onClick={() => dialog.current?.close()}>
-          Close
-        </button>
-      </div>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-4xl">
+      <DialogHeader>
+        <DialogTitle>Uploaded files</DialogTitle>
+        <DialogDescription>Choose one to use it here.</DialogDescription>
+      </DialogHeader>
       {failed ? (
         <p>The files couldn&rsquo;t be loaded. Close this and try again.</p>
       ) : !items ? (
-        <p>Loading</p>
+        <ul aria-busy="true" aria-label="Loading the files" className="grid grid-cols-2 gap-3 p-1 sm:grid-cols-3 md:grid-cols-4">
+          {Array.from({ length: 8 }, (_, i) => (
+            <li key={i} className="flex flex-col gap-2">
+              <Skeleton className="aspect-[16/10] w-full" />
+              <Skeleton className="h-4 w-3/4" />
+            </li>
+          ))}
+        </ul>
       ) : items.length === 0 ? (
         <p>Nothing uploaded yet. Close this and upload a file first.</p>
       ) : (
         <ul className="grid max-h-[65vh] grid-cols-2 gap-3 overflow-y-auto p-1 sm:grid-cols-3 md:grid-cols-4">
           {items.map((m) => (
             <li key={m.src}>
-              <button type="button" onClick={() => onPick(m.src)} className="block w-full bg-glaze text-left text-sm">
+              <button type="button" onClick={() => onPick(m.src)} className="block w-full overflow-hidden rounded-md border bg-muted text-left text-sm hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
                 {kind === "pdf" ? (
                   <span className="flex aspect-[16/10] items-center justify-center">
                     <FileText />
@@ -135,7 +143,8 @@ function Library({ kind, onPick, onClose }: { kind: "image" | "pdf"; onPick: (sr
           ))}
         </ul>
       )}
-    </dialog>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -157,16 +166,16 @@ export function FileField({ path, label, hint, kind = "image", preview = "aspect
           ))}
         <div className="min-w-64 flex-1 space-y-2.5">
           <DropZone accept={kind === "pdf" ? "application/pdf" : "image/*"} onDone={([src]) => set(src)}>
-            <button type="button" className="link text-base font-semibold" onClick={() => setPicking(true)}>
+            <Button type="button" variant="link" className="h-auto px-0" onClick={() => setPicking(true)}>
               Choose an earlier upload
-            </button>
+            </Button>
             {value && (
-              <button type="button" className="link text-base" onClick={() => set("")}>
+              <Button type="button" variant="link" className="h-auto px-0" onClick={() => set("")}>
                 Remove
-              </button>
+              </Button>
             )}
           </DropZone>
-          <input aria-label={`${label} address`} value={value} onChange={(e) => set(e.target.value)} aria-invalid={Boolean(error)} placeholder="or paste an address" className={`${inputClass} py-1.5 text-sm`} />
+          <Input aria-label={`${label} address`} value={value} onChange={(e) => set(e.target.value)} aria-invalid={Boolean(error) || undefined} placeholder="or paste an address" />
         </div>
       </div>
       {picking && (

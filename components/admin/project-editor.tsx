@@ -10,9 +10,10 @@ import { LayerStack } from "@/components/site/layer-stack";
 import { Button } from "@/components/ui/button";
 import { KIND_LABELS, KINDS, LAYER_LABELS, LAYERS, projectSchema, type LayerKey, type Project } from "@/lib/content/schema";
 import { layersOf, tileFor } from "@/lib/projects";
-import { Editor, Field, inputClass, Lines, SelectField, SwitchField, TagsField, TextArea, TextField, useField, useForm } from "./form";
+import { Editor, Field, Lines, SelectField, SwitchField, TagsField, TextArea, TextField, useField, useForm } from "./form";
 import { DropZone, FileField } from "./media";
 import { Panel } from "./panel";
+import { Input } from "@/components/ui/input";
 import { Sortable } from "./sortable";
 
 export function ProjectEditor({ project, base, isNew }: { project: Project; base: string; isNew?: boolean }) {
@@ -83,11 +84,10 @@ function TitleAndSlug({ isNew }: { isNew?: boolean }) {
   return (
     <div className="grid gap-5 sm:grid-cols-2">
       <Field id="title" label="Title" error={titleError}>
-        <input
+        <Input
           id="title"
           value={title}
-          aria-invalid={Boolean(titleError)}
-          className={inputClass}
+          aria-invalid={Boolean(titleError) || undefined}
           onChange={(e) => {
             setTitle(e.target.value);
             if (!ownSlug) setSlug(slugify(e.target.value));

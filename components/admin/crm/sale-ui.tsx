@@ -35,9 +35,9 @@ function ActionButton({ run, label, solid }: { run: () => Promise<FormResult>; l
   const [pending, start] = useTransition();
   return (
     <span className="inline-flex flex-wrap items-center gap-3">
-      <button type="button" disabled={pending} onClick={() => start(async () => setState(await run()))} className={`btn ${solid ? "btn-solid" : ""} min-h-10 py-1.5`}>
+      <Button type="button" variant={solid ? "default" : "outline"} disabled={pending} onClick={() => start(async () => setState(await run()))}>
         {label}
-      </button>
+      </Button>
       <Status state={state} pending={pending} />
     </span>
   );
@@ -46,18 +46,17 @@ function ActionButton({ run, label, solid }: { run: () => Promise<FormResult>; l
 function CopyButton({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <button
-      type="button"
-      className="btn min-h-10 py-1.5"
-      onClick={() =>
-        navigator.clipboard.writeText(text).then(() => {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
-        })
-      }
-    >
+    <Button type="button"
+ variant="outline"
+ onClick={() =>
+ navigator.clipboard.writeText(text).then(() => {
+ setCopied(true);
+ setTimeout(() => setCopied(false), 2000);
+ })
+ }
+>
       {copied ? "Copied" : label}
-    </button>
+    </Button>
   );
 }
 
