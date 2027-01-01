@@ -357,6 +357,32 @@ export async function outreachReport(range: ReportRange) {
   return { now: totals(range), before: totals(range.before), chart, channels, sequenceRows, templateRows };
 }
 
+/** What the lead finder did in the dates: its searches by term, and how far the leads it added have gone. */
+export async function finderReport(range: ReportRange) {
+  const next = new Date(Date.parse(`${range.to}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  const [searches, added] = await Promise.all([
+    db().from("crm_finder_searches").select("what,place,pages,found,with_site").gte("searched_at", startOfDay(range.from)).lt("searched_at", startOfDay(next)).limit(5000),
+    leadsAdded(range),
+  ]);
+  const found = added.filter((l) => l.source === "finder");
+  const byTerm = new Map<string, { search: string; searches: number; found: number; withSite: number }>();
+  for (const r of must(searches) as { what: string; place: string; pages: number; found: number; with_site: number }[]) {
+    const key = `${r.what} in ${r.place}`.toLowerCase();
+    const row = byTerm.get(key) ?? { search: `${r.what} in ${r.place}`, searches: 0, found: 0, withSite: 0 };
+    row.searches += r.pages;
+    row.found += r.found;
+    row.withSite += r.with_site;
+    byTerm.set(key, row);
+  }
+  const rows = [...byTerm.values()].sort((a, b) => b.found - a.found);
+  return {
+    rows,
+    total: { search: "Total", searches: sum(rows, (r) => r.searches), found: sum(rows, (r) => r.found), withSite: sum(rows, (r) => r.withSite) },
+    added: found.length,
+    replied: found.filter((l) => ["replied", "call_booked", "proposal_sent", "won"].includes(l.stage)).length,
+  };
+}
+
 /* --------------------------------------------------------------- People */
 
 export async function peopleReport(range: ReportRange) {

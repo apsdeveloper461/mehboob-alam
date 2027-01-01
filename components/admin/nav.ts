@@ -23,6 +23,7 @@ import {
   ListOrdered,
   Mail,
   MailCheck,
+  MapPinned,
   Megaphone,
   Palette,
   Percent,
@@ -68,6 +69,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/admin/crm/streams/website", label: "Website", icon: Globe, keywords: "forms bookings cal.com unfinished stream" },
       { href: "/admin/crm/streams/outreach", label: "Your outreach", icon: Megaphone, keywords: "cold email linkedin stream lead finder" },
+      { href: "/admin/crm/finder", label: "Lead finder", icon: MapPinned, keywords: "google maps places search businesses dentists clinics find new leads" },
       { href: "/admin/crm/import", label: "Add leads faster", icon: Upload, keywords: "csv import paste bookmarklet" },
       { href: "/admin/crm/streams/partner", label: "Partner leads", icon: Handshake, keywords: "partners fiverr upwork platforms stream" },
     ],

@@ -81,15 +81,11 @@ async function readCapped(response: Response) {
 const attr = (tag: string, name: string) => tag.match(new RegExp(`${name}\\s*=\\s*["']([^"']*)["']`, "i"))?.[1] ?? "";
 const decode = (s: string) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ");
 
-export async function checkSite(raw: string): Promise<SiteReport> {
-  const base: SiteReport = { url: raw, finalUrl: raw, ok: false, status: 0, ms: 0, kb: 0, https: false, title: "", description: "", mobileReady: false, booking: false, contactForm: false, clickToCall: false, images: 0, imagesWithoutAlt: 0, scripts: 0, builtWith: "", text: "", problems: [] };
-  let url: URL;
-  try {
-    url = await publicUrl(raw);
-  } catch (error) {
-    return { ...base, error: error instanceof Error ? error.message : "That address can't be checked." };
-  }
+export type Page = { finalUrl: URL; status: number; ok: boolean; html: string; ms: number };
 
+/** Fetches one public page as a visitor would, checking every redirect. Throws an error in plain words. */
+export async function fetchPage(raw: string, timeoutMs = 12_000): Promise<Page> {
+  let url = await publicUrl(raw);
   const started = Date.now();
   let response: Response | null = null;
   try {
@@ -97,7 +93,7 @@ export async function checkSite(raw: string): Promise<SiteReport> {
       response = await fetch(url, {
         redirect: "manual",
         headers: { "User-Agent": "Mozilla/5.0 (compatible; SiteCheck/1.0)", Accept: "text/html,application/xhtml+xml" },
-        signal: AbortSignal.timeout(12_000),
+        signal: AbortSignal.timeout(timeoutMs),
         cache: "no-store",
       });
       const next = response.headers.get("location");
@@ -108,12 +104,27 @@ export async function checkSite(raw: string): Promise<SiteReport> {
       break;
     }
   } catch (error) {
-    return { ...base, ms: Date.now() - started, error: error instanceof Error && error.name === "TimeoutError" ? "The site took more than 12 seconds to answer." : "The site couldn't be reached." };
+    throw new Error(error instanceof Error && error.name === "TimeoutError" ? `The site took more than ${Math.round(timeoutMs / 1000)} seconds to answer.` : "The site couldn't be reached.");
   }
-  if (!response) return { ...base, error: "The site couldn't be reached." };
-
+  if (!response) throw new Error("The site couldn't be reached.");
   const html = /html|xml|text/i.test(response.headers.get("content-type") ?? "html") ? await readCapped(response) : "";
-  const ms = Date.now() - started;
+  return { finalUrl: url, status: response.status, ok: response.ok, html, ms: Date.now() - started };
+}
+
+export async function checkSite(raw: string): Promise<SiteReport> {
+  return (await checkSiteWithPage(raw)).report;
+}
+
+/** The check, and the page it read, for callers that look for more on it (the lead finder). */
+export async function checkSiteWithPage(raw: string): Promise<{ report: SiteReport; page: Page | null }> {
+  const base: SiteReport = { url: raw, finalUrl: raw, ok: false, status: 0, ms: 0, kb: 0, https: false, title: "", description: "", mobileReady: false, booking: false, contactForm: false, clickToCall: false, images: 0, imagesWithoutAlt: 0, scripts: 0, builtWith: "", text: "", problems: [] };
+  let page: Page;
+  try {
+    page = await fetchPage(raw);
+  } catch (error) {
+    return { report: { ...base, error: error instanceof Error ? error.message : "That address can't be checked." }, page: null };
+  }
+  const { finalUrl: url, html, ms } = page;
   const head = html.match(/<head[\s\S]*?<\/head>/i)?.[0] ?? html.slice(0, 20000);
   const metas = head.match(/<meta[^>]+>/gi) ?? [];
   const meta = (name: string) => decode(attr(metas.find((m) => new RegExp(`(name|property)\\s*=\\s*["']${name}["']`, "i").test(m)) ?? "", "content")).trim();
@@ -131,8 +142,8 @@ export async function checkSite(raw: string): Promise<SiteReport> {
   const report: SiteReport = {
     ...base,
     finalUrl: url.toString(),
-    ok: response.ok,
-    status: response.status,
+    ok: page.ok,
+    status: page.status,
     ms,
     kb: Math.round(Buffer.byteLength(html) / 1024),
     https: url.protocol === "https:",
@@ -160,5 +171,5 @@ export async function checkSite(raw: string): Promise<SiteReport> {
   if (!report.description) problems.push({ key: "seo", title: "No search description", detail: "Google has no summary to show under the site's name." });
   if (report.images > 3 && report.imagesWithoutAlt / report.images > 0.5) problems.push({ key: "alt", title: "Pictures without descriptions", detail: `${report.imagesWithoutAlt} of ${report.images} pictures have no description for screen readers and search.` });
   report.problems = problems;
-  return report;
+  return { report, page };
 }

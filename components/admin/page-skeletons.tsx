@@ -1030,6 +1030,25 @@ export function CostsSkeleton() {
   );
 }
 
+/** The lead finder: title, four totals, the search form, then a few result rows. */
+export function FinderSkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={1} lines={1} />
+      <StatGridSkeleton />
+      <SectionSkeleton>
+        <Fields count={3} columns={3} />
+        <Skeleton className="mt-4 h-9 w-40" />
+      </SectionSkeleton>
+      <div className="mt-6 flex flex-col gap-2">
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} className="h-24 w-full rounded-xl" />
+        ))}
+      </div>
+    </Loading>
+  );
+}
+
 export function WorkSkeleton() {
   return (
     <Loading>

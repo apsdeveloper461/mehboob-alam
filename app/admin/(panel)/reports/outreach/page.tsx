@@ -10,7 +10,7 @@ import { requireAdmin } from "@/lib/auth";
 import { count } from "@/lib/format";
 import { crmConnected } from "@/lib/crm/db";
 import { CHANNELS, todayHere } from "@/lib/crm/schema";
-import { outreachReport } from "@/lib/reports/data";
+import { finderReport, outreachReport } from "@/lib/reports/data";
 import { share } from "@/lib/reports/funnel";
 import { parseRange } from "@/lib/reports/range";
 
@@ -20,7 +20,7 @@ export default async function OutreachReport({ searchParams }: { searchParams: P
   await requireAdmin();
   if (!crmConnected()) return <CrmSetup />;
   const range = parseRange(await searchParams, todayHere());
-  const { now, before, chart, channels, sequenceRows, templateRows } = await outreachReport(range);
+  const [{ now, before, chart, channels, sequenceRows, templateRows }, finder] = await Promise.all([outreachReport(range), finderReport(range)]);
   const used = CHANNELS.filter(([key]) => chart.some((row) => Number(row[key]) > 0));
 
   return (
@@ -107,7 +107,28 @@ export default async function OutreachReport({ searchParams }: { searchParams: P
           empty="No sequence emails sent in these dates. Emails sent from now on are counted by template."
         />
       </div>
-      <p className="text-sm text-muted-foreground">Results from the lead finder will show here once it is added.</p>
+      <ReportTable
+        title="Lead finder"
+        description={`${count(finder.added)} ${finder.added === 1 ? "business was" : "businesses were"} added as leads in these dates, and ${count(finder.replied)} of them replied or went further. A search is one page of up to 20 businesses.`}
+        filename={csvName("outreach-lead-finder", range)}
+        columns={[
+          { key: "search", label: "Search" },
+          { key: "searches", label: "Searches", kind: "count" },
+          { key: "found", label: "Found", kind: "count" },
+          { key: "withSite", label: "With a website", kind: "count" },
+        ]}
+        rows={finder.rows}
+        total={finder.rows.length > 1 ? finder.total : undefined}
+        empty={
+          <>
+            No lead finder searches in these dates.{" "}
+            <Link href="/admin/crm/finder" className="underline underline-offset-4">
+              Open the lead finder
+            </Link>
+            .
+          </>
+        }
+      />
     </>
   );
 }
