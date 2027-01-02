@@ -65,13 +65,14 @@ export function LeadRow({ lead }: { lead: Lead }) {
   );
 }
 
-export type CrmTab = "today" | "pipeline" | "leads" | "inbox";
+export type CrmTab = "today" | "pipeline" | "leads" | "clients" | "inbox";
 
 export function CrmTabs({ current }: { current: CrmTab }) {
   const tabs: [CrmTab, string, string][] = [
     ["today", "/admin/crm", "Today"],
     ["pipeline", "/admin/crm/pipeline", "Pipeline"],
     ["leads", "/admin/crm/leads", "Leads"],
+    ["clients", "/admin/crm/clients", "Clients"],
     ["inbox", "/admin/crm/inbox", "Approve"],
   ];
   return (

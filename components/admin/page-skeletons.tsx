@@ -157,6 +157,9 @@ export function OverviewSkeleton() {
   return (
     <Loading>
       <PageHeaderSkeleton actions={2} lines={2} />
+      <SectionSkeleton>
+        <SkeletonText lines={3} />
+      </SectionSkeleton>
       {range(2).map((i) => (
         <div key={i} className="flex flex-col gap-3">
           <Skeleton className="h-6 w-44" />
@@ -188,6 +191,9 @@ export function OverviewSkeleton() {
 export function CrmTodaySkeleton() {
   return (
     <CrmPage lines={2}>
+      <SectionSkeleton hint>
+        <SkeletonText lines={3} />
+      </SectionSkeleton>
       <div className="flex flex-col gap-4">
         <SkeletonText lines={1} size="title" className="w-72 max-w-full" />
         <StatGridSkeleton progress />
@@ -412,6 +418,23 @@ export function LeadsSkeleton() {
   return (
     <CrmPage>
       <TableSkeleton rows={8} columns={5} />
+    </CrmPage>
+  );
+}
+
+/** Clients: four totals, the step filter, then the table of clients. */
+export function ClientsSkeleton() {
+  return (
+    <CrmPage lines={2}>
+      <div className="flex flex-col gap-6">
+        <StatGridSkeleton />
+        <div className="flex flex-wrap gap-2">
+          {range(5).map((i) => (
+            <Skeleton key={i} className="h-8 w-24" />
+          ))}
+        </div>
+        <TableSkeleton rows={6} columns={5} />
+      </div>
     </CrmPage>
   );
 }

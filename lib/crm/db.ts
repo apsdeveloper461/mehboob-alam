@@ -67,6 +67,12 @@ export async function stageMoves(leadIds: number[]): Promise<Map<number, { stage
   return moves;
 }
 
+/** Several leads at once, newest first. */
+export async function leadsByIds(ids: number[]): Promise<Lead[]> {
+  if (!ids.length) return [];
+  return must(await db().from("crm_leads").select(LEAD_COLUMNS).in("id", ids).order("updated_at", { ascending: false }).limit(2000)) as Lead[];
+}
+
 export async function getLead(id: number): Promise<Lead | null> {
   return must(await db().from("crm_leads").select(LEAD_COLUMNS).eq("id", id).maybeSingle()) as Lead | null;
 }

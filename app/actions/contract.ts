@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { signContract } from "@/lib/crm/contracts";
+import { afterSign } from "@/lib/crm/journey-steps";
 import { formError, parseForm, type FormState } from "@/lib/forms";
 import { countAttempt, minutesBlocked } from "@/lib/rate-limit";
 import { contractSignSchema } from "@/lib/schemas/public";
@@ -22,7 +23,9 @@ export async function signContractAction(token: string, _previous: SignState, fo
   const h = await headers();
   const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "";
   try {
-    await signContract(token, { name: parsed.data.name, signature: parsed.data.signature, fingerprint: parsed.data.fingerprint, ip, agent: h.get("user-agent") ?? "" });
+    const signed = await signContract(token, { name: parsed.data.name, signature: parsed.data.signature, fingerprint: parsed.data.fingerprint, ip, agent: h.get("user-agent") ?? "" });
+    // The first invoice (unless switched off). A problem here never undoes the signature.
+    if ("fresh" in signed) await afterSign(signed).catch((error) => console.error("The step after signing failed", error));
     revalidatePath(`/contract/${token}`);
     return { ok: true, stamp: Date.now(), signed: true };
   } catch (error) {

@@ -1,6 +1,8 @@
 import "server-only";
 import { leadPayments, listProposals, type Payment } from "@/lib/crm/after-sale";
 import { listContracts } from "@/lib/crm/contracts";
+import type { Journey } from "@/lib/crm/journey";
+import { journeyOf } from "@/lib/crm/journey-steps";
 import { addActivities, createLead, getLead } from "@/lib/crm/db";
 import { siteKey } from "@/lib/crm/finder-parse";
 import type { Breakdown } from "@/lib/crm/money";
@@ -131,6 +133,8 @@ export type ClientProject = {
   /** Contracts sent to them: to sign, or signed. */
   contracts: { title: string; token: string; status: "sent" | "signed"; signed_at: string | null }[];
   links: ProjectLink[];
+  /** Where the project is, in the client's words. Your own next steps stay in the admin. */
+  journey: { steps: Journey["steps"]; next: Journey["client"] };
 };
 
 export async function clientProject(client: PortalClient): Promise<ClientProject | null> {
@@ -144,6 +148,7 @@ export async function clientProject(client: PortalClient): Promise<ClientProject
   ]);
   if (!lead) return null;
   const work = sales.flatMap((s) => s.shares.filter((x) => x.part === "work").map((x) => x.status as WorkState));
+  const journey = journeyOf(lead, { proposals, contracts, payments, sales });
   return {
     id: lead.id,
     name: lead.name,
@@ -167,6 +172,7 @@ export async function clientProject(client: PortalClient): Promise<ClientProject
     proposals: proposals.filter((p) => p.status === "accepted").map((p) => ({ title: p.title, token: p.token, accepted_at: p.accepted_at })),
     contracts: contracts.flatMap((c) => (c.status === "sent" || c.status === "signed" ? [{ title: c.title, token: c.token, status: c.status, signed_at: c.signed_at }] : [])),
     links,
+    journey: { steps: journey.steps, next: journey.client },
   };
 }
 

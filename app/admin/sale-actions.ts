@@ -9,13 +9,13 @@ import {
   cancelPayment,
   createProposal,
   invoicePayment,
-  markDelivered,
   markProposalSent,
   saveProposal,
   withdrawProposal,
   writeProposalWithAgent,
 } from "@/lib/crm/after-sale";
 import "@/lib/crm/automation";
+import { deliver } from "@/lib/crm/journey-steps";
 import { formatDay } from "@/lib/crm/schema";
 import { echoValues, parseForm } from "@/lib/forms";
 import { deliveredSchema, newProposalSchema, paymentSchema, proposalFormSchema } from "@/lib/schemas/crm";
@@ -86,5 +86,5 @@ export async function deliveredAction(leadId: number, _previous: FormResult, for
   await requireAdmin();
   const parsed = parseForm(deliveredSchema, form);
   if (!parsed.success) return parsed.state;
-  return run(() => markDelivered(idSchema.parse(leadId), parsed.data.on), "Done. The follow-ups are planned.", form);
+  return run(() => deliver(idSchema.parse(leadId), parsed.data.on), "Marked delivered. The history shows what was invoiced and sent.", form);
 }

@@ -235,7 +235,8 @@ export async function signContract(token: string, input: { name: string; signatu
   const done = { ...c, ...signed };
   // A problem with email never undoes the signature; the PDF stays on the page.
   await sendSignedCopies(done).catch((error) => console.error("The signed contract wasn't emailed", error));
-  return done;
+  // `fresh`: signed by this call, so the steps that follow a signature run once.
+  return { ...done, fresh: true as const };
 }
 
 /** The signed PDF to the client (in your template's words) and a copy to you. */

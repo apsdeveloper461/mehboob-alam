@@ -42,9 +42,11 @@ import {
   Type,
   Upload,
   UserRound,
+  UserRoundCheck,
   Users,
   UsersRound,
   Wallet,
+  Workflow,
   Wrench,
   type LucideIcon,
 } from "lucide-react";
@@ -64,7 +66,8 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/admin/crm", label: "Today", icon: Target, keywords: "sales today crm follow-ups due calls" },
       { href: "/admin/crm/pipeline", label: "Pipeline", icon: Kanban, keywords: "deals board stages" },
-      { href: "/admin/crm/leads", label: "Leads", icon: UsersRound, keywords: "clients people contacts" },
+      { href: "/admin/crm/leads", label: "Leads", icon: UsersRound, keywords: "people contacts prospects" },
+      { href: "/admin/crm/clients", label: "Clients", icon: UserRoundCheck, keywords: "customers journey won deals contract signed deposit balance due next step delivered paid in full" },
       { href: "/admin/crm/inbox", label: "Approve emails", icon: MailCheck, keywords: "drafts queue" },
       { href: "/admin/messages", label: "Messages", icon: Inbox, keywords: "contact form inbox" },
     ],
@@ -134,6 +137,7 @@ export const NAV: NavGroup[] = [
   {
     title: "Settings",
     items: [
+      { href: "/admin/crm/automatic", label: "Automatic steps", icon: Workflow, keywords: "automation journey switches contract draft first invoice deposit team start delivered final invoice receipt thank you needs attention daily email alerts" },
       { href: "/admin/crm/money", label: "Money settings", icon: Percent, keywords: "fees tax payoneer wise paypal withdrawal transaction payment methods" },
       { href: "/admin/crm/email", label: "Email sending", icon: Mail, keywords: "email settings resend sending domain" },
       { href: "/admin/crm/sequences", label: "Sequences", icon: ListOrdered, keywords: "follow-up steps" },

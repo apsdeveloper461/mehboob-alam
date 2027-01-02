@@ -31,6 +31,8 @@ import { portalStatus } from "@/lib/portal/auth";
 import { listProjectLinks } from "@/lib/portal/data";
 import { ContractCard, NewContract } from "@/components/admin/documents/contract-list";
 import { listContracts } from "@/lib/crm/contracts";
+import { JourneyCard } from "@/components/admin/crm/journey";
+import { getJourneySettings, isClient, journeyOf } from "@/lib/crm/journey-steps";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
@@ -55,7 +57,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   ]);
   const offer = await getOffer();
   if (!lead) notFound();
-  const [proposals, payments, sales, methods, people, portal, projectLinks, contracts] = await Promise.all([
+  const [proposals, payments, sales, methods, people, portal, projectLinks, contracts, steps] = await Promise.all([
     listProposals(id),
     leadPayments(id),
     leadSales(id),
@@ -64,11 +66,15 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
     portalStatus(lead.email),
     listProjectLinks(id),
     listContracts(id),
+    getJourneySettings(),
   ]);
   const showPortal = lead.stage === "won" || sales.length > 0 || lead.portal_access || projectLinks.length > 0;
   const broughtBy = people.find((p) => p.id === lead.brought_by);
   const salesperson = people.find((p) => p.id === lead.assigned_to);
   const today = todayHere();
+  // The journey shows once there's a deal in play: a client, or a proposal or contract out.
+  const showJourney = lead.stage !== "lost" && (isClient(lead, { proposals, sales }) || proposals.some((p) => p.status === "sent") || contracts.length > 0 || payments.length > 0);
+  const journey = showJourney ? journeyOf(lead, { proposals, contracts, payments, sales }, today) : null;
   const showSale = proposals.length > 0 || payments.length > 0 || contracts.length > 0 || ["replied", "call_booked", "proposal_sent", "won"].includes(lead.stage);
   const blocked = mailReady() ? await whyNotEmail(lead, false) : "Email isn't set up yet. See Sales → Email.";
   const replyId = Number((await searchParams).reply);
@@ -129,6 +135,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
           {contact.length > 0 && <p className="flex w-full flex-wrap gap-x-5 gap-y-1">{contact}</p>}
         </CardContent>
       </Card>
+      {journey && <JourneyCard journey={journey} className="mb-6" />}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="space-y-6">
@@ -174,6 +181,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
                 payments={payments}
                 today={today}
                 receipt={!mailReady() ? "Email isn't set up yet, so no receipt can be emailed." : !lead.email ? "Add their email address first to email a receipt." : null}
+                tick={steps.receiptOnPaid}
               />
               <div className="mt-5 border-t border-ink/10 pt-5">
                 <AddPayment leadId={lead.id} />
@@ -221,9 +229,9 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               </FoldingSection>
             </Section>
           )}
-          {(lead.stage === "won" || lead.delivered_on) && (
-            <Section title="After the project">
-              <Delivered leadId={lead.id} deliveredOn={lead.delivered_on} today={today} />
+          {(lead.stage === "won" || lead.delivered_on || journey?.current === "progress" || journey?.current === "delivered") && (
+            <Section id="delivered" title="After the project">
+              <Delivered leadId={lead.id} deliveredOn={lead.delivered_on} today={today} emailInvoices={steps.invoiceOnDelivery} asks={steps.asksAfterDelivery} />
             </Section>
           )}
           {showPortal && (

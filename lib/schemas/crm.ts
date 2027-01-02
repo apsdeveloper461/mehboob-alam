@@ -79,6 +79,18 @@ export const agentSettingsFormSchema = z.object({
   briefTo: z.union([z.literal(""), z.email("That email doesn't look right.")]).default(""),
 });
 
+/** Automatic steps along the client journey, each with its own switch. */
+export const journeySettingsFormSchema = z.object({
+  contractOnAccept: ticked,
+  invoiceOnSign: ticked,
+  startOnDeposit: ticked,
+  invoiceOnDelivery: ticked,
+  receiptOnPaid: ticked,
+  asksAfterDelivery: ticked,
+  dailyAlert: ticked,
+  alertTo: z.union([z.literal(""), z.email("That email doesn't look right.")]).default(""),
+});
+
 const MAX_IMPORT = 2_000_000;
 const isFile = (v: unknown): v is File => typeof File !== "undefined" && v instanceof File && v.size > 0;
 

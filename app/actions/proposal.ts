@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { acceptProposal, declineProposal } from "@/lib/crm/after-sale";
-import { contractFromProposal } from "@/lib/crm/contracts";
+import { afterAccept } from "@/lib/crm/journey-steps";
 import { formError, parseForm, type FormState } from "@/lib/forms";
 import { countAttempt, minutesBlocked } from "@/lib/rate-limit";
 import { proposalAnswerSchema } from "@/lib/schemas/public";
@@ -22,8 +22,8 @@ export async function answerProposal(token: string, _previous: ProposalState, fo
     if (parsed.data.choice === "decline") await declineProposal(token);
     else {
       const proposal = await acceptProposal(token, parsed.data.name);
-      // The contract draft waits for you to check and send it. A problem here never undoes the acceptance.
-      await contractFromProposal(proposal).catch((error) => console.error("Could not make the contract draft", error));
+      // The contract draft (unless switched off) waits for you to check and send it. A problem here never undoes the acceptance.
+      await afterAccept(proposal).catch((error) => console.error("Could not make the contract draft", error));
     }
     revalidatePath(`/proposal/${token}`);
     return { ok: true, stamp: Date.now(), answer: parsed.data.choice === "decline" ? "declined" : "accepted" };

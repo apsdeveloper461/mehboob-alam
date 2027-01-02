@@ -12,6 +12,7 @@ import { requireAdmin } from "@/lib/auth";
 import { getOffer } from "@/lib/content";
 import { crmConnected } from "@/lib/crm/db";
 import { mailReady } from "@/lib/crm/mail";
+import { getJourneySettings } from "@/lib/crm/journey-steps";
 import { getSale, listMethods, salePayments } from "@/lib/crm/sales";
 import { formatDay, todayHere } from "@/lib/crm/schema";
 import { packagesOf } from "@/lib/offer";
@@ -29,7 +30,7 @@ export default async function SalePage({ params }: { params: Promise<{ id: strin
   if (!Number.isSafeInteger(id) || id < 1) notFound();
   const sale = await getSale(id);
   if (!sale) notFound();
-  const [payments, methods, offer, people] = await Promise.all([salePayments(id), listMethods(), getOffer(), listPeople()]);
+  const [payments, methods, offer, people, steps] = await Promise.all([salePayments(id), listMethods(), getOffer(), listPeople(), getJourneySettings()]);
 
   return (
     <>
@@ -52,7 +53,7 @@ export default async function SalePage({ params }: { params: Promise<{ id: strin
         <SaleShares saleId={sale.id} shares={sale.shares} people={people.map(({ id, name, role, active }) => ({ id, name, role, active }))} />
       </Section>
       <Section id="payments" title="Payments" description="What the client has been invoiced for this sale, and what came in." className="mb-6">
-        <PaymentRows payments={payments} today={todayHere()} receipt={mailReady() ? null : "Email isn't set up yet, so no receipt can be emailed."} />
+        <PaymentRows payments={payments} today={todayHere()} receipt={mailReady() ? null : "Email isn't set up yet, so no receipt can be emailed."} tick={steps.receiptOnPaid} />
         <div className="mt-5 border-t pt-5">
           <AddSalePayment saleId={sale.id} />
         </div>
