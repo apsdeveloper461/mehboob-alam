@@ -16,9 +16,9 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { todayHere } from "@/lib/crm/schema";
 import { fillDoc } from "@/lib/documents/fill";
-import { SAMPLE_CLIENT, sampleProposal, sampleValues, TEMPLATES, type Template, type TemplateKey } from "@/lib/documents/kinds";
+import { SAMPLE_CLIENT, sampleContract, sampleContractValues, sampleProposal, sampleValues, TEMPLATES, type Template, type TemplateKey } from "@/lib/documents/kinds";
 import type { DocDetails, DocLook } from "@/lib/documents/look";
-import { proposalModel } from "@/lib/documents/model";
+import { contractModel, proposalModel } from "@/lib/documents/model";
 import type { Look } from "@/lib/email-look";
 
 /** One template: the words on the left, the result in your design on the right. */
@@ -46,13 +46,14 @@ export function TemplateCard({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, start] = useTransition();
   const changed = draft.body !== saved.body || draft.subject !== saved.subject;
-  const values = useMemo(() => sampleValues(details.name), [details.name]);
+  const values = useMemo(() => (kind.doc === "contract" ? sampleContractValues(details.name) : sampleValues(details.name)), [kind.doc, details.name]);
 
   const model = useMemo(() => {
     if (kind.email) return null;
     const words = (key: TemplateKey) => fillDoc(key === templateKey ? draft.body : all[key].body, values);
+    if (kind.doc === "contract") return contractModel(sampleContract(words("contract_body")), SAMPLE_CLIENT, details.name, todayHere());
     return proposalModel(sampleProposal(words("proposal_intro"), words("proposal_terms")), SAMPLE_CLIENT, todayHere());
-  }, [kind.email, templateKey, draft.body, all, values]);
+  }, [kind.email, kind.doc, templateKey, draft.body, all, values, details.name]);
 
   const save = () =>
     start(async () => {
@@ -91,8 +92,8 @@ export function TemplateCard({
             />
             <FieldDescription id={`${id}-help`}>
               {kind.email
-                ? "It goes out in your email look, with the proposal's PDF attached. You can change it before each send."
-                : "Each new proposal starts with these words. You can change them on each proposal before sending."}
+                ? `It goes out in your email look, with the ${kind.doc}'s PDF attached.${templateKey === "contract_signed_email" ? "" : " You can change it before each send."}`
+                : `Each new ${kind.doc} starts with these words. You can change them on each ${kind.doc} before sending.`}
             </FieldDescription>
             {errors.body && <FieldError>{errors.body}</FieldError>}
           </Field>

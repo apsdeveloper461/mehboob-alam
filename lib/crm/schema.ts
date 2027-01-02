@@ -65,7 +65,7 @@ export const ACTIVITY_KINDS = [
   ["call", "Call"],
   ["email", "Email"],
 ] as const;
-export type ActivityKind = (typeof ACTIVITY_KINDS)[number][0] | "stage" | "booking" | "form" | "email_out" | "email_in" | "auto" | "agent" | "visit" | "proposal" | "payment";
+export type ActivityKind = (typeof ACTIVITY_KINDS)[number][0] | "stage" | "booking" | "form" | "email_out" | "email_in" | "auto" | "agent" | "visit" | "proposal" | "payment" | "contract";
 export const activityLabel: Record<ActivityKind, string> = {
   note: "Note",
   message: "Message",
@@ -81,6 +81,7 @@ export const activityLabel: Record<ActivityKind, string> = {
   visit: "Visit",
   proposal: "Proposal",
   payment: "Payment",
+  contract: "Contract",
 };
 
 /** The monthly targets from the growth plan. */

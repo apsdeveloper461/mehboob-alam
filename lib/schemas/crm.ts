@@ -47,7 +47,13 @@ export const doNotContactSchema = z.object({
 /** The settings form: tick boxes send "on", and "Don't send one" is NONE. */
 export const settingsFormSchema = z.preprocess((value) => {
   const v = { ...(value as Record<string, unknown>) };
-  return { ...v, weekdaysOnly: v.weekdaysOnly === "on", sequenceApproval: v.sequenceApproval === "on", welcomeTemplateId: !v.welcomeTemplateId || v.welcomeTemplateId === NONE ? null : v.welcomeTemplateId, postalAddress: v.postalAddress ?? "" };
+  return {
+    ...v,
+    weekdaysOnly: v.weekdaysOnly === "on",
+    sequenceApproval: v.sequenceApproval === "on",
+    welcomeTemplateId: !v.welcomeTemplateId || v.welcomeTemplateId === NONE ? null : v.welcomeTemplateId,
+    postalAddress: v.postalAddress ?? "",
+  };
 }, settingsSchema);
 
 export { templateSchema };
@@ -101,6 +107,25 @@ export const proposalSchema = z.object({
   terms: z.string().trim().max(20000, "Keep this under 20,000 characters."),
 });
 
+export const contractSchema = z.object({
+  title: z.string().trim().min(1, "Add a title.").max(200, "Keep this under 200 characters."),
+  scope: z.array(z.string().trim().min(1).max(300, "Keep each line under 300 characters.")).min(1, "List at least one part of the work.").max(30, "Keep it to 30 lines or fewer."),
+  price_usd: z.coerce.number().int("Use a whole number.").min(0, "Use 0 or more.").max(1_000_000, "That price is too high."),
+  timeline: z.string().trim().max(200, "Keep this under 200 characters."),
+  payment_plan: z.enum(["half", "thirds", "full"], "Pick how it's paid."),
+  body: z.string().trim().min(1, "Write the agreement, or start a new contract to get your template back.").max(60000, "Keep this under 60,000 characters."),
+});
+
+/** The contract form sends "The work" as one line per item, and the price as typed. */
+export const contractFormSchema = z.preprocess((value) => {
+  const v = { ...(value as Record<string, unknown>) };
+  const lines = String(v.scope ?? "")
+    .split("\n")
+    .map((l) => l.replace(/^[-*•]\s*/, "").trim())
+    .filter(Boolean);
+  return { timeline: "", ...v, price_usd: String(v.price_usd ?? "").replace(/[,$\s]/g, ""), scope: lines };
+}, contractSchema);
+
 /** The email that sends a proposal, as written in the Send dialog. */
 export const documentEmailSchema = z.object({
   subject: z.string().trim().min(1, "Add a subject.").max(300, "Keep the subject under 300 characters."),
@@ -119,11 +144,19 @@ export const proposalFormSchema = z.preprocess((value) => {
 
 export const paymentSchema = z.object({
   label: z.string().trim().min(1, "Say what it's for.").max(200, "Keep this under 200 characters."),
-  amount_usd: z.preprocess((v) => (typeof v === "string" ? v.replace(/[,$\s]/g, "") : v), z.coerce.number().int("Use a whole number.").min(1, "Add the amount.").max(1_000_000, "That amount is too high.")),
+  amount_usd: z.preprocess(
+    (v) => (typeof v === "string" ? v.replace(/[,$\s]/g, "") : v),
+    z.coerce.number().int("Use a whole number.").min(1, "Add the amount.").max(1_000_000, "That amount is too high."),
+  ),
   due_on: z.union([z.literal(""), z.iso.date("Pick a date.")]).default(""),
   status: z.enum(["planned", "invoiced"], "Pick a status."),
 });
 
-export const newProposalSchema = z.object({ package: z.string().max(100).transform((p) => (p === NONE ? "" : p)) });
+export const newProposalSchema = z.object({
+  package: z
+    .string()
+    .max(100)
+    .transform((p) => (p === NONE ? "" : p)),
+});
 
 export const deliveredSchema = z.object({ on: z.iso.date("Pick the launch date.") });

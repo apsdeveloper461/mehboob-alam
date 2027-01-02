@@ -168,8 +168,28 @@ export function ClientView({ projects, today }: { projects: ClientProject[]; tod
               </Section>
             </div>
 
-            <Section title="What you agreed" description={p.proposals.length ? "The proposal you accepted, with the full scope." : undefined}>
+            <Section
+              title="What you agreed"
+              description={
+                p.contracts.some((c) => c.status === "sent")
+                  ? "Your agreement is ready to sign. Read it through, then sign on its page."
+                  : p.proposals.length || p.contracts.length
+                    ? "The proposal you accepted and your signed agreement, with the full scope."
+                    : undefined
+              }
+            >
               <div className="flex flex-wrap gap-3">
+                {p.contracts.map((contract) =>
+                  contract.status === "sent" ? (
+                    <Button key={contract.token} asChild>
+                      <Link href={`/contract/${contract.token}`}>Read and sign “{contract.title}”</Link>
+                    </Button>
+                  ) : (
+                    <Button key={contract.token} variant="outline" asChild>
+                      <Link href={`/contract/${contract.token}`}>Signed agreement: “{contract.title}”</Link>
+                    </Button>
+                  ),
+                )}
                 {p.proposals.map((proposal) => (
                   <Button key={proposal.token} variant="outline" asChild>
                     <Link href={`/proposal/${proposal.token}`}>Read “{proposal.title}”</Link>

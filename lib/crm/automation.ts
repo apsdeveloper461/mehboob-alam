@@ -1,6 +1,7 @@
 import "server-only";
 import { registerAfterSale } from "./after-sale";
 import { registerAgents } from "./agents";
+import { registerContracts } from "./contracts";
 
 /**
  * The entry point for automatic work. Later parts of the CRM register their
@@ -9,5 +10,6 @@ import { registerAgents } from "./agents";
  */
 registerAgents();
 registerAfterSale();
+registerContracts();
 
 export { emailEvent, receiveEmail, runAutomation } from "./email";

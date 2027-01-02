@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { formatDay, todayHere } from "@/lib/crm/schema";
 import { SITE_URL } from "@/lib/site";
-import { PLAN_LABEL, usd, type ProposalDoc } from "./model";
+import { PLAN_LABEL, usd, type ContractDoc, type ProposalDoc } from "./model";
 import type { Values } from "./fill";
 
 /**
@@ -10,11 +10,11 @@ import type { Values } from "./fill";
  * placeholders it understands, with made-up client details for the preview. Safe in the browser.
  */
 
-export type TemplateKey = "proposal_intro" | "proposal_terms" | "proposal_email";
+export type TemplateKey = "proposal_intro" | "proposal_terms" | "proposal_email" | "contract_body" | "contract_email" | "contract_signed_email";
 export type Template = { subject: string; body: string };
 
 type Kind = {
-  doc: "proposal";
+  doc: "proposal" | "contract";
   label: string;
   description: string;
   /** Emails have a subject line; document parts don't. */
@@ -36,6 +36,55 @@ const PROPOSAL_FIELDS = [
   ["valid_until", "The last day it's open"],
   ["my_name", "Your name"],
 ] as const;
+
+const CONTRACT_FIELDS = [
+  ["first_name", "Their first name"],
+  ["client", "Their full name"],
+  ["business", "Their business"],
+  ["client_email", "Their email address"],
+  ["title", "The contract's title"],
+  ["price", "The price"],
+  ["payment_plan", "How it's paid"],
+  ["timeline", "How long it takes"],
+  ["today", "Today's date"],
+  ["my_name", "Your name"],
+] as const;
+
+/** The starting service agreement. The governing law is left for you to fill in. */
+const CONTRACT_START = `This agreement is between {{my_name}} ("I", "me") and {{client}} ("you"), for {{title}}. It starts when you sign it.
+
+## The work
+I'll deliver the work listed above in about {{timeline}}, starting once the first payment arrives. Anything not on that list is extra: I'll tell you the price, and we agree on it in writing before I start.
+
+## What you provide
+- The content, logins and access I need, within a few days of my asking
+- One person who can answer questions and approve the work
+- Feedback within 5 working days of each review
+
+If something I need arrives late, the timeline moves by the same amount.
+
+## Changes
+Two rounds of changes are included at each review. Bigger changes, or changes after you've approved the work, are priced and agreed in writing first.
+
+## Payment
+The price is {{price}}, paid {{payment_plan}}. Each invoice is due within 7 days. If a payment is more than 14 days late, I may pause the work until it arrives.
+
+## Ownership
+Once everything is paid, you own the finished work: the code, the design and the accounts made for it. I keep my own tools and know-how, and I may show the finished work in my portfolio unless you ask me not to.
+
+## Confidentiality
+We both keep the other's private information private, during the work and after it ends.
+
+## Warranty and limits
+For 30 days after delivery, I fix bugs in the work I delivered at no charge. I'm not responsible for problems caused by changes others make, or by outside services. My total liability under this agreement is limited to the amount you've paid me.
+
+## Ending the agreement
+Either of us can end this agreement with 14 days' notice in writing. You pay for the work done up to then, and receive it once it's paid.
+
+## General
+- This agreement, with the work and price above, is the whole agreement between us. Changes are made in writing; email counts.
+- The laws of [add your country or state] apply to this agreement.
+- Signing on this page counts the same as signing on paper.`;
 
 export const TEMPLATES: Record<TemplateKey, Kind> = {
   proposal_intro: {
@@ -66,6 +115,36 @@ export const TEMPLATES: Record<TemplateKey, Kind> = {
     start: {
       subject: "Your proposal: {{title}}",
       body: "Hi {{first_name}},\n\nHere is the proposal for {{title}}: what I'll build, by when and for how much. The PDF is attached as well.\n\n[Open the proposal]({{link}})\n\nYou can accept it on that page when you're ready. If anything should change, just reply to this email.",
+    },
+  },
+  contract_body: {
+    doc: "contract",
+    label: "Contract: the agreement",
+    description: "The words of every new contract, after the work and the price. Fill in the governing law in square brackets once, and have a lawyer read it: this starting text isn't legal advice.",
+    email: false,
+    fields: CONTRACT_FIELDS,
+    start: { subject: "", body: CONTRACT_START },
+  },
+  contract_email: {
+    doc: "contract",
+    label: "Contract: the email that sends it",
+    description: "Sent with the PDF attached when you press Send on a contract. The button opens the page where they sign.",
+    email: true,
+    fields: [...CONTRACT_FIELDS, ["link", "The link to sign it"]],
+    start: {
+      subject: "Your agreement to sign: {{title}}",
+      body: "Hi {{first_name}},\n\nHere is our agreement for {{title}}: the work, the price and how we'll work together. It takes a few minutes to read and sign online, and the PDF is attached.\n\n[Read and sign]({{link}})\n\nIf anything should change, just reply to this email.",
+    },
+  },
+  contract_signed_email: {
+    doc: "contract",
+    label: "Contract: the email after they sign",
+    description: "Sent to them straight after they sign, with the signed PDF attached. You get a copy too.",
+    email: true,
+    fields: [...CONTRACT_FIELDS, ["link", "The link to the signed agreement"]],
+    start: {
+      subject: "Signed: {{title}}",
+      body: "Hi {{first_name}},\n\nThank you for signing. Your signed copy is attached, and it stays on this page too:\n\n[See the signed agreement]({{link}})\n\nI'll be in touch about the next steps.",
     },
   },
 };
@@ -146,3 +225,51 @@ export const sampleValues = (myName: string): Values =>
     packageSummary: "A clear, fast website that turns visitors into booked appointments.",
     link: `${SITE_URL}/proposal/sample`,
   });
+
+export function sampleContract(body: string): ContractDoc {
+  const p = sampleProposal("", "");
+  return {
+    title: p.title,
+    scope: p.scope,
+    price_usd: p.price_usd,
+    payment_plan: p.payment_plan,
+    timeline: p.timeline,
+    body,
+    status: "sent",
+    owner_name: "",
+    client_name: SAMPLE_CLIENT.name,
+    client_business: SAMPLE_CLIENT.business,
+    client_email: SAMPLE_CLIENT.email,
+    created_at: new Date().toISOString(),
+    sent_at: new Date().toISOString(),
+    signed_at: null,
+    signer_name: "",
+    signer_ip: "",
+    signer_agent: "",
+    signature: "",
+    fingerprint: "",
+  };
+}
+
+/** The values a contract's placeholders fill with. */
+export function contractValues(
+  c: Pick<ContractDoc, "title" | "price_usd" | "payment_plan" | "timeline">,
+  client: { name: string; business: string; email: string },
+  extra: { myName: string; link?: string; today?: string },
+): Values {
+  return {
+    first_name: client.name.trim().split(/\s+/)[0] ?? "",
+    client: client.name,
+    business: client.business,
+    client_email: client.email,
+    title: c.title,
+    price: usd(c.price_usd),
+    payment_plan: PLAN_LABEL[c.payment_plan].toLowerCase(),
+    timeline: c.timeline,
+    today: formatDay(extra.today ?? todayHere()),
+    my_name: extra.myName,
+    link: extra.link ?? "",
+  };
+}
+
+export const sampleContractValues = (myName: string): Values => contractValues(sampleContract(""), SAMPLE_CLIENT, { myName, link: `${SITE_URL}/contract/sample` });

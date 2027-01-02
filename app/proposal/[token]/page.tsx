@@ -48,7 +48,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ token
           {proposal.status === "accepted" ? (
             <p role="status">
               Accepted by {proposal.accepted_name}
-              {proposal.accepted_at ? ` on ${formatDay(proposal.accepted_at.slice(0, 10))}` : ""}. Thank you. The first invoice is on its way by email.
+              {proposal.accepted_at ? ` on ${formatDay(proposal.accepted_at.slice(0, 10))}` : ""}. Thank you. The agreement to sign and the first invoice come next, by email.
             </p>
           ) : proposal.status === "declined" ? (
             <p>You said no to this one. If something should change, just reply to my email.</p>

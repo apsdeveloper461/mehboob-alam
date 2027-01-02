@@ -1,14 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { emailProposal, markProposalSent, saveProposal, withdrawProposal, writeProposalWithAgent } from "@/lib/crm/after-sale";
 import "@/lib/crm/automation";
+import { createContract, emailContract, markContractSent, saveContract, voidContract } from "@/lib/crm/contracts";
 import { templateSchema } from "@/lib/documents/kinds";
 import { detailsSchema, docLookSchema } from "@/lib/documents/look";
 import { resetDocTemplate, saveDetails, saveDocLook, saveDocTemplate } from "@/lib/documents/store";
-import { documentEmailSchema, proposalFormSchema } from "@/lib/schemas/crm";
+import { contractFormSchema, documentEmailSchema, proposalFormSchema } from "@/lib/schemas/crm";
 
 /**
  * The document studio: the look every document is drawn in, who they're from, the templates new
@@ -87,4 +89,40 @@ export async function emailProposalAction(id: number, input: unknown): Promise<R
   const parsed = documentEmailSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message, errors: errorsOf(parsed.error.issues) };
   return run(() => emailProposal(idSchema.parse(id), parsed.data), "Sent, with the PDF attached.", ["/admin/crm", "/admin/crm/proposals"]);
+}
+
+/* ------------------------------------------------------------ Contracts */
+
+const CONTRACT_PATHS = ["/admin/crm", "/admin/crm/contracts"];
+
+/** A new contract for a lead, from a proposal or their latest one; opens it to edit. */
+export async function newContractAction(leadId: number, proposalId?: number | null): Promise<Result> {
+  await requireAdmin();
+  let id: number;
+  try {
+    id = await createContract(idSchema.parse(leadId), proposalId ? idSchema.parse(proposalId) : null);
+  } catch (error) {
+    console.error("Making a contract failed", error);
+    return { ok: false, message: error instanceof Error ? error.message : "Something went wrong. Try again." };
+  }
+  for (const path of CONTRACT_PATHS) revalidatePath(path, path === "/admin/crm" ? "layout" : "page");
+  redirect(`/admin/crm/contracts/${id}`);
+}
+
+/** Saves a contract from its editor. The form sends "The work" as one line per item. */
+export async function saveContractDocAction(id: number, input: Record<string, string>): Promise<Result> {
+  await requireAdmin();
+  const parsed = contractFormSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", errors: errorsOf(parsed.error.issues) };
+  return run(() => saveContract(idSchema.parse(id), parsed.data), "Saved.", CONTRACT_PATHS);
+}
+
+export const markContractSentAction = async (id: number) => run(() => markContractSent(idSchema.parse(id)), "Marked as sent. Copy their link into your email so they can sign.", CONTRACT_PATHS);
+export const voidContractAction = async (id: number) => run(() => voidContract(idSchema.parse(id)), "Voided. The link no longer opens for signing.", CONTRACT_PATHS);
+
+export async function emailContractAction(id: number, input: unknown): Promise<Result> {
+  await requireAdmin();
+  const parsed = documentEmailSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message, errors: errorsOf(parsed.error.issues) };
+  return run(() => emailContract(idSchema.parse(id), parsed.data), "Sent, with the PDF attached. They sign on their page.", CONTRACT_PATHS);
 }
