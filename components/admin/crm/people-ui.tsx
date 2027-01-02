@@ -19,7 +19,7 @@ import {
 import { ActionButton, ConfirmDialog } from "@/components/blocks/actions";
 import { DataTable, SortHeader, type ColumnDef } from "@/components/blocks/data-table";
 import { StatusBadge } from "@/components/blocks/status";
-import { CheckboxField, DateField, RadioField, SelectField, SubmitButton, TextareaField, TextField, useZodForm, ZodForm, type Option } from "@/components/form";
+import { CheckboxField, DateField, FileField, FormMessage, RadioField, SelectField, SubmitButton, TextareaField, TextField, useZodForm, ZodForm, type Option } from "@/components/form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -46,7 +46,7 @@ import {
 import type { Payout, Person, RoleRule } from "@/lib/crm/people";
 import type { PersonShare, ShareMoney } from "@/lib/crm/sales";
 import { formatDay, todayHere } from "@/lib/crm/schema";
-import { addShareSchema, payoutSchema, personRuleSchema, personSchema, roleRuleSchema, shareSchema } from "@/lib/schemas/people";
+import { addShareSchema, personRuleSchema, personSchema, recordPayoutSchema, roleRuleSchema, shareSchema } from "@/lib/schemas/people";
 import { cn } from "@/lib/utils";
 
 const NONE = "none";
@@ -404,22 +404,42 @@ export function PersonSharesTable({ shares }: { shares: PersonShare[] }) {
 
 /* --------------------------------------------------------------- Payouts */
 
-/** Records money you paid someone. */
-export function PayoutForm({ personId, suggested, onDone }: { personId: number; suggested: number; onDone?: () => void }) {
+/**
+ * Records money you paid someone, with an optional proof of the transfer. It gets a numbered
+ * receipt; `receipt` says why it can't be emailed (no address, email not set up), or is null.
+ */
+export function PayoutForm({ personId, suggested, receipt, onDone }: { personId: number; suggested: number; receipt: string | null; onDone?: () => void }) {
   return (
-    <ZodForm schema={payoutSchema} action={addPayoutAction.bind(null, personId)} onSuccess={onDone} className="gap-4">
+    <ZodForm schema={recordPayoutSchema} action={addPayoutAction.bind(null, personId)} onSuccess={onDone} className="gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField name="amount_cents" label="Amount" prefix="$" inputMode="decimal" defaultValue={suggested > 0 ? dollars(suggested) : ""} />
         <DateField name="paid_on" label="Paid on" defaultValue={todayHere()} />
-        <TextField name="method" label="Paid through" optional placeholder="Bank transfer, Wise" maxLength={60} />
-        <TextField name="note" label="Note" optional maxLength={500} />
+        <TextField name="method" label="Paid through" optional placeholder="Bank transfer, Wise" maxLength={60} description="Shown on their receipt." />
+        <TextField name="note" label="Note for you" optional maxLength={500} description="Only you see it." />
       </div>
-      <SubmitButton className="self-start">Record payout</SubmitButton>
+      <FileField
+        name="proof"
+        label="Proof of payment"
+        optional
+        accept="image/jpeg,image/png,image/webp,application/pdf"
+        description="A screenshot or PDF of the transfer, up to 4 MB. Crop or blur any account numbers first. Only you and they can open it."
+      />
+      <CheckboxField
+        name="email_receipt"
+        label="Email them the receipt"
+        defaultChecked={!receipt}
+        disabled={Boolean(receipt)}
+        description={receipt ?? "Numbered, with what they were owed before and after, in your payout email's words. The receipt PDF and the proof are attached."}
+      />
+      <SubmitButton pendingLabel="Saving" className="self-start">
+        Record payout
+      </SubmitButton>
+      <FormMessage />
     </ZodForm>
   );
 }
 
-export function PayoutButton({ person, toPay }: { person: Pick<Person, "id" | "name">; toPay: number }) {
+export function PayoutButton({ person, toPay, receipt }: { person: Pick<Person, "id" | "name">; toPay: number; receipt: string | null }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -434,7 +454,7 @@ export function PayoutButton({ person, toPay }: { person: Pick<Person, "id" | "n
           <DialogTitle>Pay {person.name}</DialogTitle>
           <DialogDescription>{toPay > 0 ? `${money(toPay)} is owed to them now.` : "Nothing is owed to them right now; this counts as paid ahead."}</DialogDescription>
         </DialogHeader>
-        <PayoutForm personId={person.id} suggested={toPay} onDone={() => setOpen(false)} />
+        <PayoutForm personId={person.id} suggested={toPay} receipt={receipt} onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );
@@ -449,15 +469,13 @@ export function PayoutList({ payouts, names }: { payouts: Payout[]; names?: Map<
         <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="font-medium">
-              {names ? (
-                <Link href={`/admin/crm/people/${p.person_id}`} className="hover:underline">
-                  {names.get(p.person_id) ?? "Someone"}
-                </Link>
-              ) : (
-                formatDay(p.paid_on)
-              )}
+              <Link href={`/admin/crm/payouts/${p.id}`} className="hover:underline">
+                {names ? `${names.get(p.person_id) ?? "Someone"}${p.receipt_no ? `, ${p.receipt_no}` : ""}` : (p.receipt_no ?? formatDay(p.paid_on))}
+              </Link>
             </span>
-            <span className="text-sm text-muted-foreground">{[names ? formatDay(p.paid_on) : "", p.method, p.note].filter(Boolean).join(", ") || "No note"}</span>
+            <span className="text-sm text-muted-foreground">
+              {[p.receipt_no || names ? formatDay(p.paid_on) : "", p.method, p.note, p.sent_at ? "receipt emailed" : "receipt not emailed"].filter(Boolean).join(", ")}
+            </span>
           </span>
           <span className="tabular-nums font-semibold">{money(p.amount_cents)}</span>
           <ConfirmDialog
@@ -467,7 +485,7 @@ export function PayoutList({ payouts, names }: { payouts: Payout[]; names?: Map<
               </Button>
             }
             title={`Remove the ${money(p.amount_cents)} payout?`}
-            description="Only if it was recorded by mistake. What you owe them goes back up by this amount."
+            description={`Only if it was recorded by mistake. What you owe them goes back up by this amount${p.receipt_no ? `, their receipt link stops working, and ${p.receipt_no} isn't used again` : ""}.`}
             confirmLabel="Remove"
             destructive
             onConfirm={() => deletePayoutAction(p.id)}

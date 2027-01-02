@@ -1,8 +1,8 @@
 import "server-only";
 import { supabase } from "@/lib/supabase";
-import type { AddShareInput, PayoutInput, PersonInput, ShareInput } from "@/lib/schemas/people";
+import type { AddShareInput, PersonInput, ShareInput } from "@/lib/schemas/people";
 import { todayHere } from "./schema";
-import { shareAmount, ZERO_RULE, type OwedWhen, type PaidRole, type Part, type Role, type Rule, type WorkStatus } from "./money";
+import { shareAmount, ZERO_RULE, type Cover, type OwedWhen, type PaidRole, type Part, type Role, type Rule, type WorkStatus } from "./money";
 
 /**
  * People who earn from sales (plan phase 2): partners, salespeople, developers and
@@ -215,9 +215,41 @@ export async function startingPeople(leadId: number): Promise<{ shares: AddShare
 
 /* --------------------------------------------------------------- Payouts */
 
-export type Payout = { id: number; person_id: number; amount_cents: number; paid_on: string; method: string; note: string; created_at: string };
-const PAYOUT_COLUMNS = "id,person_id,amount_cents,paid_on,method,note,created_at";
-const payoutFromRow = (row: Payout): Payout => ({ ...row, amount_cents: Number(row.amount_cents) });
+/**
+ * Money you paid someone. Each has a numbered receipt at /payout/[token] with their balance as it
+ * stood when you paid (see lib/crm/payouts.ts). `note` is yours alone; `notes` are the words on
+ * their receipt, empty while they follow your template.
+ */
+export type Payout = {
+  id: number;
+  person_id: number;
+  amount_cents: number;
+  paid_on: string;
+  method: string;
+  note: string;
+  created_at: string;
+  receipt_no: string | null;
+  token: string;
+  proof_path: string | null;
+  owed_before_cents: number | null;
+  owed_after_cents: number | null;
+  ahead_cents: number | null;
+  covers: Cover[];
+  notes: string | null;
+  sent_at: string | null;
+  viewed_at: string | null;
+};
+export const PAYOUT_COLUMNS =
+  "id,person_id,amount_cents,paid_on,method,note,created_at,receipt_no,token,proof_path,owed_before_cents,owed_after_cents,ahead_cents,covers,notes,sent_at,viewed_at";
+const cents = (v: number | null) => (v == null ? null : Number(v));
+export const payoutFromRow = (row: Payout): Payout => ({
+  ...row,
+  amount_cents: Number(row.amount_cents),
+  owed_before_cents: cents(row.owed_before_cents),
+  owed_after_cents: cents(row.owed_after_cents),
+  ahead_cents: cents(row.ahead_cents),
+  covers: Array.isArray(row.covers) ? row.covers.map((c) => ({ label: String(c.label), cents: Number(c.cents) })) : [],
+});
 
 export async function listPayouts(personId?: number): Promise<Payout[]> {
   let query = db().from("crm_payouts").select(PAYOUT_COLUMNS).order("paid_on", { ascending: false }).order("id", { ascending: false }).limit(2000);
@@ -225,13 +257,3 @@ export async function listPayouts(personId?: number): Promise<Payout[]> {
   return (must(await query) as Payout[]).map(payoutFromRow);
 }
 
-export async function addPayout(personId: number, input: PayoutInput) {
-  const person = await getPerson(personId);
-  if (!person) throw new Error("That person no longer exists.");
-  if (person.role === "platform") throw new Error("Platforms take their fee themselves; there's nothing to pay out.");
-  must(await db().from("crm_payouts").insert({ person_id: personId, ...input }).select("id"));
-}
-
-export async function deletePayout(id: number) {
-  must(await db().from("crm_payouts").delete().eq("id", id).select("id"));
-}

@@ -158,6 +158,34 @@ export function balance(shares: { amount: number; owed: number }[], payouts: num
   return { earned, owed, paid, toPay: Math.max(0, owed - paid), ahead: Math.max(0, paid - owed), toCome: Math.max(0, earned - owed) };
 }
 
+/** One thing a payout pays for, on its receipt. */
+export type Cover = { label: string; cents: number };
+
+/**
+ * What a payout pays for. Payouts aren't tied to one sale, so money owed is paid oldest first:
+ * earlier payouts (`paidBefore`) use up the oldest owed amounts, and this one covers what comes
+ * next. Anything beyond what's owed is paid ahead.
+ */
+export function payoutCovers(owed: { label: string; owed: number }[], paidBefore: number, amount: number): { covers: Cover[]; ahead: number } {
+  let skip = Math.max(0, paidBefore);
+  let left = Math.max(0, amount);
+  const covers: Cover[] = [];
+  for (const item of owed) {
+    if (left <= 0) break;
+    let open = Math.max(0, item.owed);
+    const used = Math.min(skip, open);
+    skip -= used;
+    open -= used;
+    if (open <= 0) continue;
+    const take = Math.min(open, left);
+    const same = covers.find((c) => c.label === item.label);
+    if (same) same.cents += take;
+    else covers.push({ label: item.label, cents: take });
+    left -= take;
+  }
+  return { covers, ahead: left };
+}
+
 /* ----------------------------------------------------------- Breakdown */
 
 export type Breakdown = {

@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { formatDay, todayHere } from "@/lib/crm/schema";
 import { SITE_URL } from "@/lib/site";
-import { PLAN_LABEL, usd, type ContractDoc, type InvoiceDoc, type PayMethod, type ProposalDoc } from "./model";
+import { money } from "@/lib/crm/money";
+import { PLAN_LABEL, usd, type ContractDoc, type InvoiceDoc, type Payee, type PayMethod, type PayoutDoc, type ProposalDoc } from "./model";
 import type { Values } from "./fill";
 
 /**
@@ -11,11 +12,22 @@ import type { Values } from "./fill";
  */
 
 export type TemplateKey =
-  "proposal_intro" | "proposal_terms" | "proposal_email" | "contract_body" | "contract_email" | "contract_signed_email" | "invoice_notes" | "invoice_email" | "receipt_note" | "receipt_email";
+  | "proposal_intro"
+  | "proposal_terms"
+  | "proposal_email"
+  | "contract_body"
+  | "contract_email"
+  | "contract_signed_email"
+  | "invoice_notes"
+  | "invoice_email"
+  | "receipt_note"
+  | "receipt_email"
+  | "payout_note"
+  | "payout_email";
 export type Template = { subject: string; body: string };
 
 type Kind = {
-  doc: "proposal" | "contract" | "invoice";
+  doc: "proposal" | "contract" | "invoice" | "payout";
   label: string;
   description: string;
   /** Emails have a subject line; document parts don't. */
@@ -69,6 +81,17 @@ const INVOICE_FIELDS = [
 ] as const;
 
 const RECEIPT_FIELDS = [...INVOICE_FIELDS, ["paid_on", "The day it was paid"]] as const;
+
+const PAYOUT_FIELDS = [
+  ["first_name", "Their first name"],
+  ["name", "Their full name"],
+  ["receipt_no", "The receipt number"],
+  ["amount", "The amount you paid"],
+  ["paid_on", "The day you paid"],
+  ["method", "How you paid, like Wise"],
+  ["still_owed", "What you still owe them after it"],
+  ["my_name", "Your name"],
+] as const;
 
 /** The starting service agreement. The governing law is left for you to fill in. */
 const CONTRACT_START = `This agreement is between {{my_name}} ("I", "me") and {{client}} ("you"), for {{title}}. It starts when you sign it.
@@ -208,6 +231,27 @@ export const TEMPLATES: Record<TemplateKey, Kind> = {
     start: {
       subject: "Payment received: {{invoice_no}}",
       body: "Hi {{first_name}},\n\nThank you: your payment of {{amount}} for {{title}} ({{line}}) arrived on {{paid_on}}. Your receipt is attached, and it stays on this page:\n\n[See the receipt]({{link}})",
+    },
+    automatic: true,
+  },
+  payout_note: {
+    doc: "payout",
+    label: "Payout receipt: note",
+    description: "Shown on the receipt for every payout to your team and partners, after the amount and their balance.",
+    email: false,
+    fields: PAYOUT_FIELDS,
+    start: { subject: "", body: "Thank you for your work. This confirms I sent you {{amount}} on {{paid_on}}. Keep it for your records." },
+    help: "Shown on every payout receipt.",
+  },
+  payout_email: {
+    doc: "payout",
+    label: "Payout receipt: the email that sends it",
+    description: 'Sent to them when you record a payout and leave "Email them the receipt" on, with the receipt PDF and your proof of payment attached.',
+    email: true,
+    fields: [...PAYOUT_FIELDS, ["link", "The link to the receipt"]],
+    start: {
+      subject: "Payment sent: {{amount}} ({{receipt_no}})",
+      body: "Hi {{first_name}},\n\nI've sent you {{amount}} on {{paid_on}}. Your receipt is attached, and it stays on this page:\n\n[See the receipt]({{link}})\n\nThank you for your work.",
     },
     automatic: true,
   },
@@ -383,3 +427,39 @@ export function invoiceValues(
 }
 
 export const sampleInvoiceValues = (myName: string, paid = false): Values => invoiceValues(sampleInvoice(paid), SAMPLE_CLIENT, { myName, title: SAMPLE_TITLE, link: `${SITE_URL}/invoice/sample` });
+
+/** A made-up partner for the payout previews. */
+export const SAMPLE_PAYEE: Payee = { name: "Ali Raza", email: "ali@example.com", role: "Partner" };
+
+export function samplePayout(): PayoutDoc {
+  const today = todayHere();
+  return {
+    receipt_no: `PAY-${today.slice(0, 4)}-0001`,
+    amount_cents: 45_000,
+    paid_on: today,
+    method: "Wise",
+    owed_before_cents: 60_000,
+    owed_after_cents: 15_000,
+    ahead_cents: 0,
+    covers: [
+      { label: "Clinic website for Bright Smile Clinic: brought the client", cents: 30_000 },
+      { label: "Booking app for Ali Dental: brought the client", cents: 15_000 },
+    ],
+  };
+}
+
+/** The values a payout receipt's placeholders fill with. */
+export function payoutValues(p: Pick<PayoutDoc, "receipt_no" | "amount_cents" | "paid_on" | "method" | "owed_after_cents">, payee: Pick<Payee, "name">, extra: { myName: string; link?: string }): Values {
+  return {
+    first_name: payee.name.trim().split(/\s+/)[0] ?? "",
+    name: payee.name,
+    receipt_no: p.receipt_no ?? "the receipt number",
+    amount: money(p.amount_cents),
+    paid_on: formatDay(p.paid_on),
+    method: p.method,
+    still_owed: money(p.owed_after_cents ?? 0),
+    my_name: extra.myName,
+    link: extra.link ?? "",
+  };
+}
+export const samplePayoutValues = (myName: string): Values => payoutValues(samplePayout(), SAMPLE_PAYEE, { myName, link: `${SITE_URL}/payout/sample` });

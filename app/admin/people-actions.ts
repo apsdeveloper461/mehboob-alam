@@ -5,9 +5,11 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { PAID_ROLES, type PaidRole } from "@/lib/crm/money";
-import { addPayout, addShare, deletePayout, deletePerson, deleteShare, refreshShareRule, savePerson, savePersonRule, saveRoleRule, setShareStatus, updateShare } from "@/lib/crm/people";
+import { deletePayout, emailPayout, recordPayout, savePayoutNotes, type PayoutResult } from "@/lib/crm/payouts";
+import { addShare, deletePerson, deleteShare, refreshShareRule, savePerson, savePersonRule, saveRoleRule, setShareStatus, updateShare } from "@/lib/crm/people";
 import { echoValues, parseForm } from "@/lib/forms";
-import { addShareSchema, payoutSchema, personRuleSchema, personSchema, roleRuleSchema, shareSchema } from "@/lib/schemas/people";
+import { documentEmailSchema } from "@/lib/schemas/crm";
+import { addShareSchema, payoutNotesSchema, personRuleSchema, personSchema, recordPayoutSchema, roleRuleSchema, shareSchema } from "@/lib/schemas/people";
 import type { FormResult } from "./email-actions";
 
 const refresh = () => revalidatePath("/admin/crm", "layout");
@@ -92,11 +94,59 @@ export const refreshShareRuleAction = async (id: number) => run(() => refreshSha
 
 /* --------------------------------------------------------------- Payouts */
 
+const RECEIPT: Record<PayoutResult["receipt"], string> = {
+  sent: "Their receipt is on its way by email.",
+  off: "No receipt was emailed; you can send it from the payout's page.",
+  "no-email": "They have no email address, so no receipt went out. Copy their receipt link from the payout's page.",
+  "mail-off": "Email isn't set up yet, so no receipt went out. Copy their receipt link from the payout's page.",
+  failed: "The receipt email didn't go out. Send it again from the payout's page.",
+};
+
+/** Records a payout: the money, an optional proof file, and whether to email them the receipt. */
 export async function addPayoutAction(personId: number, _previous: FormResult, form: FormData): Promise<FormResult> {
   await requireAdmin();
-  const parsed = parseForm(payoutSchema, form);
+  const parsed = parseForm(recordPayoutSchema, form);
   if (!parsed.success) return parsed.state;
-  return run(() => addPayout(idSchema.parse(personId), parsed.data), "Payout recorded.", form);
+  const { email_receipt, ...payout } = parsed.data;
+  const file = form.get("proof");
+  try {
+    const result = await recordPayout(idSchema.parse(personId), payout, { proof: file instanceof File ? file : null, emailReceipt: email_receipt });
+    refresh();
+    return { ok: true, message: `Payout recorded${result.receiptNo ? ` as ${result.receiptNo}` : ""}. ${RECEIPT[result.receipt]}`, stamp: Date.now() };
+  } catch (error) {
+    console.error("Recording a payout failed", error);
+    return { ok: false, message: error instanceof Error ? error.message : "Something went wrong. Try again.", values: echoValues(form), stamp: Date.now() };
+  }
 }
 
 export const deletePayoutAction = async (id: number) => run(() => deletePayout(idSchema.parse(id)), "Payout removed.");
+
+type Result = { ok: boolean; message: string; errors?: Record<string, string> };
+
+async function attempt(work: () => Promise<unknown>, message: string): Promise<Result> {
+  await requireAdmin();
+  try {
+    await work();
+  } catch (error) {
+    console.error("Payout receipt change failed", error);
+    return { ok: false, message: error instanceof Error ? error.message : "Something went wrong. Try again." };
+  }
+  refresh();
+  return { ok: true, message };
+}
+
+export async function savePayoutNotesAction(id: number, input: unknown): Promise<Result> {
+  const parsed = payoutNotesSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message, errors: { notes: parsed.error.issues[0].message } };
+  return attempt(() => savePayoutNotes(idSchema.parse(id), parsed.data.notes), "Saved.");
+}
+
+export async function emailPayoutAction(id: number, input: unknown): Promise<Result> {
+  const parsed = documentEmailSchema.safeParse(input);
+  if (!parsed.success) {
+    const errors: Record<string, string> = {};
+    for (const issue of parsed.error.issues) errors[String(issue.path[0] ?? "form")] ??= issue.message;
+    return { ok: false, message: parsed.error.issues[0].message, errors };
+  }
+  return attempt(() => emailPayout(idSchema.parse(id), parsed.data), "Sent, with the receipt PDF attached.");
+}

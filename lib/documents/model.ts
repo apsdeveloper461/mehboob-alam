@@ -1,3 +1,4 @@
+import { money, type Cover } from "@/lib/crm/money";
 import { formatDay } from "@/lib/crm/schema";
 import { toBlocks, runs, type Block, type Run } from "./format";
 
@@ -401,6 +402,64 @@ export function invoiceModel(p: InvoiceDoc, client: Client, extra: { title: stri
     facts,
     sections,
     stamp,
+  };
+}
+
+/* ------------------------------------------------------ Payout receipts */
+
+/** A payout to someone on your team, with their balance as it stood when you paid. */
+export type PayoutDoc = {
+  receipt_no: string | null;
+  amount_cents: number;
+  paid_on: string;
+  method: string;
+  /** Null on payouts recorded before receipts: those show the amount only. */
+  owed_before_cents: number | null;
+  owed_after_cents: number | null;
+  ahead_cents: number | null;
+  covers: Cover[];
+};
+
+/** The person you paid. `role` is how they work with you, like Partner. */
+export type Payee = { name: string; email: string; role: string };
+
+export function payoutModel(p: PayoutDoc, payee: Payee, extra: { note: string }): DocModel {
+  const amount = money(p.amount_cents);
+  const lines: [string, string][] = p.covers.map((c) => [c.label, money(c.cents)]);
+  if (p.ahead_cents) lines.push(["Paid ahead of what's owed", money(p.ahead_cents)]);
+  if (!lines.length) lines.push(["Paid", amount]);
+  const facts: [string, string][] = [["Paid on", formatDay(p.paid_on)]];
+  if (p.method) facts.push(["Paid through", p.method]);
+  const sections: DocSection[] = [
+    {
+      type: "price",
+      heading: "Payment",
+      label: "Amount paid",
+      total: amount,
+      detail: [`Sent ${formatDay(p.paid_on)}`, p.method ? `Through ${p.method}` : "", "In US dollars"].filter(Boolean),
+      lines,
+    },
+  ];
+  if (p.owed_before_cents != null && p.owed_after_cents != null)
+    sections.push({
+      type: "facts",
+      heading: "Your balance",
+      rows: [
+        ["Owed to you before this", money(p.owed_before_cents)],
+        ["Paid now", amount],
+        ["Still owed to you", money(p.owed_after_cents)],
+      ],
+    });
+  if (extra.note.trim()) sections.push({ type: "text", blocks: toBlocks(extra.note) });
+  return {
+    kind: "receipt",
+    label: "Payout receipt",
+    title: `Payment to ${payee.name}`,
+    number: p.receipt_no ?? undefined,
+    to: { heading: "Paid to", name: payee.name, lines: [payee.role, payee.email].filter(Boolean) },
+    facts,
+    sections,
+    stamp: { text: `Paid on ${formatDay(p.paid_on)}`, tone: "good" },
   };
 }
 

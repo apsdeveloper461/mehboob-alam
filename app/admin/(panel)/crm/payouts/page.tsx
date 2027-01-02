@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { requireAdmin } from "@/lib/auth";
 import { crmConnected } from "@/lib/crm/db";
 import { money, roleLabel } from "@/lib/crm/money";
+import { receiptBlock } from "@/lib/crm/payouts";
 import { listPeople } from "@/lib/crm/people";
 import { peopleMoney } from "@/lib/crm/sales";
 import { todayHere } from "@/lib/crm/schema";
@@ -38,7 +39,7 @@ export default async function PayoutsPage() {
           </Button>
         }
       >
-        What you owe the people on your sales, and what you&apos;ve paid them. Partners and salespeople are owed as clients pay; developers once their work is delivered.
+        What you owe the people on your sales, and what you&apos;ve paid them. Partners and salespeople are owed as clients pay; developers once their work is delivered. Every payout gets a numbered receipt for them.
       </PageTitle>
       <StatGrid className="mb-6">
         <StatCard label="To pay now" value={money(sum((b) => b.toPay))} detail={`To ${owed.length} ${owed.length === 1 ? "person" : "people"}`} />
@@ -61,7 +62,7 @@ export default async function PayoutsPage() {
                     </span>
                   </span>
                   <span className="tabular-nums font-semibold">{money(balance.toPay)}</span>
-                  <PayoutButton person={person} toPay={balance.toPay} />
+                  <PayoutButton person={person} toPay={balance.toPay} receipt={receiptBlock(person)} />
                 </li>
               ))}
             </ul>

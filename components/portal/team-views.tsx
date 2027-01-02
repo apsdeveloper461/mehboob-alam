@@ -108,7 +108,7 @@ export function SalesView({ name, data, today }: { name: string; data: SalesDash
             <p className="text-muted-foreground">None yet. A lead you move to Won shows here once its sale is recorded.</p>
           )}
         </Section>
-        <Section title="Payouts" description="Money paid to you.">
+        <Section title="Payouts" description="Money paid to you, each with its receipt and, when added, the proof of payment.">
           <PayoutTable payouts={mine.payouts} />
         </Section>
       </div>
@@ -245,7 +245,7 @@ export function WorkView({ name, data, today }: { name: string; data: WorkDashbo
         )}
       </Section>
 
-      <Section title="Payouts" description="Money paid to you.">
+      <Section title="Payouts" description="Money paid to you, each with its receipt and, when added, the proof of payment.">
         <PayoutTable payouts={mine.payouts} />
       </Section>
     </>

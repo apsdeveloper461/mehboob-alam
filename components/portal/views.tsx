@@ -82,7 +82,7 @@ export function PartnerView({ name, data }: { name: string; data: PartnerDashboa
         )}
       </Section>
 
-      <Section title="Payouts" description="Money paid to you.">
+      <Section title="Payouts" description="Money paid to you, each with its receipt and, when added, the proof of payment.">
         <PayoutTable payouts={mine.payouts} />
       </Section>
     </>
