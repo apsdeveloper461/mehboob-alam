@@ -108,9 +108,12 @@ export function journeyFor(input: JourneyInput, today: string): Journey {
   /* What's next with the money: the first invoice for the deposit, what's left for "paid in full". */
   const invoice = (p: JourneyPayment) => ({ label: "Open the invoice", href: `/admin/crm/invoices/${p.id}` });
   const name = (p: JourneyPayment) => p.invoice_no ?? p.label;
+  /* A client who says they've paid comes first, whatever step the project is at (often the
+     final invoice, paid while the work is still under way). */
+  const says = live.find((p) => p.status === "invoiced" && p.client_says_paid_at);
+  const saysNext = (p: JourneyPayment) => next(`They say they've paid ${name(p)}. Check the money arrived, then mark it paid.`, { label: "Check the payment", href: `/admin/crm/invoices/${p.id}` });
   const moneyNext = (): JourneyNext => {
-    const says = live.find((p) => p.status === "invoiced" && p.client_says_paid_at);
-    if (says) return next(`They say they've paid ${name(says)}. Check the money arrived, then mark it paid.`, { label: "Check the payment", href: `/admin/crm/invoices/${says.id}` });
+    if (says) return saysNext(says);
     const late = live.find((p) => p.status === "invoiced" && p.due_on && p.due_on < today);
     if (late) return next(`${name(late)} is late: it was due ${formatDay(late.due_on!)}.`, invoice(late));
     const unsent = live.find((p) => p.status === "invoiced" && !p.sent_at);
@@ -171,7 +174,7 @@ export function journeyFor(input: JourneyInput, today: string): Journey {
   return {
     steps,
     current,
-    next: nextFor[current](),
+    next: says ? saysNext(says) : nextFor[current](),
     client: clientView(current, input, live, today),
     due: live.filter((p) => p.status !== "paid").reduce((sum, p) => sum + p.amount_usd, 0),
     contract: signed ? "signed" : openContracts.some((c) => c.status === "sent") ? "sent" : openContracts.length ? "draft" : platform ? "not needed" : "none",
@@ -206,6 +209,7 @@ function clientView(current: JourneyStepKey, input: JourneyInput, live: JourneyP
     case "deposit":
       return payment(false);
     case "progress":
+      if (live.some((p) => p.status === "invoiced" && p.client_says_paid_at)) return payment(true);
       return { text: "I'm building it. I'll email you at each step.", action: null };
     case "delivered":
       return { text: "The work is done. I'm checking everything before it goes live.", action: null };

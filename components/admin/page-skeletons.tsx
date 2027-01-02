@@ -1192,3 +1192,17 @@ export function DocEditorSkeleton() {
     </Loading>
   );
 }
+
+/** Business details: the header, then one card of fields and a note box. */
+export function DetailsSkeleton() {
+  return (
+    <Loading>
+      <PageHeaderSkeleton actions={1} lines={2} />
+      <SectionSkeleton hint>
+        <Fields count={8} />
+        <Field tall />
+        <Skeleton className="h-9 w-32" />
+      </SectionSkeleton>
+    </Loading>
+  );
+}

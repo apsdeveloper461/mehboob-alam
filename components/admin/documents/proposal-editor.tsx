@@ -66,6 +66,13 @@ export function ProposalEditor({
   const router = useRouter();
   const saved = useMemo(() => toDraft(proposal), [proposal]);
   const [draft, setDraft] = useState<Draft>(saved);
+  // When the saved copy changes (after a save, "Mark as sent" or a refresh), follow it
+  // unless you have unsaved edits of your own.
+  const [base, setBase] = useState(saved);
+  if (base !== saved) {
+    setBase(saved);
+    if (JSON.stringify(draft) === JSON.stringify(base)) setDraft(saved);
+  }
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, start] = useTransition();
   const locked = proposal.status === "accepted" || proposal.status === "withdrawn" || proposal.status === "declined";

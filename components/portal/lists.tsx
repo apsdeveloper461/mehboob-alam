@@ -153,7 +153,7 @@ export function WorkJobList({ jobs, today }: { jobs: PersonShare[]; today: strin
                     <StatusBadge tone={late ? "danger" : (WORK_TONE[job.status] ?? "neutral")}>{late ? "Late" : workStatusLabel(job.status)}</StatusBadge>
                     <span className="tabular-nums">
                       Pays {money(job.amount)}
-                      {job.owed > 0 ? `, ${money(job.owed)} owed` : ""}
+                      {job.owed > 0 ? `, ${money(job.owed)} earned` : ""}
                     </span>
                   </p>
                 </ItemContent>

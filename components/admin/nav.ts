@@ -141,7 +141,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/admin/crm/automatic", label: "Automatic steps", icon: Workflow, keywords: "automation journey switches contract draft first invoice deposit team start delivered final invoice receipt thank you needs attention daily email alerts" },
       { href: "/admin/crm/money", label: "Money settings", icon: Percent, keywords: "fees tax payoneer wise paypal withdrawal transaction payment methods" },
-      { href: "/admin/documents#details", label: "Business details", icon: Building2, keywords: "your details name address reply email invoice number prefix how to pay payment instructions footer documents" },
+      { href: "/admin/documents/details", label: "Business details", icon: Building2, keywords: "your details name address reply email invoice number prefix how to pay payment instructions footer documents" },
       { href: "/admin/documents", label: "Document look", icon: PaintbrushVertical, keywords: "documents pdf proposal invoice contract logo colours brand paper footer" },
       { href: "/admin/emails", label: "Email look", icon: Palette, keywords: "emails logo colours brand preview automatic thank you booking html" },
       { href: "/admin/crm/templates", label: "Email templates", icon: FileText, keywords: "email text templates" },

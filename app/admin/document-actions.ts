@@ -51,7 +51,7 @@ export async function saveDetailsAction(input: unknown): Promise<Result> {
   await requireAdmin();
   const parsed = detailsSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", errors: errorsOf(parsed.error.issues) };
-  return run(() => saveDetails(parsed.data), "Saved. Your business details show on every document.", ["/admin/documents", "/admin/crm"]);
+  return run(() => saveDetails(parsed.data), "Saved. Your business details show on every document.", ["/admin/documents", "/admin/documents/details", "/admin/crm"]);
 }
 
 export async function saveTemplateAction(input: unknown): Promise<Result> {
