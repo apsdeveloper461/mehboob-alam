@@ -56,7 +56,7 @@ export function SalesView({ name, data, today }: { name: string; data: SalesDash
       </Section>
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        <Section title="Sales you closed" description="Your commission on each, and how much of it is owed so far.">
+        <Section title="Sales you closed" description="Your commission on each, and how much of it you've earned so far.">
           {closed.length ? (
             <ItemGroup>
               {closed.map((s) => (
@@ -69,7 +69,7 @@ export function SalesView({ name, data, today }: { name: string; data: SalesDash
                   </ItemContent>
                   <ItemActions className="flex-col items-end gap-0">
                     <span className="font-semibold tabular-nums">{money(s.amount)}</span>
-                    <span className="text-sm text-muted-foreground tabular-nums">{money(s.owed)} owed</span>
+                    <span className="text-sm text-muted-foreground tabular-nums">{money(s.owed)} earned so far</span>
                   </ItemActions>
                 </Item>
               ))}

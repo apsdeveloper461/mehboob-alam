@@ -60,7 +60,7 @@ export function PartnerView({ name, data }: { name: string; data: PartnerDashboa
                   </div>
                   <p className="text-right">
                     <span className="block font-semibold tabular-nums">{money(sale.mine)} to you</span>
-                    <span className="text-sm text-muted-foreground tabular-nums">{money(sale.owed)} owed so far</span>
+                    <span className="text-sm text-muted-foreground tabular-nums">{money(sale.owed)} earned so far</span>
                   </p>
                 </div>
                 <MoneyFold breakdown={sale.breakdown} paidCents={sale.paid_cents} />

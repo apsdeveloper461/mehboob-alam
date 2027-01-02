@@ -145,6 +145,16 @@ test("once the deposit is in, the work is under way until every job is delivered
   assert.match(built.client.text, /checking everything/);
 });
 
+test("a client who says they've paid comes first, even while the work is under way", () => {
+  const payments = [pay(1, { status: "paid", invoice_no: "INV-2027-0001" }), pay(2, { status: "invoiced", invoice_no: "INV-2027-0002", due_on: "2027-01-16", sent_at: "2027-01-06T00:00:00Z", client_says_paid_at: "2027-01-09T00:00:00Z" })];
+  const j = journeyFor(base({ proposals: [accepted], contracts: [signed], payments, work: [{ status: "todo" }] }), TODAY);
+  assert.equal(j.current, "progress", "the step stays where the work is");
+  assert.match(j.next.text, /They say they've paid INV-2027-0002/);
+  assert.equal(j.next.waiting, false, "the next move is yours");
+  assert.deepEqual(j.next.action, { label: "Check the payment", href: "/admin/crm/invoices/2" });
+  assert.match(j.client.text, /checking your payment/);
+});
+
 test("after delivery the rest is due, then the project closes", () => {
   const delivered = journeyFor(
     base({

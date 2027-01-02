@@ -75,6 +75,7 @@ test("a client's payments read plainly", () => {
   assert.equal(paymentState({ status: "invoiced", due_on: "2027-01-05", paid_on: null }, today).tone, "danger");
   assert.equal(paymentState({ status: "invoiced", due_on: "2027-01-15", paid_on: null }, today).label, "Due 2027-01-15");
   assert.equal(paymentState({ status: "planned", due_on: null, paid_on: null }, today).label, "Later");
+  assert.equal(paymentState({ status: "invoiced", due_on: "2027-01-05", paid_on: null, client_says_paid_at: "2027-01-06T10:00:00Z" }, today).label, "Checking your payment", "once they say they've paid, it isn't late for them");
 });
 
 test("a partner's CRM fields are read whatever they're called", () => {

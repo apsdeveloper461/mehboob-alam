@@ -40,8 +40,10 @@ export default async function PayoutReceiptPage({ params }: { params: Promise<{ 
             Proof of payment
           </h2>
           <p className="mt-4 text-lg" style={{ color: c.soft }}>
-            It came with the email that sent you this receipt.
-            {person.portal_access ? " You can also open it in your portal, once you're signed in." : " Ask me if you need it again."}
+            {payout.sent_at ? "It came with the email that sent you this receipt." : "I kept a copy of the transfer."}
+            {person.portal_access
+              ? ` You can ${payout.sent_at ? "also " : ""}open it in your portal, once you're signed in.`
+              : ` Ask me if you need ${payout.sent_at ? "it again" : "a copy"}.`}
           </p>
           {person.portal_access && (
             <a href={`/portal/payouts/${payout.id}/proof`} className={`${button} mt-5`} style={{ borderColor: c.line, color: c.ink }}>

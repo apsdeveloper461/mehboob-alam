@@ -70,11 +70,13 @@ export function projectStatus(deliveredOn: string | null, work: WorkState[]): { 
   return { label: "Starting soon", tone: "pending" };
 }
 
-export type PaymentLike = { status: "planned" | "invoiced" | "paid" | "cancelled"; due_on: string | null; paid_on: string | null };
+export type PaymentLike = { status: "planned" | "invoiced" | "paid" | "cancelled"; due_on: string | null; paid_on: string | null; client_says_paid_at?: string | null };
 
 /** How a payment reads to the client who makes it. */
 export function paymentState(p: PaymentLike, today: string, day: (iso: string) => string = (iso) => iso): { label: string; tone: "success" | "warning" | "danger" | "neutral" } {
   if (p.status === "paid") return { label: p.paid_on ? `Paid ${day(p.paid_on)}` : "Paid", tone: "success" };
+  // They pressed "I've paid": it's with you to check, so it's neither due nor late for them.
+  if (p.status === "invoiced" && p.client_says_paid_at) return { label: "Checking your payment", tone: "neutral" };
   if (p.status === "invoiced" && p.due_on && p.due_on < today) return { label: `Late, was due ${day(p.due_on)}`, tone: "danger" };
   if (p.status === "invoiced") return { label: p.due_on ? `Due ${day(p.due_on)}` : "Due now", tone: "warning" };
   return { label: "Later", tone: "neutral" };

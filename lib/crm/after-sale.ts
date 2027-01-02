@@ -377,6 +377,11 @@ export async function markPaid(id: number, paidOn = todayHere(), proofPath: stri
   ]);
   const lead = await getLead(p.lead_id);
   if (lead && lead.stage !== "won") await updateLead(lead.id, { stage: "won", next_step: "Start the work", next_step_on: todayHere() });
+  // "Check invoice … is paid" is done now, so the lead's next step moves on (or clears once all is paid).
+  else if (lead && rows[0].invoice_no && (lead.next_step ?? "").includes(rows[0].invoice_no)) {
+    const open = must(await db().from("crm_payments").select("id").eq("lead_id", lead.id).in("status", ["planned", "invoiced"]).limit(1)) as { id: number }[];
+    await updateLead(lead.id, open.length ? { next_step: lead.delivered_on ? "Send the rest of the invoices" : "Start the work", next_step_on: todayHere() } : { next_step: "", next_step_on: "" });
+  }
   return rows[0];
 }
 
