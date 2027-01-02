@@ -9,7 +9,6 @@ import { DateField, RadioField, SelectField, SubmitButton, TextareaField, TextFi
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { Cost } from "@/lib/crm/costs";
 import { money } from "@/lib/crm/money";
 import { formatDay, todayHere } from "@/lib/crm/schema";
@@ -103,8 +102,6 @@ function paidText(c: Cost, today: string) {
 /** Every business cost, newest first, to search, filter, change or remove. */
 export function CostsTable({ costs }: { costs: Cost[] }) {
   const today = todayHere();
-  const [show, setShow] = useState("all");
-  const rows = costs.filter((c) => show === "all" || (show === "monthly" ? running(c, today) : c.repeats === "once"));
   const columns: ColumnDef<Cost>[] = [
     {
       accessorKey: "label",
@@ -158,20 +155,26 @@ export function CostsTable({ costs }: { costs: Cost[] }) {
   ];
   return (
     <DataTable
-      data={rows}
+      data={costs}
       columns={columns}
       getRowId={(c) => String(c.id)}
-      searchText={(c) => [c.label, c.note, costCategoryLabel(c.category)].join(" ")}
-      searchPlaceholder="Search costs"
+      filters={{
+        search: { placeholder: "Search costs", text: (c) => [c.label, c.note, costCategoryLabel(c.category)].join(" ") },
+        status: {
+          label: "Show",
+          options: [
+            { value: "all", label: "All costs" },
+            { value: "monthly", label: "Monthly, still paid" },
+            { value: "once", label: "One-off" },
+          ],
+          initial: "all",
+          test: (c, show) => show === "all" || (show === "monthly" ? running(c, today) : c.repeats === "once"),
+        },
+        picks: [{ key: "kind", label: "Kind", anyLabel: "Any kind", options: COST_CATEGORIES.map(([value, label]) => ({ value, label })), test: (c, v) => c.category === v }],
+        date: { label: "Started", of: (c) => c.started_on },
+      }}
       initialSorting={[{ id: "started_on", desc: true }]}
       empty={{ icon: ReceiptIcon, title: "No business costs yet", description: "Add the tools and subscriptions you pay for, so the Money report shows what you really keep." }}
-      toolbar={
-        <ToggleGroup type="single" size="sm" variant="outline" value={show} onValueChange={(v) => v && setShow(v)} aria-label="Show">
-          <ToggleGroupItem value="all">All</ToggleGroupItem>
-          <ToggleGroupItem value="monthly">Monthly, still paid</ToggleGroupItem>
-          <ToggleGroupItem value="once">One-off</ToggleGroupItem>
-        </ToggleGroup>
-      }
     />
   );
 }

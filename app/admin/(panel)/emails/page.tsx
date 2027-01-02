@@ -11,7 +11,7 @@ import { mailReady } from "@/lib/crm/mail";
 import { DEFAULT_LOOK } from "@/lib/email-look";
 import { sampleEmails } from "@/lib/emails";
 
-export const metadata = { title: "Emails" };
+export const metadata = { title: "Email look" };
 
 export default async function Page() {
   await requireAdmin();
@@ -21,14 +21,14 @@ export default async function Page() {
   const emails = sampleEmails(look);
   return (
     <>
-      <PageTitle title="Emails" actions={<Badge variant={ready ? "default" : "secondary"}>{ready ? "Sending is on" : "Sending is off until Resend is set up"}</Badge>}>
+      <PageTitle title="Email look" actions={<Badge variant={ready ? "default" : "secondary"}>{ready ? "Sending is on" : "Sending is off until Resend is set up"}</Badge>}>
         One look for every email you send: the automatic ones below and the ones you write from templates. Change it here and see it at once.
       </PageTitle>
       <Section title="Look of your emails" description="Starts from your brand kit: the star logo, ink, cobalt and saffron, Mona Sans." className="mb-10">
         {connected ? <LookEditor saved={look} ready={ready} /> : <p className="font-semibold">Connect the CRM (Supabase) to save a look. Until then the brand kit is used.</p>}
       </Section>
       <h2 className="mb-1 text-xl font-bold">Emails the site sends by itself</h2>
-      <p className="mb-5 text-muted-foreground">Filled with a made-up visitor. To change their words, edit lib/emails.ts. Your own emails are in CRM → Email templates.</p>
+      <p className="mb-5 text-muted-foreground">Filled with a made-up visitor. To change their words, edit lib/emails.ts. Your own emails are under Settings → Email templates.</p>
       <div className="flex flex-col gap-6">
         {emails.map(({ id, to, when, email }) => (
           <Card key={id}>

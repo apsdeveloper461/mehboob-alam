@@ -204,8 +204,8 @@ function SearchPreview({ site }: { site: string }) {
   const [title] = useField("title");
   const [description] = useField("description");
   return (
-    <div className="max-w-2xl rounded-md border border-line p-5" aria-label="Preview of the search result">
-      <p className="text-sm text-ink-soft">{site}</p>
+    <div data-theme="light" className="max-w-2xl rounded-md border border-line bg-white p-5" aria-label="Preview of the search result">
+      <p className="text-sm text-[#4d5156]">{site}</p>
       <p className="mt-1 truncate text-xl text-[#1a0dab]">{title || "Page title"}</p>
       <p className="mt-1 line-clamp-2 text-base text-[#474747]">{description || "Description"}</p>
     </div>

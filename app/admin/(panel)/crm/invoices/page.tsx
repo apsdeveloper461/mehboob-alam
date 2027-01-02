@@ -11,10 +11,10 @@ import { invoiceLate, usd } from "@/lib/documents/model";
 
 export const metadata = { title: "Invoices" };
 
-export default async function InvoicesPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+export default async function InvoicesPage() {
   await requireAdmin();
   if (!crmConnected()) return <CrmSetup />;
-  const [invoices, { show }] = await Promise.all([listInvoices(), searchParams]);
+  const invoices = await listInvoices();
   const today = todayHere();
   const month = today.slice(0, 7);
   const sum = (list: typeof invoices) => usd(list.reduce((total, p) => total + p.amount_usd, 0));
@@ -48,7 +48,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
         />
         <StatCard icon={BadgeCheck} label="Paid this month" value={sum(paidMonth)} detail={`${paidMonth.length} payment${paidMonth.length === 1 ? "" : "s"}`} href="/admin/crm/invoices?show=paid" />
       </StatGrid>
-      <InvoiceTable key={show ?? ""} invoices={invoices} today={today} initial={show ?? (saysPaid.length ? "says_paid" : owed.length ? "open" : "all")} />
+      <InvoiceTable invoices={invoices} today={today} initial={saysPaid.length ? "says_paid" : owed.length ? "open" : "all"} />
     </>
   );
 }

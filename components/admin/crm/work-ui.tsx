@@ -2,32 +2,38 @@
 
 import { CheckIcon, HammerIcon, PlayIcon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 import { setWorkStatusAction } from "@/app/admin/people-actions";
 import { ActionButton } from "@/components/blocks/actions";
 import { DataTable, SortHeader, type ColumnDef } from "@/components/blocks/data-table";
 import { StatusBadge } from "@/components/blocks/status";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { money, workStatusLabel } from "@/lib/crm/money";
 import type { WorkItem } from "@/lib/crm/people";
 import { formatDay, todayHere } from "@/lib/crm/schema";
+import { addDays } from "@/lib/reports/range";
 
 const FILTERS = [
-  ["open", "Not delivered"],
-  ["late", "Overdue"],
-  ["delivered", "Delivered"],
-  ["all", "All"],
-] as const;
+  { value: "open", label: "Not delivered" },
+  { value: "late", label: "Overdue" },
+  { value: "week", label: "Due this week" },
+  { value: "delivered", label: "Delivered" },
+  { value: "all", label: "All jobs" },
+];
+
+function inFilter(w: WorkItem, show: string, today: string) {
+  const open = w.status !== "delivered";
+  if (show === "all") return true;
+  if (show === "delivered") return !open;
+  if (show === "late") return open && Boolean(w.due_on) && w.due_on! < today;
+  if (show === "week") return open && Boolean(w.due_on) && w.due_on! >= today && w.due_on! <= addDays(today, 7);
+  return open;
+}
 
 const tone = (w: WorkItem, today: string) => (w.status === "delivered" ? "success" : w.due_on && w.due_on < today ? "danger" : w.status === "in_progress" ? "info" : "neutral");
 
 /** Every job given to developers and helpers: who, what, for which sale, by when, and what it pays. */
-export function WorkTable({ work, initial = "open" }: { work: WorkItem[]; initial?: string }) {
+export function WorkTable({ work }: { work: WorkItem[] }) {
   const today = todayHere();
-  const [filter, setFilter] = useState(initial);
-  const shown = work.filter((w) =>
-    filter === "all" ? true : filter === "delivered" ? w.status === "delivered" : filter === "late" ? w.status !== "delivered" && Boolean(w.due_on) && w.due_on! < today : w.status !== "delivered",
-  );
+  const people = [...new Map(work.filter((w) => w.person).map((w) => [String(w.person_id), w.person!.name])).entries()].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
   const columns: ColumnDef<WorkItem>[] = [
     {
       id: "person",
@@ -100,26 +106,21 @@ export function WorkTable({ work, initial = "open" }: { work: WorkItem[]; initia
   ];
   return (
     <DataTable
-      data={shown}
+      data={work}
       columns={columns}
       getRowId={(w) => String(w.id)}
-      searchText={(w) => `${w.person?.name ?? ""} ${w.work} ${w.sale_title} ${w.lead_name}`}
-      searchPlaceholder="Search jobs"
+      filters={{
+        search: { placeholder: "Search jobs, sales or clients", text: (w) => `${w.person?.name ?? ""} ${w.work} ${w.sale_title} ${w.lead_name}` },
+        status: { label: "Show", options: FILTERS, initial: "open", test: (w, show) => inFilter(w, show, today) },
+        picks: people.length > 1 ? [{ key: "person", label: "Who", anyLabel: "Anyone", options: people, test: (w, v) => String(w.person_id) === v }] : [],
+        date: { label: "Due", of: (w) => w.due_on },
+      }}
       initialSorting={[{ id: "due_on", desc: false }]}
       empty={{
         icon: HammerIcon,
-        title: work.length ? "Nothing here" : "No jobs yet",
-        description: work.length ? "Try another filter." : "Add a developer or helper to a sale, with what to deliver and a due date, and the job shows up here.",
+        title: "No jobs yet",
+        description: "Add a developer or helper to a sale, with what to deliver and a due date, and the job shows up here.",
       }}
-      toolbar={
-        <ToggleGroup type="single" size="sm" variant="outline" value={filter} onValueChange={(v) => v && setFilter(v)} aria-label="Show">
-          {FILTERS.map(([value, label]) => (
-            <ToggleGroupItem key={value} value={value}>
-              {label}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      }
     />
   );
 }

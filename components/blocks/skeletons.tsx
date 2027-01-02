@@ -84,10 +84,16 @@ export function ChartSkeleton({ height = 240, hint = true, className }: { height
   );
 }
 
-export function TableSkeleton({ rows = 8, columns = 4 }: { rows?: number; columns?: number }) {
+/** A table under its filter bar: the search box and `filters` menus. */
+export function TableSkeleton({ rows = 8, columns = 4, filters = 2 }: { rows?: number; columns?: number; filters?: number }) {
   return (
     <div className="flex flex-col gap-4">
-      <Skeleton className="h-8 w-full sm:max-w-xs" />
+      <div className="flex flex-wrap gap-2">
+        <Skeleton className="h-8 w-full sm:max-w-xs" />
+        {Array.from({ length: filters }, (_, i) => (
+          <Skeleton key={i} className="h-8 w-36" />
+        ))}
+      </div>
       <div className="overflow-hidden rounded-lg border bg-card">
         <div className="flex gap-4 border-b p-3">
           {Array.from({ length: columns }, (_, i) => (

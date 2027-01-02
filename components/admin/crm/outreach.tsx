@@ -33,7 +33,7 @@ export function OutreachButtons({ today }: { today: Partial<Record<Channel, numb
       </p>
       <ul className="grid gap-2.5 sm:grid-cols-2">
         {CHANNELS.map(([channel, label]) => (
-          <li key={channel} className="flex items-center gap-2 rounded-md border border-line bg-white px-3 py-2 text-ink">
+          <li key={channel} className="flex items-center gap-2 rounded-md border bg-card px-3 py-2 text-card-foreground">
             <span className="flex-1 font-semibold">{label}</span>
             <Button type="button" onClick={() => bump(channel, -1)} disabled={busy || !counts[channel]} aria-label={`One less on ${label}`} variant="ghost" size="icon">
               <Minus size={16} aria-hidden="true" />

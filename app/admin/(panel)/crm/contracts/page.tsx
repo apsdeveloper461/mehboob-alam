@@ -11,10 +11,10 @@ import { usd, waitingTooLong } from "@/lib/documents/model";
 
 export const metadata = { title: "Contracts" };
 
-export default async function ContractsPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+export default async function ContractsPage() {
   await requireAdmin();
   if (!crmConnected()) return <CrmSetup />;
-  const [contracts, { show }] = await Promise.all([listAllContracts(), searchParams]);
+  const contracts = await listAllContracts();
   const month = `${todayHere().slice(0, 7)}-01`;
   const waiting = contracts.filter((c) => c.status === "sent");
   const late = waiting.filter((c) => waitingTooLong(c));
@@ -50,7 +50,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
         />
         <StatCard icon={FilePen} label="Drafts" value={String(drafts.length)} detail="Check and send them" href="/admin/crm/contracts?show=draft" />
       </StatGrid>
-      <ContractTable key={show ?? ""} contracts={contracts} initial={show ?? (waiting.length ? "waiting" : "all")} />
+      <ContractTable contracts={contracts} initial={waiting.length ? "waiting" : "all"} />
     </>
   );
 }

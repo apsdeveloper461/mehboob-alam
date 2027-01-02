@@ -36,7 +36,7 @@ export default async function DocumentLookPage() {
       <Section title="Look of your documents" description="Starts from your email look, so the two match." className="mb-10">
         <DocLookEditor saved={look} emailLook={fromEmailLook(emailLook)} details={details} sample={{ intro: templates.proposal_intro.body, terms: templates.proposal_terms.body }} />
       </Section>
-      <Section title="Your details" description="Who documents come from. Shown at the top of every document, beside the client's name.">
+      <Section id="details" title="Business details" description="Who documents come from. Shown at the top of every document, beside the client's name.">
         <DetailsForm saved={details} />
       </Section>
     </>

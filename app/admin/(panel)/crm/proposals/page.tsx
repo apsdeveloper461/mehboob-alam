@@ -12,10 +12,10 @@ import { addDays } from "@/lib/reports/range";
 
 export const metadata = { title: "Proposals" };
 
-export default async function ProposalsPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+export default async function ProposalsPage() {
   await requireAdmin();
   if (!crmConnected()) return <CrmSetup />;
-  const [proposals, { show }] = await Promise.all([listAllProposals(), searchParams]);
+  const proposals = await listAllProposals();
   const today = todayHere();
   const state = (p: (typeof proposals)[number]) => proposalState(p, today);
   const open = proposals.filter((p) => ["sent", "opened"].includes(state(p)));
@@ -47,7 +47,7 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Pr
         />
         <StatCard icon={FilePen} label="Drafts" value={String(drafts.length)} detail="Not sent yet" href="/admin/crm/proposals?show=draft" />
       </StatGrid>
-      <ProposalTable key={show ?? ""} proposals={proposals} today={today} initial={show ?? (open.length ? "open" : "all")} />
+      <ProposalTable proposals={proposals} today={today} initial={open.length ? "open" : "all"} />
     </>
   );
 }

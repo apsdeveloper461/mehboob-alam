@@ -290,7 +290,7 @@ export function SequenceEditor({ sequence, templates }: { sequence?: Sequence; t
           {busy ? "Saving" : result.message}
         </p>
       </div>
-      {!templates.length && <p className="font-semibold text-[#7a5300]">Make a template first; email steps use one.</p>}
+      {!templates.length && <p className="font-semibold text-[#7a5300] dark:text-saffron">Make a template first; email steps use one.</p>}
     </div>
   );
 }
@@ -320,7 +320,7 @@ export function TemplateEditor({ template, look, canSend }: { template?: Templat
         {look && (
           <div className="flex min-w-0 flex-col gap-2">
             <WrittenPreview subject={subject} body={body} look={look} className="h-[600px]" />
-            <p className="text-sm text-muted-foreground">Live preview with a made-up lead (Sarah from Bright Smile Clinic). Change the logo and colours in Admin → Emails.</p>
+            <p className="text-sm text-muted-foreground">Live preview with a made-up lead (Sarah from Bright Smile Clinic). Change the logo and colours under Settings → Email look.</p>
           </div>
         )}
       </div>
@@ -366,7 +366,7 @@ export function SettingsForm({ settings, templates }: { settings: CrmSettings; t
         <SwitchField
           name="sequenceApproval"
           label="Sequence emails wait for my approval"
-          description="Each step goes to the inbox as a draft instead of sending by itself. The next step is planned once you send or reject it."
+          description="Each step waits under Approve emails as a draft instead of sending by itself. The next step is planned once you send or reject it."
           defaultChecked={settings.sequenceApproval}
           className="md:col-span-3"
         />

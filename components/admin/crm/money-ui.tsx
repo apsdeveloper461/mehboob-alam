@@ -39,6 +39,10 @@ export { Ledger } from "./ledger";
 /** Every sale with its money. A row opens the sale. */
 export function SalesTable({ sales }: { sales: SaleSummary[] }) {
   const router = useRouter();
+  // Everyone on a sale: partners, salespeople, developers.
+  const people = [...new Map(sales.flatMap((s) => s.shares.filter((x) => x.person).map((x) => [String(x.person_id), x.person!.name] as const))).entries()]
+    .map(([value, label]) => ({ value, label }))
+    .sort((a, b) => a.label.localeCompare(b.label));
   const columns: ColumnDef<SaleSummary, unknown>[] = [
     { accessorKey: "closed_on", header: ({ column }) => <SortHeader column={column} label="Closed" />, cell: ({ row }) => <span className="whitespace-nowrap">{formatDay(row.original.closed_on)}</span> },
     {
@@ -78,8 +82,21 @@ export function SalesTable({ sales }: { sales: SaleSummary[] }) {
     <DataTable
       data={sales}
       columns={columns}
-      searchText={(s) => `${s.title} ${s.lead_name} ${s.lead_business} ${s.package}`}
-      searchPlaceholder="Search sales"
+      filters={{
+        search: { placeholder: "Search sales or clients", text: (s) => `${s.title} ${s.lead_name} ${s.lead_business} ${s.package}` },
+        status: {
+          label: "Show",
+          options: [
+            { value: "all", label: "All sales" },
+            { value: "owed", label: "Still being paid" },
+            { value: "paid", label: "Paid in full" },
+          ],
+          initial: "all",
+          test: (s, show) => show === "all" || (show === "owed" ? s.owed_cents > 0 : s.owed_cents <= 0),
+        },
+        picks: people.length ? [{ key: "person", label: "Person", anyLabel: "Anyone on the sale", options: people, test: (s, v) => s.shares.some((x) => String(x.person_id) === v) }] : [],
+        date: { label: "Closed", of: (s) => s.closed_on },
+      }}
       getRowId={(s) => String(s.id)}
       onRowClick={(s) => router.push(`/admin/crm/sales/${s.id}`)}
       initialSorting={[{ id: "closed_on", desc: true }]}

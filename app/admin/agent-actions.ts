@@ -36,7 +36,7 @@ export async function draftAction(leadId: number, _previous: FormResult, form: F
   try {
     await draftEmail(idSchema.parse(leadId), parsed.data.purpose);
     refresh();
-    return { ok: true, message: "Draft ready in the inbox.", stamp: Date.now() };
+    return { ok: true, message: "Draft ready under Approve emails.", stamp: Date.now() };
   } catch (error) {
     return { ...failed(error), values: echoValues(form) };
   }

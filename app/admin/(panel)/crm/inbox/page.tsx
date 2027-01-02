@@ -8,7 +8,7 @@ import { requireAdmin } from "@/lib/auth";
 import { crmConnected } from "@/lib/crm/db";
 import { listDrafts } from "@/lib/crm/email";
 
-export const metadata = { title: "Approval inbox" };
+export const metadata = { title: "Approve emails" };
 
 export default async function InboxPage() {
   await requireAdmin();
@@ -16,7 +16,7 @@ export default async function InboxPage() {
   const drafts = await listDrafts();
   return (
     <>
-      <PageTitle title="Approval inbox">Emails the agents and sequences wrote. Nothing here is sent until you approve it.</PageTitle>
+      <PageTitle title="Approve emails">Emails the agents and sequences wrote. Nothing here is sent until you approve it.</PageTitle>
       <CrmTabs current="inbox" />
       {drafts.length ? (
         <div className="space-y-6">

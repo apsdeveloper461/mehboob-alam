@@ -238,6 +238,7 @@ export function DocumentSheet({ model, look, details, showBreaks = false, classN
   const from = detailLines(details);
   return (
     <article
+      data-theme="light"
       className={cn("mx-auto w-full max-w-[820px] overflow-hidden border bg-white text-[15px] shadow-sm", look.rounded ? "rounded-2xl" : "rounded-sm", className)}
       style={{ color: c.ink, fontFamily: FONTS[look.font], borderColor: c.line, colorScheme: "light" }}
     >

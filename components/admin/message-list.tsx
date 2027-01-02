@@ -3,6 +3,7 @@
 import { Inbox, Mail, MailOpen, Reply, Trash2 } from "lucide-react";
 import { deleteMessage, markMessage } from "@/app/admin/actions";
 import { ActionButton, ConfirmDialog } from "@/components/blocks/actions";
+import { FilterBar, NoMatches, useListFilters, type ListFilters } from "@/components/blocks/list-filters";
 import { EmptyState } from "@/components/blocks/page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,10 +13,30 @@ import { formatStamp } from "@/lib/site";
 
 /** Messages from the contact form, newest first; unread ones are marked with a saffron edge and a badge. */
 export function MessageList({ items }: { items: InboxItem[] }) {
+  const services = [...new Set(items.map((m) => m.service).filter(Boolean))].sort().map((s) => ({ value: s, label: s }));
+  const spec: ListFilters<InboxItem> = {
+    search: { placeholder: "Search name, email or message", text: (m) => `${m.name} ${m.email} ${m.phone} ${m.service} ${m.message}` },
+    status: {
+      label: "Show",
+      options: [
+        { value: "all", label: "All messages" },
+        { value: "unread", label: "Unread" },
+        { value: "read", label: "Read" },
+      ],
+      initial: "all",
+      test: (m, show) => show === "all" || (show === "read" ? m.read : !m.read),
+    },
+    picks: services.length > 1 ? [{ key: "about", label: "About", anyLabel: "About anything", options: services, test: (m, v) => m.service === v }] : [],
+    date: { label: "Received", of: (m) => m.receivedAt.slice(0, 10) },
+  };
+  const filters = useListFilters(spec, items);
   if (items.length === 0) return <EmptyState icon={Inbox} title="No messages yet" description="When someone uses the contact form, it lands here." />;
   return (
-    <ul className="flex flex-col gap-4">
-      {items.map((m) => (
+    <div className="flex flex-col gap-4">
+      <FilterBar spec={spec} state={filters} />
+      {filters.shown.length === 0 && <NoMatches onClear={filters.clear} />}
+      <ul className="flex flex-col gap-4">
+      {filters.shown.map((m) => (
         <li key={m.id}>
           <Card className={m.read ? undefined : "shadow-[inset_4px_0_0_var(--color-saffron)]"}>
             <CardHeader>
@@ -64,6 +85,7 @@ export function MessageList({ items }: { items: InboxItem[] }) {
           </Card>
         </li>
       ))}
-    </ul>
+      </ul>
+    </div>
   );
 }

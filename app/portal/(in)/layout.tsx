@@ -1,12 +1,15 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
+import { ThemeSwitch } from "@/components/blocks/theme-switch";
 import { PortalNav, SignOutButton } from "@/components/portal/portal-ui";
 import { StarMark } from "@/components/site/star-mark";
 import { requirePortal } from "@/lib/portal/auth";
 import { portalPages } from "@/lib/portal/pages";
+import { PANEL_THEME_COOKIE, toPanelTheme } from "@/lib/panel-theme";
 
-/** The frame of every signed-in portal page: who is signed in, their dashboards, and sign out. */
+/** The frame of every signed-in portal page: who is signed in, their dashboards, the light/dark switch, and sign out. */
 export default async function PortalShell({ children }: { children: React.ReactNode }) {
-  const user = await requirePortal();
+  const [user, jar] = await Promise.all([requirePortal(), cookies()]);
   const pages = portalPages(user.roles);
   return (
     <>
@@ -17,6 +20,7 @@ export default async function PortalShell({ children }: { children: React.ReactN
             Mehboob Alam
           </Link>
           <span className="ml-auto hidden truncate text-sm text-muted-foreground sm:block">{user.email}</span>
+          <ThemeSwitch theme={toPanelTheme(jar.get(PANEL_THEME_COOKIE)?.value)} />
           <SignOutButton />
         </div>
         <div className="mx-auto max-w-6xl px-5">

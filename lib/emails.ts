@@ -6,7 +6,7 @@ import { build as frameBuild, DEFAULT_LOOK, type Email, type Look, type Part } f
  * Every email the site sends by itself, written once. Each builder returns the subject, a
  * plain-text body and a branded HTML body, so what goes out and what /admin/emails previews
  * can never drift apart. The frame and its look (logo, colours, font) live in lib/email-look.ts and
- * are changed at Admin → Emails. Nothing here sends anything: lib/notify.ts does that.
+ * are changed at Settings → Email look. Nothing here sends anything: lib/notify.ts does that.
  */
 
 export type { Email, Look };

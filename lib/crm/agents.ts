@@ -264,7 +264,7 @@ async function handleReply(lead: Lead, email: Email, autoReply: boolean): Promis
   }
   await updateLead(lead.id, {
     ...stage,
-    next_step: (sorted.answer_needed ? "Approve the reply in the inbox" : sorted.next_step).slice(0, 300),
+    next_step: (sorted.answer_needed ? "Approve the reply under Approve emails" : sorted.next_step).slice(0, 300),
     next_step_on: sorted.category === "not_a_fit" ? "" : day(sorted.answer_needed ? 0 : sorted.next_step_days),
   });
   return true;

@@ -428,12 +428,7 @@ export function ClientsSkeleton() {
     <CrmPage lines={2}>
       <div className="flex flex-col gap-6">
         <StatGridSkeleton />
-        <div className="flex flex-wrap gap-2">
-          {range(5).map((i) => (
-            <Skeleton key={i} className="h-8 w-24" />
-          ))}
-        </div>
-        <TableSkeleton rows={6} columns={5} />
+        <TableSkeleton rows={6} columns={5} filters={3} />
       </div>
     </CrmPage>
   );
@@ -482,6 +477,19 @@ export function CrmImportSkeleton() {
       <SectionSkeleton>
         <Lines count={3} />
         <Skeleton className="h-10 w-40" />
+      </SectionSkeleton>
+    </CrmPage>
+  );
+}
+
+/** Log an order: the title with its button, then the order form. */
+export function OrderSkeleton() {
+  return (
+    <CrmPage tabs={false} lines={2} actions={1}>
+      <SectionSkeleton className="max-w-3xl">
+        <Fields count={6} />
+        <Field tall="h-20" />
+        <Skeleton className="h-8 w-32" />
       </SectionSkeleton>
     </CrmPage>
   );
