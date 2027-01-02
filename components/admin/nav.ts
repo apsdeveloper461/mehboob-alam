@@ -85,6 +85,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/admin/crm/proposals", label: "Proposals", icon: FileSignature, keywords: "proposal quote offer accept pdf send client" },
       { href: "/admin/crm/contracts", label: "Contracts", icon: Signature, keywords: "contract agreement sign signature signed esign pdf client" },
+      { href: "/admin/crm/invoices", label: "Invoices", icon: Wallet, keywords: "invoice payments money paid late receipt due overdue how to pay" },
       { href: "/admin/documents/templates", label: "Document templates", icon: FilePen, keywords: "words text proposal contract agreement terms email template placeholders" },
     ],
   },
@@ -92,7 +93,6 @@ export const NAV: NavGroup[] = [
     title: "Money",
     items: [
       { href: "/admin/crm/sales", label: "Sales and profit", icon: Receipt, keywords: "money net profit share fees tax costs deals closed" },
-      { href: "/admin/crm/payments", label: "Payments", icon: Wallet, keywords: "invoices money paid late" },
       { href: "/admin/crm/costs", label: "Business costs", icon: CreditCard, keywords: "tools subscriptions software ads expenses spending" },
     ],
   },

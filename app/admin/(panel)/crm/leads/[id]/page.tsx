@@ -170,7 +170,11 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
           )}
           {showSale && (
             <Section id="payments" title="Payments">
-              <PaymentRows payments={payments} today={today} />
+              <PaymentRows
+                payments={payments}
+                today={today}
+                receipt={!mailReady() ? "Email isn't set up yet, so no receipt can be emailed." : !lead.email ? "Add their email address first to email a receipt." : null}
+              />
               <div className="mt-5 border-t border-ink/10 pt-5">
                 <AddPayment leadId={lead.id} />
               </div>

@@ -261,3 +261,121 @@ test("signing: a typed name and the box are needed; a drawing is optional and on
     assert.equal(contractSignSchema.safeParse({ ...good, signature: bad }).success, false, bad);
   }
 });
+
+/* ------------------------------------------------------------ Invoices */
+
+const { invoiceModel, invoiceState, invoiceLate, howToPay } = await import("../lib/documents/model.ts");
+const { sampleInvoice, sampleInvoiceValues, invoiceValues, SAMPLE_TITLE } = await import("../lib/documents/kinds.ts");
+const { detailsSchema, DEFAULT_DETAILS } = await import("../lib/documents/look.ts");
+const { methodSchema } = await import("../lib/schemas/money.ts");
+const { invoiceSchema, markPaidSchema } = await import("../lib/schemas/crm.ts");
+
+const wise = { name: "Wise", instructions: "Send it to my Wise account.\n\n- Put the invoice number in the reference", pay_link: "https://wise.com/pay/r/example" };
+const invoice = (over: Record<string, unknown> = {}) => ({ ...sampleInvoice(false), issued_on: "2027-01-02", due_on: "2027-01-09", created_at: "2027-01-02T10:00:00Z", ...over });
+const extra = (today: string) => ({ title: SAMPLE_TITLE, methods: [wise], notes: "Please pay by the due date.", receiptNote: "Thank you: it arrived.", today });
+const headings = (m: ReturnType<typeof invoiceModel>) => m.sections.map((s) => ("heading" in s ? s.heading : undefined));
+
+test("an invoice is due, then late; paid, it's a receipt; cancelled, nothing is owed", () => {
+  const due = invoiceModel(invoice(), SAMPLE_CLIENT, extra("2027-01-05"));
+  assert.equal(due.kind, "invoice");
+  assert.equal(due.number, invoice().invoice_no);
+  assert.deepEqual(due.stamp, { text: "Due 9 Jan 2027", tone: "due" });
+  assert.equal(due.to.heading, "Billed to");
+  assert.ok(headings(due).includes("How to pay"));
+  assert.match(JSON.stringify(due.sections), /Please pay by the due date/);
+  assert.equal(invoiceModel(invoice(), SAMPLE_CLIENT, extra("2027-01-10")).stamp?.tone, "late", "past the due date");
+  assert.equal(invoiceModel(invoice(), SAMPLE_CLIENT, extra("2027-01-09")).stamp?.tone, "due", "due today isn't late");
+
+  const paid = invoiceModel(invoice({ status: "paid", paid_on: "2027-01-07" }), SAMPLE_CLIENT, extra("2027-01-10"));
+  assert.equal(paid.kind, "receipt");
+  assert.equal(paid.label, "Receipt");
+  assert.deepEqual(paid.stamp, { text: "Paid on 7 Jan 2027", tone: "good" });
+  assert.equal(paid.to.heading, "Received from");
+  assert.ok(!headings(paid).includes("How to pay"), "a receipt doesn't ask for money");
+  assert.match(JSON.stringify(paid.sections), /Thank you: it arrived/);
+  const price = paid.sections.find((s) => s.type === "price");
+  assert.ok(price?.type === "price");
+  assert.deepEqual(price.lines.at(-1), ["Left to pay", "$0"]);
+
+  const cancelled = invoiceModel(invoice({ status: "cancelled" }), SAMPLE_CLIENT, extra("2027-01-10"));
+  assert.equal(cancelled.stamp?.tone, "void");
+  assert.ok(!headings(cancelled).includes("How to pay"));
+  const none = cancelled.sections.find((s) => s.type === "price");
+  assert.ok(none?.type === "price");
+  assert.deepEqual(none.lines.at(-1), ["To pay", "$0"]);
+  assert.equal(invoiceModel(invoice({ status: "planned", invoice_no: null }), SAMPLE_CLIENT, extra("2027-01-05")).number, undefined);
+});
+
+test("how to pay uses your words and pay links; with none set up, it asks them to reply", () => {
+  const blocks = howToPay([wise, { name: "Empty", instructions: "   ", pay_link: "" }]);
+  assert.deepEqual(blocks[0], { kind: "heading", level: 3, text: "Wise" });
+  assert.ok(blocks.some((b) => b.kind === "list"));
+  assert.ok(blocks.some((b) => b.kind === "button" && b.href === wise.pay_link && b.label === "Pay with Wise"));
+  assert.ok(!JSON.stringify(blocks).includes("Empty"), "a method without words is left out");
+  const reply = howToPay([]);
+  assert.equal(reply.length, 1);
+  assert.match(blocksText(reply), /Reply to my email/);
+});
+
+test("where an invoice stands", () => {
+  const base = { status: "invoiced" as const, due_on: "2027-01-09", sent_at: null, viewed_at: null, client_says_paid_at: null };
+  assert.equal(invoiceState(base, "2027-01-05"), "unsent");
+  assert.equal(invoiceState({ ...base, sent_at: "2027-01-02T10:00:00Z" }, "2027-01-05"), "sent");
+  assert.equal(invoiceState({ ...base, sent_at: "2027-01-02T10:00:00Z", viewed_at: "2027-01-03T10:00:00Z" }, "2027-01-05"), "opened");
+  assert.equal(invoiceState({ ...base, sent_at: "2027-01-02T10:00:00Z" }, "2027-01-10"), "late");
+  assert.equal(invoiceState({ ...base, client_says_paid_at: "2027-01-10T10:00:00Z" }, "2027-01-11"), "says_paid", "their word comes before late");
+  assert.equal(invoiceState({ ...base, status: "paid" }, "2027-01-11"), "paid");
+  assert.equal(invoiceState({ ...base, status: "planned", due_on: null }, "2027-01-11"), "planned");
+  assert.equal(invoiceLate({ status: "invoiced", due_on: null }, "2027-01-11"), false, "no due date, never late");
+});
+
+test("invoice and receipt emails fill in and carry their link", () => {
+  for (const [key, paid] of [
+    ["invoice_email", false],
+    ["receipt_email", true],
+    ["invoice_notes", false],
+    ["receipt_note", true],
+  ] as const) {
+    const values = sampleInvoiceValues("Mehboob Alam", paid);
+    const filled = fillDoc(TEMPLATES[key].start.subject + TEMPLATES[key].start.body, values);
+    assert.doesNotMatch(filled, /\{\{/, key);
+    if (TEMPLATES[key].email) assert.equal(toBlocks(fillDoc(TEMPLATES[key].start.body, values)).filter((b) => b.kind === "button").length, 1, key);
+  }
+  assert.match(fillDoc(TEMPLATES.receipt_email.start.body, sampleInvoiceValues("Mehboob Alam", true)), /arrived on \d/);
+  const unnumbered = invoiceValues({ ...invoice(), invoice_no: null }, SAMPLE_CLIENT, { myName: "Me", title: "" });
+  assert.equal(unnumbered.invoice_no, "the invoice number");
+  assert.equal(unnumbered.title, invoice().label, "with no project title, the line stands in");
+  assert.equal(unnumbered.first_name, SAMPLE_CLIENT.name.split(" ")[0]);
+});
+
+test("invoice numbers: the prefix is letters and digits, the days to pay a sensible number", () => {
+  const ok = (over: Record<string, unknown>) => detailsSchema.safeParse({ ...DEFAULT_DETAILS, ...over });
+  assert.equal(ok({ invoicePrefix: " inv " }).data?.invoicePrefix, "INV");
+  assert.equal(ok({ invoicePrefix: "MA2027" }).success, true);
+  for (const bad of ["", "IN-V", "IN V", "ELEVENCHARS", "INV/"]) assert.equal(ok({ invoicePrefix: bad }).success, false, bad);
+  assert.equal(ok({ dueDays: "14" }).data?.dueDays, 14);
+  assert.equal(ok({ dueDays: 0 }).success, true);
+  for (const bad of [-1, 91, 2.5, "soon"]) assert.equal(ok({ dueDays: bad }).success, false, String(bad));
+  assert.equal(readDetails({ name: "Me" }).invoicePrefix, "INV", "details saved before invoices get the defaults");
+  assert.equal(readDetails({ name: "Me" }).dueDays, 7);
+  // The database checks every number the same way: PREFIX-YEAR-0001.
+  const number = /^[A-Z0-9]{1,10}-[0-9]{4}-[0-9]{4,}$/;
+  assert.ok(number.test(`${ok({ invoicePrefix: "ma2027x" }).data?.invoicePrefix}-2027-0001`));
+  assert.ok(number.test("INV-2027-12345"), "past 9,999 it keeps counting");
+});
+
+test("payment methods: how to pay is optional, and a pay link must be https", () => {
+  const method = (over: Record<string, unknown>) => methodSchema.safeParse({ name: "Wise", transaction_bp: "1", withdrawal_bp: "", ...over });
+  assert.deepEqual(method({}).data && { instructions: method({}).data!.instructions, pay_link: method({}).data!.pay_link }, { instructions: "", pay_link: "" });
+  assert.equal(method({ pay_link: "https://wise.com/pay/r/x" }).success, true);
+  for (const bad of ["http://wise.com/pay", "javascript:alert(1)", "wise.com/pay"]) assert.equal(method({ pay_link: bad }).success, false, bad);
+  assert.equal(method({ instructions: "x".repeat(2001) }).success, false);
+});
+
+test("marking paid: the day is needed, the receipt box is a yes or no", () => {
+  assert.deepEqual(markPaidSchema.parse({ paid_on: "2027-01-07", email_receipt: "on" }), { paid_on: "2027-01-07", email_receipt: true });
+  assert.equal(markPaidSchema.parse({ paid_on: "2027-01-07" }).email_receipt, false);
+  assert.equal(markPaidSchema.safeParse({ paid_on: "" }).success, false);
+  assert.equal(invoiceSchema.safeParse({ label: "First half", due_on: "", notes: "" }).success, true);
+  assert.equal(invoiceSchema.safeParse({ label: " ", due_on: "", notes: "" }).success, false);
+});

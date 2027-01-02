@@ -106,8 +106,9 @@ const email = z.union([z.literal(""), z.string().trim().email("Use an email addr
 const link = z.union([z.literal(""), z.string().trim().url("Use a full link, starting with https://.").startsWith("https://", "Use a link starting with https://.").max(500)]);
 
 /**
- * Who the documents are from, shown in their header. You type all of it; nothing here is
- * guessed. Payment details for invoices are added with the invoices.
+ * Who the documents are from, shown in their header, and how your invoices are numbered and
+ * when they're due. You type all of it; nothing here is guessed. How clients pay is set on each
+ * payment method, in your own words.
  */
 export const detailsSchema = z.object({
   name: line(120).min(1, "Add the name documents come from."),
@@ -116,10 +117,18 @@ export const detailsSchema = z.object({
   website: link,
   address: line(400),
   note: line(300),
+  /** The start of every invoice number, like INV in INV-2027-0001. The database reads it too. */
+  invoicePrefix: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9]{1,10}$/, "Use 1 to 10 letters or digits, like INV."),
+  /** Days a client has to pay an invoice. */
+  dueDays: z.coerce.number().int("Use a whole number of days.").min(0, "Use 0 days or more.").max(90, "Keep it to 90 days or less."),
 });
 export type DocDetails = z.infer<typeof detailsSchema>;
 
-export const DEFAULT_DETAILS: DocDetails = { name: DEFAULT_LOOK.name, email: "", phone: "", website: SITE_URL, address: "", note: "" };
+export const DEFAULT_DETAILS: DocDetails = { name: DEFAULT_LOOK.name, email: "", phone: "", website: SITE_URL, address: "", note: "", invoicePrefix: "INV", dueDays: 7 };
 
 export function readDetails(value: unknown): DocDetails {
   const saved = value && typeof value === "object" ? (value as Record<string, unknown>) : {};

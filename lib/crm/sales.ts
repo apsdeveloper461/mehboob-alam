@@ -1,7 +1,7 @@
 import "server-only";
 import { supabase } from "@/lib/supabase";
 import type { LineInput, MethodInput, MoneySettings, SaleInput } from "@/lib/schemas/money";
-import type { Payment } from "./after-sale";
+import { PAYMENT_COLUMNS, type Payment } from "./after-sale";
 import { addActivities } from "./db";
 import { getFlag, setFlag } from "./email";
 import { balance, breakdown, money, partLabel, shareOwed, type Balance, type Breakdown, type MoneyLine } from "./money";
@@ -22,12 +22,12 @@ function must<T>(result: { data: T | null; error: { message: string } | null }):
 
 /* ------------------------------------------------------ Payment methods */
 
-export type PaymentMethod = { id: number; name: string; transaction_bp: number; withdrawal_bp: number; active: boolean };
-const METHOD_COLUMNS = "id,name,transaction_bp,withdrawal_bp,active";
+export type PaymentMethod = { id: number; name: string; transaction_bp: number; withdrawal_bp: number; active: boolean; instructions: string; pay_link: string };
+const METHOD_COLUMNS = "id,name,transaction_bp,withdrawal_bp,active,instructions,pay_link";
 
 export const listMethods = async () => must(await db().from("crm_payment_methods").select(METHOD_COLUMNS).order("active", { ascending: false }).order("name")) as PaymentMethod[];
 
-async function getMethod(id: number | null) {
+export async function getMethod(id: number | null) {
   if (!id) return null;
   return must(await db().from("crm_payment_methods").select(METHOD_COLUMNS).eq("id", id).maybeSingle()) as PaymentMethod | null;
 }
@@ -136,7 +136,6 @@ export async function getSale(id: number): Promise<SaleDetail | null> {
   return { ...summarise(row), lines, method: await getMethod(row.payment_method_id) };
 }
 
-const PAYMENT_COLUMNS = "id,lead_id,proposal_id,label,amount_usd,due_on,status,paid_on,reminded_at,note,created_at";
 export const salePayments = async (saleId: number) => must(await db().from("crm_payments").select(PAYMENT_COLUMNS).eq("sale_id", saleId).order("created_at").order("id")) as Payment[];
 
 /** The lines a new sale starts with: its payment method's fees and your default tax. */

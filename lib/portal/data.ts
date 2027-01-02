@@ -125,7 +125,8 @@ export type ClientProject = {
   status: ReturnType<typeof projectStatus>;
   deliveredOn: string | null;
   sales: { id: number; title: string; package: string; closed_on: string; price_cents: number }[];
-  payments: Payment[];
+  /** Each part of the price. `token` opens its invoice (or receipt, once paid) once it's invoiced. */
+  payments: (Pick<Payment, "id" | "label" | "amount_usd" | "status" | "due_on" | "paid_on" | "invoice_no" | "client_says_paid_at"> & { token: string | null })[];
   proposals: { title: string; token: string; accepted_at: string | null }[];
   /** Contracts sent to them: to sign, or signed. */
   contracts: { title: string; token: string; status: "sent" | "signed"; signed_at: string | null }[];
@@ -150,7 +151,19 @@ export async function clientProject(client: PortalClient): Promise<ClientProject
     status: projectStatus(lead.delivered_on, work),
     deliveredOn: lead.delivered_on,
     sales: sales.map(({ id, title, package: pkg, closed_on, price_cents }) => ({ id, title, package: pkg, closed_on, price_cents })),
-    payments: payments.filter((p) => p.status !== "cancelled"),
+    payments: payments
+      .filter((p) => p.status !== "cancelled")
+      .map((p) => ({
+        id: p.id,
+        label: p.label,
+        amount_usd: p.amount_usd,
+        status: p.status,
+        due_on: p.due_on,
+        paid_on: p.paid_on,
+        invoice_no: p.invoice_no,
+        client_says_paid_at: p.client_says_paid_at,
+        token: p.status !== "planned" && p.invoice_no ? p.token : null,
+      })),
     proposals: proposals.filter((p) => p.status === "accepted").map((p) => ({ title: p.title, token: p.token, accepted_at: p.accepted_at })),
     contracts: contracts.flatMap((c) => (c.status === "sent" || c.status === "signed" ? [{ title: c.title, token: c.token, status: c.status, signed_at: c.signed_at }] : [])),
     links,

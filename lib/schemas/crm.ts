@@ -152,6 +152,19 @@ export const paymentSchema = z.object({
   status: z.enum(["planned", "invoiced"], "Pick a status."),
 });
 
+/** An invoice's words and date, editable until it's paid or cancelled. */
+export const invoiceSchema = z.object({
+  label: z.string().trim().min(1, "Say what it's for.").max(200, "Keep this under 200 characters."),
+  due_on: z.union([z.literal(""), z.iso.date("Pick a date.")]).default(""),
+  notes: z.string().trim().max(5000, "Keep this under 5,000 characters."),
+});
+
+/** Marking an invoice paid: the day, an optional proof file, and whether to email the receipt. */
+export const markPaidSchema = z.object({
+  paid_on: z.iso.date("Pick the day it arrived."),
+  email_receipt: z.preprocess((v) => v === "on" || v === true, z.boolean()),
+});
+
 export const newProposalSchema = z.object({
   package: z
     .string()

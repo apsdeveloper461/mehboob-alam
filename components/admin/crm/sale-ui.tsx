@@ -9,7 +9,6 @@ import {
   deliveredAction,
   invoiceAction,
   newProposal,
-  paidAction,
   proposalWithAgent,
   saveProposalAction,
   sendProposal,
@@ -19,6 +18,7 @@ import { ConfirmDialog } from "@/components/blocks/actions";
 import { Button } from "@/components/ui/button";
 import { DateField, FormMessage, SelectField, SubmitButton, TextareaField, TextField, ZodForm } from "@/components/form";
 import { deliveredSchema, newProposalSchema, NONE, paymentSchema } from "@/lib/schemas/crm";
+import { MarkPaid } from "@/components/admin/documents/mark-paid";
 import { ProposalStatus } from "@/components/admin/documents/proposal-list";
 import type { Payment, Proposal } from "@/lib/crm/after-sale";
 import { formatDay, formatWhen, usd } from "@/lib/crm/schema";
@@ -106,7 +106,21 @@ export function ProposalCard({ proposal, today }: { proposal: Proposal; today: s
 
 const PAY_STATUS: Record<Payment["status"], string> = { planned: "Planned", invoiced: "Invoiced", paid: "Paid", cancelled: "Cancelled" };
 
-export function PaymentRows({ payments, today, showLead }: { payments: (Payment & { lead_name?: string; lead_business?: string })[]; today: string; showLead?: boolean }) {
+/**
+ * A lead's or sale's payments. Each invoiced or paid one opens its invoice page. `receipt` says why
+ * no receipt can be emailed when marking one paid (no address, email not set up), or null.
+ */
+export function PaymentRows({
+  payments,
+  today,
+  showLead,
+  receipt = null,
+}: {
+  payments: (Payment & { lead_name?: string; lead_business?: string })[];
+  today: string;
+  showLead?: boolean;
+  receipt?: string | null;
+}) {
   if (!payments.length) return <p className="text-ink-soft">No payments yet. They&apos;re planned when a proposal is accepted, or add one below.</p>;
   return (
     <ul className="divide-y divide-ink/10">
@@ -121,14 +135,18 @@ export function PaymentRows({ payments, today, showLead }: { payments: (Payment 
                   {p.lead_business ? `, ${p.lead_business}` : ""}
                 </Link>
               )}
-              <span className={showLead ? "text-ink-soft" : "font-semibold"}>{p.label}</span>
+              <Link href={`/admin/crm/invoices/${p.id}`} className={`block underline-offset-4 hover:underline ${showLead ? "text-ink-soft" : "font-semibold"}`}>
+                {p.invoice_no ? `${p.invoice_no}: ` : ""}
+                {p.label}
+              </Link>
             </span>
             <span className="font-bold tabular-nums">{usd(p.amount_usd)}</span>
             <span className={late ? "font-semibold text-pomegranate" : "text-ink-soft"}>
               {p.status === "paid" ? `Paid ${p.paid_on ? formatDay(p.paid_on) : ""}` : late ? `Late, due ${formatDay(p.due_on!)}` : p.status === "invoiced" && p.due_on ? `Due ${formatDay(p.due_on)}` : PAY_STATUS[p.status]}
+              {p.status === "invoiced" && p.client_says_paid_at ? ". They say it's paid" : p.status === "invoiced" && !p.sent_at ? ". Not sent yet" : ""}
             </span>
             <span className="flex flex-wrap gap-2">
-              {p.status === "invoiced" && <ActionButton run={() => paidAction(p.id)} label="Paid" solid />}
+              {p.status === "invoiced" && <MarkPaid id={p.id} what={p.invoice_no ?? p.label} amount={p.amount_usd} receipt={receipt} />}
               {p.status === "planned" && <ActionButton run={() => invoiceAction(p.id)} label="Invoice it" />}
               {(p.status === "planned" || p.status === "invoiced") && <ActionButton run={() => cancelPaymentAction(p.id)} label="Cancel" />}
             </span>

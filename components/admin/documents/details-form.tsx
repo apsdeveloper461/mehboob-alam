@@ -18,7 +18,7 @@ export function DetailsForm({ saved }: { saved: DocDetails }) {
   const [details, setDetails] = useState(saved);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, start] = useTransition();
-  const changed = JSON.stringify(details) !== JSON.stringify(saved);
+  const changed = Object.keys(saved).some((key) => String(details[key as keyof DocDetails]) !== String(saved[key as keyof DocDetails]));
   const set = (key: keyof DocDetails) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDetails((d) => ({ ...d, [key]: e.target.value }));
 
   const save = (e: React.FormEvent) => {
@@ -58,12 +58,19 @@ export function DetailsForm({ saved }: { saved: DocDetails }) {
         {field("website", "Website", { optional: true, type: "url", placeholder: "https://" })}
         {field("address", "Address", { optional: true, rows: 3, description: "Some clients need it on invoices. Leave it empty to keep it off." })}
         {field("note", "Small print", { optional: true, rows: 2, placeholder: "Registered in …", description: "Shown at the bottom of every page, under the footer from the look." })}
+        <div className="grid gap-5 sm:grid-cols-2">
+          {field("invoicePrefix", "Invoice numbers start with", {
+            placeholder: "INV",
+            description: "Invoices are numbered like INV-2027-0001, counting up each year. A change applies to new invoices only.",
+          })}
+          {field("dueDays", "Days to pay", { type: "number", description: "New invoices are due this many days after they're made. 0 means on the day." })}
+        </div>
         <div className="flex items-center gap-3">
           <Button type="submit" disabled={pending || !changed}>
             {pending ? <Spinner data-icon="inline-start" /> : <SaveIcon data-icon="inline-start" />}
             {changed ? "Save details" : "Saved"}
           </Button>
-          <p className="text-sm text-muted-foreground">Payment details for invoices come with the invoices.</p>
+          <p className="text-sm text-muted-foreground">How clients pay is set on each payment method, in Money settings.</p>
         </div>
       </FieldGroup>
     </form>

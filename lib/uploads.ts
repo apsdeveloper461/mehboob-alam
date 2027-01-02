@@ -13,10 +13,10 @@ const MAX_EDGE = 2000;
  * The browser usually does this before sending (components/admin/media.tsx); this
  * catches the rest, such as a browser that can't write WebP or a big WebP sent as it is.
  */
-async function toWebp(bytes: Uint8Array, type: "webp" | "png" | "jpg"): Promise<Uint8Array> {
+async function toWebp(bytes: Uint8Array, type: "webp" | "png" | "jpg", always = false): Promise<Uint8Array> {
   const meta = await sharp(bytes).metadata();
   const tooBig = Math.max(meta.width ?? 0, meta.height ?? 0) > MAX_EDGE;
-  if (type === "webp" && !tooBig) return bytes;
+  if (type === "webp" && !tooBig && !always) return bytes;
   const out = await sharp(bytes)
     .rotate()
     .resize({ width: MAX_EDGE, height: MAX_EDGE, fit: "inside", withoutEnlargement: true })
@@ -58,6 +58,30 @@ export async function saveUpload(file: File): Promise<{ src: string } | { error:
   const name = `${base}-${randomBytes(4).toString("hex")}.${type}`;
   await writeFile(`${FOLDER}${name}`, bytes);
   return { src: `/media/${name}` };
+}
+
+const PROOFS = "uploads/proofs/";
+
+/**
+ * A payment proof: a picture (made WebP again, which drops its metadata) or a PDF. Kept in the
+ * private bucket under a random name; /media never serves this folder, only the admin routes do.
+ */
+export async function saveProof(file: File): Promise<{ key: string } | { error: string }> {
+  if (file.size > MAX_UPLOAD) return { error: "That file is over 4 MB. Choose a smaller one." };
+  let bytes: Uint8Array = new Uint8Array(await file.arrayBuffer());
+  let type = detect(bytes);
+  if (!type) return { error: "Only a JPG, PNG, WebP or PDF file can be the proof." };
+  if (type !== "pdf") {
+    try {
+      bytes = await toWebp(bytes, type, true);
+      type = "webp";
+    } catch {
+      return { error: "That picture couldn't be read. Try saving it again as JPG, PNG or WebP." };
+    }
+  }
+  const key = `${PROOFS}${randomBytes(8).toString("hex")}.${type}`;
+  await writeFile(key, bytes);
+  return { key };
 }
 
 export type MediaItem = { src: string; size: number; uploadedAt: string; usedIn: string[] };

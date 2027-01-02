@@ -168,7 +168,7 @@ async function MoneyThisMonth() {
         <StatCard icon={Receipt} label="Sold" value={money(now.sold)} detail={`${now.count} sale${now.count === 1 ? "" : "s"} closed`} trend={change(now.sold, before.sold)} href="/admin/crm/sales" />
         <StatCard icon={TrendingUp} label="Net profit" value={money(now.net)} detail="After fees, taxes, costs and your team's work" trend={change(now.net, before.net)} href="/admin/reports/money" />
         <StatCard icon={PiggyBank} label="What you keep" value={money(now.kept)} detail="After commission and business costs" trend={change(now.kept, before.kept)} href="/admin/reports/money" />
-        <StatCard icon={Wallet} label="Still to collect" value={money(toCollect)} detail={owing ? `On ${owing} sale${owing === 1 ? "" : "s"}` : "Every sale is paid"} href="/admin/crm/payments" />
+        <StatCard icon={Wallet} label="Still to collect" value={money(toCollect)} detail={owing ? `On ${owing} sale${owing === 1 ? "" : "s"}` : "Every sale is paid"} href="/admin/crm/invoices" />
       </StatGrid>
     </section>
   );
