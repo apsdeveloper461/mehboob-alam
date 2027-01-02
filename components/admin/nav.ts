@@ -6,6 +6,8 @@ import {
   CircleDollarSign,
   Contact,
   CreditCard,
+  FilePen,
+  FileSignature,
   FileText,
   FolderGit2,
   Funnel,
@@ -26,6 +28,7 @@ import {
   MailCheck,
   MapPinned,
   Megaphone,
+  PaintbrushVertical,
   Palette,
   Percent,
   Receipt,
@@ -77,6 +80,13 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    title: "Documents",
+    items: [
+      { href: "/admin/crm/proposals", label: "Proposals", icon: FileSignature, keywords: "proposal quote offer accept pdf send client" },
+      { href: "/admin/documents/templates", label: "Document templates", icon: FilePen, keywords: "words text proposal terms email template placeholders" },
+    ],
+  },
+  {
     title: "Money",
     items: [
       { href: "/admin/crm/sales", label: "Sales and profit", icon: Receipt, keywords: "money net profit share fees tax costs deals closed" },
@@ -125,8 +135,9 @@ export const NAV: NavGroup[] = [
       { href: "/admin/crm/money", label: "Money settings", icon: Percent, keywords: "fees tax payoneer wise paypal withdrawal transaction payment methods" },
       { href: "/admin/crm/email", label: "Email sending", icon: Mail, keywords: "email settings resend sending domain" },
       { href: "/admin/crm/sequences", label: "Sequences", icon: ListOrdered, keywords: "follow-up steps" },
-      { href: "/admin/crm/templates", label: "Templates", icon: FileText, keywords: "email text" },
+      { href: "/admin/crm/templates", label: "Email templates", icon: FileText, keywords: "email text templates" },
       { href: "/admin/emails", label: "Email look", icon: Palette, keywords: "emails logo colours brand preview automatic thank you booking html" },
+      { href: "/admin/documents", label: "Document look", icon: PaintbrushVertical, keywords: "documents pdf proposal invoice contract logo colours brand paper footer details address" },
       { href: "/admin/security", label: "Sign-in and devices", icon: ShieldCheck, keywords: "security two-step 2fa authenticator sessions sign out everywhere" },
       { href: "/admin/history", label: "History", icon: History, keywords: "changes undo" },
       { href: "/admin/kit", label: "Component kit", icon: Blocks, keywords: "ui design system" },
@@ -135,7 +146,7 @@ export const NAV: NavGroup[] = [
 ];
 
 /** Pages whose address starts another page's, so they only light up on their own address. */
-const EXACT = new Set(["/admin", "/admin/crm"]);
+const EXACT = new Set(["/admin", "/admin/crm", "/admin/documents"]);
 
 export const isCurrent = (href: string, pathname: string) => (EXACT.has(href) ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
 

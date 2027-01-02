@@ -92,12 +92,19 @@ export const importSchema = z
 
 export const proposalSchema = z.object({
   title: z.string().trim().min(1, "Add a title.").max(200, "Keep this under 200 characters."),
-  intro: z.string().trim().max(4000, "Keep this under 4,000 characters."),
+  intro: z.string().trim().max(10000, "Keep this under 10,000 characters."),
   scope: z.array(z.string().trim().min(1).max(300, "Keep each line under 300 characters.")).min(1, "List at least one thing they get.").max(30, "Keep it to 30 lines or fewer."),
   price_usd: z.coerce.number().int("Use a whole number.").min(0, "Use 0 or more.").max(1_000_000, "That price is too high."),
   timeline: z.string().trim().max(200, "Keep this under 200 characters."),
   payment_plan: z.enum(["half", "thirds", "full"], "Pick how it's paid."),
   valid_until: z.union([z.literal(""), z.iso.date("Pick a date.")]),
+  terms: z.string().trim().max(20000, "Keep this under 20,000 characters."),
+});
+
+/** The email that sends a proposal, as written in the Send dialog. */
+export const documentEmailSchema = z.object({
+  subject: z.string().trim().min(1, "Add a subject.").max(300, "Keep the subject under 300 characters."),
+  body: z.string().trim().min(1, "Write the email.").max(20000, "Keep this under 20,000 characters."),
 });
 
 /** The proposal form sends "What they get" as one line per item. */
@@ -107,7 +114,7 @@ export const proposalFormSchema = z.preprocess((value) => {
     .split("\n")
     .map((l) => l.replace(/^[-*•]\s*/, "").trim())
     .filter(Boolean);
-  return { intro: "", timeline: "", valid_until: "", ...v, scope: lines };
+  return { intro: "", timeline: "", valid_until: "", terms: "", ...v, scope: lines };
 }, proposalSchema);
 
 export const paymentSchema = z.object({

@@ -234,6 +234,8 @@ type SendOptions = {
   inReplyTo?: string;
   /** Send an email row that already exists (a queued email or an approved draft). */
   emailId?: number;
+  /** Files sent with it, like a proposal's PDF. */
+  attachments?: { filename: string; content: Buffer }[];
 };
 
 /** The day's count of automatic mail, which the daily limit applies to. */
@@ -295,6 +297,7 @@ export async function sendToLead(lead: Lead, options: SendOptions): Promise<Emai
           "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
         },
         tags: { crm_email: String(id) },
+        attachments: options.attachments,
       },
       `crm-email-${id}`,
     );
