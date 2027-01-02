@@ -3,7 +3,7 @@
 import { ChevronDown, ExternalLink, LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { useFormStatus } from "react-dom";
 import { logout } from "@/app/admin/actions";
 import { StarMark } from "@/components/site/star-mark";
@@ -26,47 +26,59 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { findPage, isCurrent, NAV } from "./nav";
 
-/** The groups you opened or closed yourself, kept in this browser. */
-const CHOSEN = "admin-menu-groups";
+/** How long the mouse rests on a group before it opens, and how long after it leaves the menu before they close. */
+const OPEN_AFTER = 150;
+const CLOSE_AFTER = 250;
 
 /** The admin menu: shadcn's sidebar in the night blue of the brand. It folds to icons (Ctrl+B) and opens as a sheet on phones. */
 export function AppSidebar({ unread }: { unread: number }) {
   const pathname = usePathname();
   const { isMobile, setOpenMobile, state } = useSidebar();
   const close = () => isMobile && setOpenMobile(false);
-  // Groups start closed. The one holding this page opens whenever you arrive in it, and a
-  // group you opened or closed yourself stays that way. Your choices are read after the
-  // first paint, so the server and the browser draw the same menu.
-  const [chosen, setChosen] = useState<Record<string, boolean>>({});
-  useEffect(() => {
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem(CHOSEN) ?? "{}");
-      if (saved && typeof saved === "object" && !Array.isArray(saved)) {
-        setChosen(Object.fromEntries(Object.entries(saved).filter((e): e is [string, boolean] => typeof e[1] === "boolean")));
-      }
-    } catch {
-      // A damaged value just means the groups start closed.
-    }
-  }, []);
+  // A group opens when the mouse rests on it. Groups opened that way stay open while the mouse
+  // is in the menu, so nothing jumps up under it, and close together when it leaves the menu.
+  // The group holding this page stays open, so after you click a page its group stays put.
+  // Clicking a heading keeps that group open or closed until you go to another page: that is
+  // also how keyboards and touch screens, which have no hover, open a group.
   const here = findPage(pathname)?.group.title ?? null;
-  // Closing the group you're in lasts until you go to a page in another group.
-  const [closedHere, setClosedHere] = useState(false);
-  useEffect(() => setClosedHere(false), [here]);
-  const choose = (title: string, open: boolean) => {
-    if (title === here) setClosedHere(!open);
-    setChosen((list) => {
-      const next = { ...list, [title]: open };
-      try {
-        localStorage.setItem(CHOSEN, JSON.stringify(next));
-      } catch {
-        // Private windows can refuse; the group still opens or closes for now.
-      }
-      return next;
+  const [hovered, setHovered] = useState<string[]>([]);
+  const [pins, setPins] = useState<{ path: string; open: Record<string, boolean> }>({ path: pathname, open: {} });
+  const pinned = pins.path === pathname ? pins.open : {};
+  const pin = (title: string, open: boolean | null) =>
+    setPins((p) => {
+      const list = p.path === pathname ? { ...p.open } : {};
+      if (open === null) delete list[title];
+      else list[title] = open;
+      return { path: pathname, open: list };
     });
-  };
+
   // Folded to icons, every group shows, as there are no headings to open.
   const iconsOnly = state === "collapsed" && !isMobile;
-  const isOpen = (title: string | null) => iconsOnly || !title || (title === here ? !closedHere : chosen[title] === true);
+  const hoverable = !isMobile && !iconsOnly;
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const later = (run: () => void, ms: number) => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(run, ms);
+  };
+  const enter = (title: string) => (event: PointerEvent) => {
+    if (!hoverable || event.pointerType !== "mouse") return;
+    later(() => {
+      setHovered((list) => (list.includes(title) ? list : [...list, title]));
+      // A group you closed by clicking opens again the next time the mouse comes back to it.
+      if (pinned[title] === false) pin(title, null);
+    }, OPEN_AFTER);
+  };
+  const leaveMenu = (event: PointerEvent) => {
+    if (event.pointerType !== "mouse") return;
+    later(() => setHovered([]), CLOSE_AFTER);
+  };
+  const choose = (title: string, open: boolean) => {
+    clearTimeout(timer.current);
+    if (!open) setHovered((list) => list.filter((t) => t !== title));
+    pin(title, open);
+  };
+  const isOpen = (title: string | null) => iconsOnly || !title || (pinned[title] ?? (title === here || (hoverable && hovered.includes(title))));
 
   return (
     <Sidebar collapsible="icon" aria-label="Admin">
@@ -85,11 +97,17 @@ export function AppSidebar({ unread }: { unread: number }) {
         </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent>
+      <SidebarContent onPointerLeave={leaveMenu}>
         {NAV.map((group) => {
           const title = group.title;
           return (
-            <Collapsible key={title ?? "top"} open={isOpen(title)} onOpenChange={(next) => title && choose(title, next)} className="group/collapsible">
+            <Collapsible
+              key={title ?? "top"}
+              open={isOpen(title)}
+              onOpenChange={(next) => title && choose(title, next)}
+              onPointerEnter={title ? enter(title) : undefined}
+              className="group/collapsible"
+            >
               <SidebarGroup>
                 {title && (
                   <SidebarGroupLabel asChild>
@@ -107,7 +125,15 @@ export function AppSidebar({ unread }: { unread: number }) {
                         return (
                           <SidebarMenuItem key={href}>
                             <SidebarMenuButton asChild isActive={current} tooltip={label}>
-                              <Link href={href} onClick={close} aria-current={current ? "page" : undefined}>
+                              <Link
+                                href={href}
+                                onClick={() => {
+                                  close();
+                                  // Its group stays open while the page loads, and after that because the page is in it.
+                                  if (title) pin(title, true);
+                                }}
+                                aria-current={current ? "page" : undefined}
+                              >
                                 <Icon aria-hidden="true" />
                                 <span>{label}</span>
                               </Link>
