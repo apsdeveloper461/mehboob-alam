@@ -42,6 +42,7 @@ export function PayoutTable({ payouts }: { payouts: Payout[] }) {
         <TableRow>
           <TableHead>Paid on</TableHead>
           <TableHead>Through</TableHead>
+          <TableHead>Receipt</TableHead>
           <TableHead className="text-right">Amount</TableHead>
         </TableRow>
       </TableHeader>
@@ -50,6 +51,18 @@ export function PayoutTable({ payouts }: { payouts: Payout[] }) {
           <TableRow key={p.id}>
             <TableCell className="whitespace-nowrap">{formatDay(p.paid_on)}</TableCell>
             <TableCell>{p.method || "—"}</TableCell>
+            <TableCell>
+              <span className="flex flex-wrap gap-x-3 gap-y-1">
+                <a href={`/payout/${p.token}`} className="font-medium underline underline-offset-4">
+                  {p.receipt_no ?? "Receipt"}
+                </a>
+                {p.proof_path && (
+                  <a href={`/portal/payouts/${p.id}/proof`} target="_blank" rel="noopener" className="underline underline-offset-4">
+                    Proof
+                  </a>
+                )}
+              </span>
+            </TableCell>
             <TableCell className="text-right tabular-nums">{money(p.amount_cents)}</TableCell>
           </TableRow>
         ))}

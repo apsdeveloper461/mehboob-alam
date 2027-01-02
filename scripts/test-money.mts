@@ -1,7 +1,7 @@
 // Checks the money maths against worked examples: npm run test:money
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { balance, breakdown, describeRule, lineAmount, money, owedSoFar, shareAmount, shareOwed, ZERO_RULE, type MoneyLine, type Rule } from "../lib/crm/money.ts";
+import { balance, breakdown, describeRule, lineAmount, money, owedSoFar, payoutCovers, shareAmount, shareOwed, ZERO_RULE, type MoneyLine, type Rule } from "../lib/crm/money.ts";
 
 const pct = (kind: MoneyLine["kind"], label: string, p: number): MoneyLine => ({ kind, label, percent_bp: Math.round(p * 100), amount_cents: null });
 const fixed = (kind: MoneyLine["kind"], label: string, dollars: number): MoneyLine => ({ kind, label, percent_bp: null, amount_cents: Math.round(dollars * 100) });
@@ -120,4 +120,33 @@ test("rules in plain words", () => {
   assert.equal(describeRule({ type: "fixed", amount_cents: 30_000 }), "$300 per sale");
   assert.equal(describeRule(ZERO_RULE), "Nothing yet, no pay rule was set");
   assert.equal(describeRule(null), "No rule set");
+});
+
+test("what a payout pays for: oldest owed first, after earlier payouts, the rest ahead", () => {
+  const owed = [
+    { label: "Clinic website: brought the client", owed: 30_000 },
+    { label: "Booking app: brought the client", owed: 20_000 },
+    { label: "Shop: brought the client", owed: 10_000 },
+  ];
+  // Nothing paid yet: $450 covers the first sale and half the second.
+  assert.deepEqual(payoutCovers(owed, 0, 45_000), {
+    covers: [
+      { label: "Clinic website: brought the client", cents: 30_000 },
+      { label: "Booking app: brought the client", cents: 15_000 },
+    ],
+    ahead: 0,
+  });
+  // $450 paid before: the next $200 covers the rest of the second sale and half the third.
+  assert.deepEqual(payoutCovers(owed, 45_000, 20_000).covers, [
+    { label: "Booking app: brought the client", cents: 5_000 },
+    { label: "Shop: brought the client", cents: 10_000 },
+  ]);
+  assert.equal(payoutCovers(owed, 45_000, 20_000).ahead, 5_000, "paying past what's owed is paid ahead");
+  // Everything already paid: all of it is ahead.
+  assert.deepEqual(payoutCovers(owed, 60_000, 1_000), { covers: [], ahead: 1_000 });
+  assert.deepEqual(payoutCovers([], 0, 2_500), { covers: [], ahead: 2_500 });
+  // Two shares on the same sale and part are one line.
+  assert.deepEqual(payoutCovers([{ label: "A", owed: 100 }, { label: "A", owed: 100 }], 0, 150).covers, [{ label: "A", cents: 150 }]);
+  // Nothing owed on a share (work not delivered yet) is skipped.
+  assert.deepEqual(payoutCovers([{ label: "Not yet", owed: 0 }, { label: "Owed", owed: 500 }], 0, 500).covers, [{ label: "Owed", cents: 500 }]);
 });

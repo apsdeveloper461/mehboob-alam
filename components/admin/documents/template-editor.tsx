@@ -19,11 +19,14 @@ import { fillDoc } from "@/lib/documents/fill";
 import {
   SAMPLE_CLIENT,
   SAMPLE_METHODS,
+  SAMPLE_PAYEE,
   SAMPLE_TITLE,
   sampleContract,
   sampleContractValues,
   sampleInvoice,
   sampleInvoiceValues,
+  samplePayout,
+  samplePayoutValues,
   sampleProposal,
   sampleValues,
   TEMPLATES,
@@ -31,7 +34,7 @@ import {
   type TemplateKey,
 } from "@/lib/documents/kinds";
 import type { DocDetails, DocLook } from "@/lib/documents/look";
-import { contractModel, invoiceModel, proposalModel, type PayMethod } from "@/lib/documents/model";
+import { contractModel, invoiceModel, payoutModel, proposalModel, type PayMethod } from "@/lib/documents/model";
 import type { Look } from "@/lib/email-look";
 
 /** One template: the words on the left, the result in your design on the right. */
@@ -64,9 +67,16 @@ export function TemplateCard({
   const changed = draft.body !== saved.body || draft.subject !== saved.subject;
   // A receipt is an invoice once it's paid: its previews show a paid sample.
   const receipt = templateKey.startsWith("receipt_");
-  const noun = receipt ? "receipt" : kind.doc;
+  const noun = receipt ? "receipt" : kind.doc === "payout" ? "payout receipt" : kind.doc;
   const values = useMemo(
-    () => (kind.doc === "contract" ? sampleContractValues(details.name) : kind.doc === "invoice" ? sampleInvoiceValues(details.name, receipt) : sampleValues(details.name)),
+    () =>
+      kind.doc === "contract"
+        ? sampleContractValues(details.name)
+        : kind.doc === "invoice"
+          ? sampleInvoiceValues(details.name, receipt)
+          : kind.doc === "payout"
+            ? samplePayoutValues(details.name)
+            : sampleValues(details.name),
     [kind.doc, details.name, receipt],
   );
 
@@ -74,6 +84,7 @@ export function TemplateCard({
     if (kind.email) return null;
     const words = (key: TemplateKey) => fillDoc(key === templateKey ? draft.body : all[key].body, values);
     if (kind.doc === "contract") return contractModel(sampleContract(words("contract_body")), SAMPLE_CLIENT, details.name, todayHere());
+    if (kind.doc === "payout") return payoutModel(samplePayout(), SAMPLE_PAYEE, { note: words("payout_note") });
     if (kind.doc === "invoice")
       return invoiceModel(sampleInvoice(receipt), SAMPLE_CLIENT, {
         title: SAMPLE_TITLE,
@@ -158,7 +169,7 @@ export function TemplateCard({
           </div>
         </div>
         <div className="min-w-0">
-          <p className="mb-2 text-sm text-muted-foreground">Preview with made-up client details</p>
+          <p className="mb-2 text-sm text-muted-foreground">Preview with made-up {kind.doc === "payout" ? "details" : "client details"}</p>
           {model ? (
             <div className="max-h-[640px] overflow-auto rounded-lg border bg-muted/40 p-3">
               <DocumentSheet model={model} look={look} details={details} showBreaks />

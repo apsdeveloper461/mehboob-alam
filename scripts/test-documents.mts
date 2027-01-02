@@ -379,3 +379,77 @@ test("marking paid: the day is needed, the receipt box is a yes or no", () => {
   assert.equal(invoiceSchema.safeParse({ label: "First half", due_on: "", notes: "" }).success, true);
   assert.equal(invoiceSchema.safeParse({ label: " ", due_on: "", notes: "" }).success, false);
 });
+
+test("payout receipts: amount, what it pays for, their balance and the note", async () => {
+  const { payoutModel } = await import("../lib/documents/model.ts");
+  const { samplePayout, SAMPLE_PAYEE } = await import("../lib/documents/kinds.ts");
+  const p = { ...samplePayout(), receipt_no: "PAY-2027-0001", paid_on: "2027-01-05" };
+  const model = payoutModel(p, SAMPLE_PAYEE, { note: "Thank you." });
+  assert.equal(model.label, "Payout receipt");
+  assert.equal(model.number, "PAY-2027-0001");
+  assert.equal(model.title, "Payment to Ali Raza");
+  assert.deepEqual(model.stamp, { text: "Paid on 5 Jan 2027", tone: "good" });
+  assert.deepEqual(model.to, { heading: "Paid to", name: "Ali Raza", lines: ["Partner", "ali@example.com"] });
+  assert.deepEqual(model.facts, [
+    ["Paid on", "5 Jan 2027"],
+    ["Paid through", "Wise"],
+  ]);
+  const price = model.sections[0];
+  assert.ok(price.type === "price");
+  assert.equal(price.total, "$450");
+  assert.deepEqual(price.lines, [
+    ["Clinic website for Bright Smile Clinic: brought the client", "$300"],
+    ["Booking app for Ali Dental: brought the client", "$150"],
+  ]);
+  const balance = model.sections[1];
+  assert.ok(balance.type === "facts");
+  assert.deepEqual(balance.rows, [
+    ["Owed to you before this", "$600"],
+    ["Paid now", "$450"],
+    ["Still owed to you", "$150"],
+  ]);
+  assert.equal(model.sections.at(-1)?.type, "text");
+
+  // Paid past what's owed, with cents.
+  const ahead = payoutModel({ ...p, amount_cents: 12_345, covers: [], owed_before_cents: 0, owed_after_cents: 0, ahead_cents: 12_345, method: "" }, SAMPLE_PAYEE, { note: "" });
+  const aheadPrice = ahead.sections[0];
+  assert.ok(aheadPrice.type === "price");
+  assert.deepEqual(aheadPrice.lines, [["Paid ahead of what's owed", "$123.45"]]);
+  assert.deepEqual(ahead.facts, [["Paid on", "5 Jan 2027"]], "no method, no line for it");
+  assert.equal(ahead.sections.length, 2, "an empty note adds nothing");
+
+  // A payout recorded before receipts existed shows the amount only.
+  const old = payoutModel({ ...p, covers: [], owed_before_cents: null, owed_after_cents: null, ahead_cents: null }, SAMPLE_PAYEE, { note: "" });
+  assert.equal(old.sections.length, 1);
+  const oldPrice = old.sections[0];
+  assert.ok(oldPrice.type === "price");
+  assert.deepEqual(oldPrice.lines, [["Paid", "$450"]]);
+});
+
+test("payout templates fill in, and the receipt prefix is checked like the invoice one", async () => {
+  const { samplePayout, payoutValues, SAMPLE_PAYEE } = await import("../lib/documents/kinds.ts");
+  const values = payoutValues({ ...samplePayout(), receipt_no: "PAY-2027-0007", paid_on: "2027-01-05" }, SAMPLE_PAYEE, { myName: "Me", link: "https://x/payout/1" });
+  const templates = readTemplates({});
+  assert.equal(fillDoc(templates.payout_email.subject, values), "Payment sent: $450 (PAY-2027-0007)");
+  assert.match(fillDoc(templates.payout_email.body, values), /^Hi Ali,/);
+  assert.match(fillDoc(templates.payout_email.body, values), /\(https:\/\/x\/payout\/1\)/);
+  assert.equal(fillDoc(templates.payout_note.body, values), "Thank you for your work. This confirms I sent you $450 on 5 Jan 2027. Keep it for your records.");
+  assert.equal(values.still_owed, "$150");
+
+  const { detailsSchema, DEFAULT_DETAILS } = await import("../lib/documents/look.ts");
+  const ok = (over: Record<string, unknown>) => detailsSchema.safeParse({ ...DEFAULT_DETAILS, ...over });
+  assert.equal(ok({ payoutPrefix: " pay " }).data?.payoutPrefix, "PAY");
+  for (const bad of ["", "PA-Y", "ELEVENCHARS"]) assert.equal(ok({ payoutPrefix: bad }).success, false, bad);
+  assert.equal(readDetails({ name: "Me" }).payoutPrefix, "PAY", "details saved before payout receipts get the default");
+});
+
+test("recording a payout: the receipt box is a yes or no, and the words have a limit", async () => {
+  const { recordPayoutSchema, payoutNotesSchema } = await import("../lib/schemas/people.ts");
+  const parsed = recordPayoutSchema.parse({ amount_cents: "450", paid_on: "2027-01-05", method: "Wise", note: "", email_receipt: "on" });
+  assert.equal(parsed.amount_cents, 45_000);
+  assert.equal(parsed.email_receipt, true);
+  assert.equal(recordPayoutSchema.parse({ amount_cents: "1", paid_on: "2027-01-05", method: "", note: "" }).email_receipt, false);
+  assert.equal(recordPayoutSchema.safeParse({ amount_cents: "0", paid_on: "2027-01-05", method: "", note: "" }).success, false);
+  assert.equal(payoutNotesSchema.safeParse({ notes: "x".repeat(5001) }).success, false);
+  assert.equal(payoutNotesSchema.parse({ notes: "  Thanks  " }).notes, "Thanks");
+});

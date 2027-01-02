@@ -64,6 +64,10 @@ export function DetailsForm({ saved }: { saved: DocDetails }) {
             description: "Invoices are numbered like INV-2027-0001, counting up each year. A change applies to new invoices only.",
           })}
           {field("dueDays", "Days to pay", { type: "number", description: "New invoices are due this many days after they're made. 0 means on the day." })}
+          {field("payoutPrefix", "Payout receipt numbers start with", {
+            placeholder: "PAY",
+            description: "Receipts for what you pay your team and partners are numbered like PAY-2027-0001.",
+          })}
         </div>
         <div className="flex items-center gap-3">
           <Button type="submit" disabled={pending || !changed}>

@@ -137,5 +137,13 @@ export const payoutSchema = z.object({
 });
 export type PayoutInput = z.infer<typeof payoutSchema>;
 
+/** The payout form: the payout, plus whether to email them the receipt. The proof file comes with it. */
+export const recordPayoutSchema = payoutSchema.extend({
+  email_receipt: z.preprocess((v) => v === "on" || v === true, z.boolean()),
+});
+
+/** The words on one payout's receipt. */
+export const payoutNotesSchema = z.object({ notes: z.string().trim().max(5000, "Keep this under 5,000 characters.") });
+
 /** Who brought a lead and which salesperson works it, on the lead form. */
 export const leadPeopleFields = { brought_by: optionalId, assigned_to: optionalId };

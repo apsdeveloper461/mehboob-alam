@@ -8,6 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { requireAdmin } from "@/lib/auth";
 import { crmConnected } from "@/lib/crm/db";
 import { money, platformFee, roleLabel, type PaidRole } from "@/lib/crm/money";
+import { receiptBlock } from "@/lib/crm/payouts";
 import { getPerson, getRoleRules, leadsFor } from "@/lib/crm/people";
 import { personMoney } from "@/lib/crm/sales";
 import { stageLabel, usd } from "@/lib/crm/schema";
@@ -45,7 +46,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
         title={person.name}
         actions={
           <>
-            {!platform && <PayoutButton person={person} toPay={b.toPay} />}
+            {!platform && <PayoutButton person={person} toPay={b.toPay} receipt={receiptBlock(person)} />}
             <DeletePerson person={person} />
           </>
         }
@@ -65,11 +66,11 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             <PersonSharesTable shares={mine.shares} />
           </Section>
           <div className="mb-6 grid items-start gap-6 lg:grid-cols-2">
-            <Section title="Payouts" description="Money you paid them.">
+            <Section title="Payouts" description="Money you paid them. Each has a numbered receipt for them.">
               <div className="flex flex-col gap-5">
                 <PayoutList payouts={mine.payouts} />
                 <Separator />
-                <PayoutForm personId={person.id} suggested={b.toPay} />
+                <PayoutForm personId={person.id} suggested={b.toPay} receipt={receiptBlock(person)} />
               </div>
             </Section>
             <Section title="Pay rule" description="New sales copy this in. Sales already made keep the rule they had.">
