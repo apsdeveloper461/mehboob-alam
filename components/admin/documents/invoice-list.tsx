@@ -1,11 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { WalletIcon } from "lucide-react";
 import { DataTable, SortHeader, type ColumnDef } from "@/components/blocks/data-table";
-import { SelectBox } from "@/components/blocks/select-box";
 import { StatusBadge, type Tone } from "@/components/blocks/status";
 import type { InvoiceRow } from "@/lib/crm/invoices";
 import { formatDay } from "@/lib/crm/schema";
@@ -41,41 +39,12 @@ const FILTERS = [
   { value: "all", label: "Everything" },
 ];
 
-const WHEN = [
-  { value: "any", label: "Any date" },
-  { value: "month", label: "This month" },
-  { value: "last", label: "Last month" },
-  { value: "year", label: "This year" },
-];
-
 /** The invoice's own date: when it was issued, or made for a planned part. */
 const dayOf = (p: InvoiceRow) => p.issued_on ?? p.created_at.slice(0, 10);
-
-function inWhen(day: string, when: string, today: string) {
-  if (when === "any") return true;
-  if (when === "year") return day.startsWith(today.slice(0, 4));
-  if (when === "month") return day.startsWith(today.slice(0, 7));
-  const [y, m] = today.split("-").map(Number);
-  const last = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
-  return day.startsWith(last);
-}
 
 /** Every invoice and planned payment: filter by where it stands and when, search by client, number or line. */
 export function InvoiceTable({ invoices, today, initial }: { invoices: InvoiceRow[]; today: string; initial: string }) {
   const router = useRouter();
-  const [show, setShow] = useState(FILTERS.some((f) => f.value === initial) ? initial : "open");
-  const [when, setWhen] = useState("any");
-  const shown = useMemo(
-    () =>
-      invoices.filter((p) => {
-        if (!inWhen(dayOf(p), when, today)) return false;
-        const state = invoiceState(p, today);
-        if (show === "all") return true;
-        if (show === "open") return p.status === "invoiced";
-        return state === show;
-      }),
-    [invoices, show, when, today],
-  );
 
   const columns: ColumnDef<InvoiceRow>[] = [
     {
@@ -123,18 +92,20 @@ export function InvoiceTable({ invoices, today, initial }: { invoices: InvoiceRo
 
   return (
     <DataTable
-      data={shown}
+      data={invoices}
       columns={columns}
-      searchText={(p) => `${p.invoice_no ?? ""} ${p.lead_name} ${p.lead_business} ${p.label} ${p.sale_title}`}
-      searchPlaceholder="Search by number, client or what it's for"
+      filters={{
+        search: { placeholder: "Search by number, client or what it's for", text: (p) => `${p.invoice_no ?? ""} ${p.lead_name} ${p.lead_business} ${p.label} ${p.sale_title}` },
+        status: {
+          label: "Show",
+          options: FILTERS,
+          initial: FILTERS.some((f) => f.value === initial) ? initial : "open",
+          test: (p, show) => show === "all" || (show === "open" ? p.status === "invoiced" : invoiceState(p, today) === show),
+        },
+        date: { label: "Dated", of: dayOf },
+      }}
       getRowId={(p) => String(p.id)}
       onRowClick={(p) => router.push(`/admin/crm/invoices/${p.id}`)}
-      toolbar={
-        <div className="flex flex-wrap gap-2">
-          <SelectBox aria-label="Show" value={show} onValueChange={setShow} options={FILTERS} className="w-56" />
-          <SelectBox aria-label="When" value={when} onValueChange={setWhen} options={WHEN} className="w-40" />
-        </div>
-      }
       initialSorting={[{ id: "date", desc: true }]}
       card={(p) => (
         <Link href={`/admin/crm/invoices/${p.id}`} className="flex flex-col gap-1.5">
@@ -148,11 +119,8 @@ export function InvoiceTable({ invoices, today, initial }: { invoices: InvoiceRo
       )}
       empty={{
         icon: WalletIcon,
-        title: invoices.length === 0 ? "No invoices yet" : "Nothing here with these filters",
-        description:
-          invoices.length === 0
-            ? "Payments are planned when a client accepts a proposal; the first becomes an invoice straight away. You can also add a payment on a lead's page."
-            : "Pick another filter above to see the rest.",
+        title: "No invoices yet",
+        description: "Payments are planned when a client accepts a proposal, and the first becomes an invoice straight away. You can also add a payment on a lead's page.",
       }}
     />
   );

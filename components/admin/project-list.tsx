@@ -184,7 +184,7 @@ function Item({ row, sortable, first, last, busy, onDrop, onMove, onToggle }: { 
             aria-label={`${label}: ${row.title}`}
             disabled={busy}
             onClick={() => onToggle(flag, !row[flag])}
-            className="min-h-9 rounded-md px-3 text-sm font-semibold text-ink-soft shadow-[inset_0_0_0_1.5px_var(--color-line)] transition-colors hover:text-ink aria-pressed:bg-cobalt aria-pressed:text-white aria-pressed:shadow-none disabled:pointer-events-none disabled:opacity-50"
+            className="min-h-9 rounded-md px-3 text-sm font-semibold text-ink-soft shadow-[inset_0_0_0_1.5px_var(--color-line)] transition-colors hover:text-ink aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:shadow-none disabled:pointer-events-none disabled:opacity-50"
           >
             {label}
           </button>

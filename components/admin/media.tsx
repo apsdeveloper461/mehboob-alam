@@ -76,7 +76,7 @@ export function DropZone({ accept, multiple, onDone, children, className = "" }:
           setOver(false);
           take(e.dataTransfer.files);
         }}
-        className={`flex flex-wrap items-center gap-3 rounded-md border-2 border-dashed px-4 py-3 transition-colors ${over ? "border-cobalt bg-cobalt/5" : "border-[#a9b8d0]"}`}
+        className={`flex flex-wrap items-center gap-3 rounded-md border-2 border-dashed px-4 py-3 transition-colors ${over ? "border-cobalt bg-cobalt/5" : "border-line"}`}
       >
         <Button type="button" disabled={busy > 0} onClick={() => input.current?.click()} variant="outline">
           <Upload size={17} aria-hidden="true" />

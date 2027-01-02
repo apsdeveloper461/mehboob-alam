@@ -1,38 +1,16 @@
 import { BriefcaseIcon, CalendarClockIcon, InboxIcon } from "lucide-react";
 import Link from "next/link";
 import { EmptyState, PageHeader, Section, StatCard, StatGrid } from "@/components/blocks/page";
-import { StatusBadge, type Tone } from "@/components/blocks/status";
-import { PayoutTable, StageBadge } from "@/components/portal/blocks";
-import { JobActions, NextStepForm, SalesNoteForm, StageForm } from "@/components/portal/portal-ui";
+import { StageBadge } from "@/components/portal/blocks";
+import { LeadItem, PortalPayouts, SalesLeadList, WorkJobList } from "@/components/portal/lists";
+import { NextStepForm, SalesNoteForm, StageForm } from "@/components/portal/portal-ui";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item";
-import { money, workStatusLabel } from "@/lib/crm/money";
+import { money } from "@/lib/crm/money";
 import { activityLabel, formatDay, formatWhen, OPEN_STAGES, type Activity, type Lead } from "@/lib/crm/schema";
 import { firstName } from "@/lib/emails";
-import type { SalesDashboard, SalesLead, WorkDashboard } from "@/lib/portal/team";
+import type { SalesDashboard, WorkDashboard } from "@/lib/portal/team";
 
 /** The salesperson's and developer's dashboards as markup only, so they can be previewed with made-up rows. */
-
-const WORK_TONE: Record<string, Tone> = { todo: "pending", in_progress: "info", delivered: "success" };
-
-function LeadItem({ lead, today, show }: { lead: SalesLead; today: string; show: "step" | "call" | "stage" }) {
-  const late = lead.next_step_on && lead.next_step_on < today;
-  return (
-    <Item size="sm" asChild>
-      <Link href={`/portal/sales/${lead.id}`}>
-        <ItemContent>
-          <ItemTitle>{[lead.name, lead.business].filter(Boolean).join(", ")}</ItemTitle>
-          <ItemDescription>
-            {show === "call" && lead.call_at
-              ? `Call ${formatWhen(lead.call_at)}`
-              : lead.next_step || (OPEN_STAGES.includes(lead.stage) ? "No next step yet" : `Added ${formatDay(lead.created_at.slice(0, 10))}`)}
-            {show !== "call" && lead.next_step_on ? `, ${late ? "was due" : "due"} ${formatDay(lead.next_step_on)}` : ""}
-          </ItemDescription>
-        </ItemContent>
-        <ItemActions>{show === "step" && late ? <StatusBadge tone="danger">Late</StatusBadge> : <StageBadge stage={lead.stage} />}</ItemActions>
-      </Link>
-    </Item>
-  );
-}
 
 export function SalesView({ name, data, today }: { name: string; data: SalesDashboard; today: string }) {
   const { leads, due, calls, closed, money: mine } = data;
@@ -74,15 +52,7 @@ export function SalesView({ name, data, today }: { name: string; data: SalesDash
       </div>
 
       <Section title="All your leads" description="Open one to log a call, set the next step or move its stage.">
-        {leads.length ? (
-          <ItemGroup className="max-h-[36rem] overflow-y-auto">
-            {leads.map((lead) => (
-              <LeadItem key={lead.id} lead={lead} today={today} show="stage" />
-            ))}
-          </ItemGroup>
-        ) : (
-          <p className="text-muted-foreground">No leads given to you yet.</p>
-        )}
+        {leads.length ? <SalesLeadList leads={leads} today={today} /> : <EmptyState icon={InboxIcon} title="No leads given to you yet" description="When a lead is given to you, it shows here with its next step." />}
       </Section>
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -109,7 +79,7 @@ export function SalesView({ name, data, today }: { name: string; data: SalesDash
           )}
         </Section>
         <Section title="Payouts" description="Money paid to you, each with its receipt and, when added, the proof of payment.">
-          <PayoutTable payouts={mine.payouts} />
+          <PortalPayouts payouts={mine.payouts} />
         </Section>
       </div>
     </>
@@ -209,44 +179,14 @@ export function WorkView({ name, data, today }: { name: string; data: WorkDashbo
 
       <Section title="Your projects">
         {jobs.length ? (
-          <ItemGroup>
-            {jobs.map((job) => {
-              const late = job.status !== "delivered" && job.due_on && job.due_on < today;
-              const [first, ...more] = job.work.split("\n");
-              const title = first.trim().slice(0, 80) || job.sale_title;
-              const rest = more.join("\n").trim();
-              return (
-                <Item key={job.id} variant="outline" className="items-start">
-                  <ItemContent className="gap-1.5">
-                    <ItemTitle>{title}</ItemTitle>
-                    <ItemDescription className="line-clamp-none">
-                      {job.sale_title} for {job.lead_name}
-                      {job.due_on ? `. ${job.status === "delivered" ? "Was due" : "Due"} ${formatDay(job.due_on)}` : ""}
-                      {job.delivered_on ? `. Delivered ${formatDay(job.delivered_on)}` : ""}.
-                    </ItemDescription>
-                    {rest && <p className="whitespace-pre-line text-sm">{rest}</p>}
-                    <p className="flex flex-wrap items-center gap-2 text-sm">
-                      <StatusBadge tone={late ? "danger" : (WORK_TONE[job.status] ?? "neutral")}>{late ? "Late" : workStatusLabel(job.status)}</StatusBadge>
-                      <span className="tabular-nums">
-                        Pays {money(job.amount)}
-                        {job.owed > 0 ? `, ${money(job.owed)} owed` : ""}
-                      </span>
-                    </p>
-                  </ItemContent>
-                  <ItemActions>
-                    <JobActions shareId={job.id} status={job.status} title={title} />
-                  </ItemActions>
-                </Item>
-              );
-            })}
-          </ItemGroup>
+          <WorkJobList jobs={jobs} today={today} />
         ) : (
           <EmptyState icon={BriefcaseIcon} title="No projects yet" description="Projects you're given show here, with what to deliver and by when." />
         )}
       </Section>
 
       <Section title="Payouts" description="Money paid to you, each with its receipt and, when added, the proof of payment.">
-        <PayoutTable payouts={mine.payouts} />
+        <PortalPayouts payouts={mine.payouts} />
       </Section>
     </>
   );

@@ -50,7 +50,7 @@ export default async function StreamPage({ params, searchParams }: Props) {
             {key === "outreach" && (
               <>
                 <Button asChild variant="outline">
-                  <Link href="/admin/crm/import">Add leads faster</Link>
+                  <Link href="/admin/crm/import">Add leads</Link>
                 </Button>
                 <Button asChild variant="outline">
                   <Link href="/admin/crm/finder">Lead finder</Link>

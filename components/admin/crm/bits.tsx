@@ -73,7 +73,7 @@ export function CrmTabs({ current }: { current: CrmTab }) {
     ["pipeline", "/admin/crm/pipeline", "Pipeline"],
     ["leads", "/admin/crm/leads", "Leads"],
     ["clients", "/admin/crm/clients", "Clients"],
-    ["inbox", "/admin/crm/inbox", "Approve"],
+    ["inbox", "/admin/crm/inbox", "Approve emails"],
   ];
   return (
     <nav aria-label="Sales" className="mb-6 flex flex-wrap items-center gap-2">

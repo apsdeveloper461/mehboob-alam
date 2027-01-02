@@ -58,7 +58,7 @@ export async function setFlag(key: string, value: unknown) {
   must(await db().from("crm_settings").upsert({ key, value, updated_at: new Date().toISOString() }).select("key"));
 }
 
-/** The look of every email (logo, colours, font, signature), edited at Admin → Emails. */
+/** The look of every email (logo, colours, font, signature), edited at Settings → Email look. */
 export async function getLook(): Promise<Look> {
   return readLook(await getFlag("email_look"));
 }

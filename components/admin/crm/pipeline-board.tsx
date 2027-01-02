@@ -68,7 +68,7 @@ export function PipelineBoard({ leads }: { leads: Lead[] }) {
                         e.dataTransfer.setData("text/plain", String(lead.id));
                         e.dataTransfer.effectAllowed = "move";
                       }}
-                      className="cursor-grab rounded-md border border-line bg-white p-3 text-ink shadow-sm active:cursor-grabbing"
+                      className="cursor-grab rounded-md border bg-card p-3 text-card-foreground shadow-sm active:cursor-grabbing"
                     >
                       <Link href={`/admin/crm/leads/${lead.id}`} className="block font-semibold hover:underline">
                         {lead.name}

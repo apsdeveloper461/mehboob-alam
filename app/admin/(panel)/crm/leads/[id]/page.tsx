@@ -76,7 +76,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   const showJourney = lead.stage !== "lost" && (isClient(lead, { proposals, sales }) || proposals.some((p) => p.status === "sent") || contracts.length > 0 || payments.length > 0);
   const journey = showJourney ? journeyOf(lead, { proposals, contracts, payments, sales }, today) : null;
   const showSale = proposals.length > 0 || payments.length > 0 || contracts.length > 0 || ["replied", "call_booked", "proposal_sent", "won"].includes(lead.stage);
-  const blocked = mailReady() ? await whyNotEmail(lead, false) : "Email isn't set up yet. See Sales → Email.";
+  const blocked = mailReady() ? await whyNotEmail(lead, false) : "Email isn't set up yet. See Settings → Email sending.";
   const replyId = Number((await searchParams).reply);
   const replyTo = emails.find((e) => e.id === replyId && e.direction === "in");
   const names = new Map(sequences.map((s) => [s.id, s.name]));

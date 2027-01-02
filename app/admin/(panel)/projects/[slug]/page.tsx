@@ -45,7 +45,11 @@ export default async function EditProject({ params }: { params: Promise<{ slug: 
             All projects
           </Link>
         }
-      />
+      >
+        {isNew
+          ? "Fill in what it is and what you did, then create it. It shows on the site once Published is on."
+          : "What visitors see on this project's page and its card. Changes reach the site when you save, if Published is on."}
+      </PageTitle>
       <ProjectEditor key={slug} project={project} base={fingerprint(project)} isNew={isNew} />
     </>
   );

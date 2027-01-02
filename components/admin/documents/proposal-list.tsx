@@ -1,11 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileTextIcon } from "lucide-react";
 import { DataTable, SortHeader, type ColumnDef } from "@/components/blocks/data-table";
-import { SelectBox } from "@/components/blocks/select-box";
 import { StatusBadge, type Tone } from "@/components/blocks/status";
 import type { Proposal } from "@/lib/crm/after-sale";
 import { formatDay } from "@/lib/crm/schema";
@@ -26,11 +24,6 @@ const FILTERS = [{ value: "open", label: "Waiting for an answer" }, { value: "al
 /** Every proposal, filtered by where it stands, with search by client or title. */
 export function ProposalTable({ proposals, today, initial }: { proposals: ProposalRow[]; today: string; initial: string }) {
   const router = useRouter();
-  const [show, setShow] = useState(FILTERS.some((f) => f.value === initial) ? initial : "all");
-  const shown = proposals.filter((p) => {
-    const state = proposalState(p, today);
-    return show === "all" || (show === "open" ? state === "sent" || state === "opened" : state === show);
-  });
 
   const columns: ColumnDef<ProposalRow>[] = [
     {
@@ -82,13 +75,23 @@ export function ProposalTable({ proposals, today, initial }: { proposals: Propos
 
   return (
     <DataTable
-      data={shown}
+      data={proposals}
       columns={columns}
-      searchText={(p) => `${p.lead_name} ${p.lead_business} ${p.title} ${p.package}`}
-      searchPlaceholder="Search by client or title"
+      filters={{
+        search: { placeholder: "Search by client or title", text: (p) => `${p.lead_name} ${p.lead_business} ${p.title} ${p.package}` },
+        status: {
+          label: "Show",
+          options: FILTERS,
+          initial: FILTERS.some((f) => f.value === initial) ? initial : "all",
+          test: (p, show) => {
+            const state = proposalState(p, today);
+            return show === "all" || (show === "open" ? state === "sent" || state === "opened" : state === show);
+          },
+        },
+        date: { label: "Sent", of: (p) => p.sent_at?.slice(0, 10) },
+      }}
       getRowId={(p) => String(p.id)}
       onRowClick={(p) => router.push(`/admin/crm/proposals/${p.id}`)}
-      toolbar={<SelectBox aria-label="Show" value={show} onValueChange={setShow} options={FILTERS} className="w-56" />}
       initialSorting={[{ id: "sent", desc: true }]}
       card={(p) => (
         <Link href={`/admin/crm/proposals/${p.id}`} className="flex flex-col gap-1.5">
@@ -104,8 +107,8 @@ export function ProposalTable({ proposals, today, initial }: { proposals: Propos
       )}
       empty={{
         icon: FileTextIcon,
-        title: show === "all" ? "No proposals yet" : "Nothing here with this filter",
-        description: show === "all" ? "Start one from a lead's page, under Proposals. It opens here for you to edit and send." : "Pick another filter above to see the rest.",
+        title: "No proposals yet",
+        description: "Start one from a lead's page, under Proposals. It opens here for you to edit and send.",
       }}
     />
   );

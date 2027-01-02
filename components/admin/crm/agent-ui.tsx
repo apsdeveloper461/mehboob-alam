@@ -125,7 +125,7 @@ export function CallBrief({ lead, ready }: { lead: Lead; ready: boolean }) {
 }
 
 function AgentsOff() {
-  return <p className="text-ink-soft">Agents are off until ANTHROPIC_API_KEY is set. See Sales → Email.</p>;
+  return <p className="text-ink-soft">Agents are off until ANTHROPIC_API_KEY is set. See Settings → Email sending.</p>;
 }
 
 /* --------------------------------------------------------------- Inbox */
@@ -190,7 +190,7 @@ export function AgentSettingsForm({ settings }: { settings: AgentSettings }) {
       <ZodForm schema={agentSettingsFormSchema} action={saveAgentSettingsAction} className="gap-5">
         <div className="grid gap-5 md:grid-cols-2">
           {toggle("autoResearch", "Research new leads by itself", "Up to three leads with a website each hour.")}
-          {toggle("replyAgent", "Sort replies and draft answers", "Interested, not now, unsubscribe, away and referrals. Answers wait in the inbox.")}
+          {toggle("replyAgent", "Sort replies and draft answers", "Interested, not now, unsubscribe, away and referrals. Answers wait under Approve emails.")}
           {toggle("callBriefs", "Write call briefs", "The day before each booked call.")}
           {toggle("morningBrief", "Send me a morning brief", "One email after 8:00 Pakistan time.")}
         </div>

@@ -4,7 +4,7 @@ import { SITE_URL } from "@/lib/site";
 /**
  * How every email looks: the brand frame around the words. Safe in the browser too, so the
  * admin can change the look and see it at once. The look itself is saved in the CRM settings
- * (key "email_look") and edited at Admin → Emails; DEFAULT_LOOK is the brand kit as it is.
+ * (key "email_look") and edited at Settings → Email look; DEFAULT_LOOK is the brand kit as it is.
  */
 
 const hex = z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, "Use a colour like #12205a.");

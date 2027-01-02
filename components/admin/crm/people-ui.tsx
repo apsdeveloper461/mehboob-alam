@@ -18,13 +18,13 @@ import {
 } from "@/app/admin/people-actions";
 import { ActionButton, ConfirmDialog } from "@/components/blocks/actions";
 import { DataTable, SortHeader, type ColumnDef } from "@/components/blocks/data-table";
+import { FilterBar, NoMatches, useListFilters, type ListFilters } from "@/components/blocks/list-filters";
 import { StatusBadge } from "@/components/blocks/status";
 import { CheckboxField, DateField, FileField, FormMessage, RadioField, SelectField, SubmitButton, TextareaField, TextField, useZodForm, ZodForm, type Option } from "@/components/form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   describeRule,
   money,
@@ -201,7 +201,7 @@ export function PersonRuleForm({ person, roleRule }: { person: Person; roleRule:
         value={mode}
         onValueChange={setMode}
         options={[
-          { value: "role", label: `The ${roleLabel(role).toLowerCase()} rule`, description: roleRule.rule ? describeRule(roleRule.rule) : "Not set yet. Set it under Roles and pay rules." },
+          { value: "role", label: `The ${roleLabel(role).toLowerCase()} rule`, description: roleRule.rule ? describeRule(roleRule.rule) : "Not set yet. Set it under Pay rules." },
           { value: "own", label: "Their own rule", description: "Replaces the role's rule for them only." },
         ]}
       />
@@ -278,19 +278,16 @@ export function DeletePerson({ person }: { person: Person }) {
 /** A row of the people table. */
 export type PersonRow = Pick<Person, "id" | "name" | "email" | "role" | "job_title" | "active" | "fee_bp"> & { pay: string; balance: Balance };
 
-const FILTERS: [string, string][] = [
-  ["all", "Everyone"],
-  ["partner", "Partners"],
-  ["salesperson", "Salespeople"],
-  ["developer", "Developers"],
-  ["platform", "Platforms"],
+const ROLE_CHOICES = [
+  { value: "partner", label: "Partners" },
+  { value: "salesperson", label: "Salespeople" },
+  { value: "developer", label: "Developers" },
+  { value: "platform", label: "Platforms" },
 ];
 
 /** Everyone who earns from your sales, with what they've earned and what you owe them. */
 export function PeopleTable({ people }: { people: PersonRow[] }) {
   const router = useRouter();
-  const [filter, setFilter] = useState("all");
-  const shown = filter === "all" ? people : people.filter((p) => p.role === filter);
   const columns: ColumnDef<PersonRow, unknown>[] = [
     {
       accessorKey: "name",
@@ -315,23 +312,27 @@ export function PeopleTable({ people }: { people: PersonRow[] }) {
   ];
   return (
     <DataTable
-      data={shown}
+      data={people}
       columns={columns}
-      searchText={(p) => `${p.name} ${p.email} ${p.job_title} ${roleLabel(p.role)}`}
-      searchPlaceholder="Search people"
+      filters={{
+        search: { placeholder: "Search people", text: (p) => `${p.name} ${p.email} ${p.job_title} ${roleLabel(p.role)}` },
+        status: {
+          label: "Show",
+          options: [
+            { value: "all", label: "Everyone" },
+            { value: "active", label: "Active" },
+            { value: "owed", label: "Owed money now" },
+            { value: "inactive", label: "Not active" },
+          ],
+          initial: "all",
+          test: (p, show) => show === "all" || (show === "active" ? p.active : show === "inactive" ? !p.active : p.role !== "platform" && p.balance.toPay > 0),
+        },
+        picks: [{ key: "role", label: "Role", anyLabel: "Any role", options: ROLE_CHOICES, test: (p, v) => p.role === v }],
+      }}
       getRowId={(p) => String(p.id)}
       onRowClick={(p) => router.push(`/admin/crm/people/${p.id}`)}
       initialSorting={[{ id: "name", desc: false }]}
-      toolbar={
-        <ToggleGroup type="single" variant="outline" size="sm" value={filter} onValueChange={(v) => v && setFilter(v)} aria-label="Show">
-          {FILTERS.map(([value, label]) => (
-            <ToggleGroupItem key={value} value={value}>
-              {label}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      }
-      empty={{ icon: UsersRoundIcon, title: filter === "all" ? "Nobody here yet" : `No ${FILTERS.find(([v]) => v === filter)?.[1].toLowerCase()} yet`, description: "Add the partners who bring you clients, your salespeople, the developers and helpers you hire, and platforms like Fiverr.", action: <AddPersonButton /> }}
+      empty={{ icon: UsersRoundIcon, title: "Nobody here yet", description: "Add the partners who bring you clients, your salespeople, the developers and helpers you hire, and platforms like Fiverr.", action: <AddPersonButton /> }}
       card={(p) => (
         <div className="flex flex-col gap-1">
           <span className="font-semibold">{p.name}</span>
@@ -461,6 +462,24 @@ export function PayoutButton({ person, toPay, receipt }: { person: Pick<Person, 
 }
 
 /** Payouts, newest first. `names` adds who each went to, for the list of everyone's. */
+/** Every payout you made, to search and narrow by person and date. */
+export function PayoutHistory({ payouts, names }: { payouts: Payout[]; names: Map<number, string> }) {
+  const people = [...new Set(payouts.map((p) => p.person_id))].map((id) => ({ value: String(id), label: names.get(id) ?? "Someone" })).sort((a, b) => a.label.localeCompare(b.label));
+  const spec: ListFilters<Payout> = {
+    search: { placeholder: "Search name, receipt or method", text: (p) => `${names.get(p.person_id) ?? ""} ${p.receipt_no ?? ""} ${p.method} ${p.note}` },
+    picks: people.length > 1 ? [{ key: "person", label: "Paid to", anyLabel: "Anyone", options: people, test: (p, v) => String(p.person_id) === v }] : [],
+    date: { label: "Paid", of: (p) => p.paid_on },
+  };
+  const filters = useListFilters(spec, payouts);
+  if (!payouts.length) return <p className="text-muted-foreground">No payouts yet. Use Record payout under To pay now.</p>;
+  return (
+    <div className="flex flex-col gap-3">
+      <FilterBar spec={spec} state={filters} />
+      {filters.shown.length ? <PayoutList payouts={filters.shown.slice(0, 100)} names={names} /> : <NoMatches onClear={filters.clear} />}
+    </div>
+  );
+}
+
 export function PayoutList({ payouts, names }: { payouts: Payout[]; names?: Map<number, string> }) {
   if (!payouts.length) return <p className="text-muted-foreground">No payouts yet.</p>;
   return (

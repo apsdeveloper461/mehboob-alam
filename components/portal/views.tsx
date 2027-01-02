@@ -3,7 +3,8 @@ import Link from "next/link";
 import { JourneyBar } from "@/components/blocks/journey-bar";
 import { EmptyState, PageHeader, Section, StatCard, StatGrid } from "@/components/blocks/page";
 import { StatusBadge } from "@/components/blocks/status";
-import { MoneyFold, PayoutTable, StageBadge } from "@/components/portal/blocks";
+import { MoneyFold } from "@/components/portal/blocks";
+import { PartnerLeadList, PortalPayouts } from "@/components/portal/lists";
 import { PartnerLeadForm } from "@/components/portal/portal-ui";
 import { Button } from "@/components/ui/button";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item";
@@ -38,19 +39,7 @@ export function PartnerView({ name, data }: { name: string; data: PartnerDashboa
         </Section>
         <Section title="Your leads" description="Where each one is. Notes about them stay private.">
           {leads.length ? (
-            <ItemGroup className="max-h-[32rem] overflow-y-auto">
-              {leads.map((lead) => (
-                <Item key={lead.id} size="sm">
-                  <ItemContent>
-                    <ItemTitle>{[lead.name, lead.business].filter(Boolean).join(", ")}</ItemTitle>
-                    <ItemDescription>Sent {formatDay(lead.created_at.slice(0, 10))}</ItemDescription>
-                  </ItemContent>
-                  <ItemActions>
-                    <StageBadge stage={lead.stage} />
-                  </ItemActions>
-                </Item>
-              ))}
-            </ItemGroup>
+            <PartnerLeadList leads={leads} />
           ) : (
             <EmptyState icon={UsersIcon} title="No leads yet" description="Send your first one with the form." />
           )}
@@ -84,7 +73,7 @@ export function PartnerView({ name, data }: { name: string; data: PartnerDashboa
       </Section>
 
       <Section title="Payouts" description="Money paid to you, each with its receipt and, when added, the proof of payment.">
-        <PayoutTable payouts={mine.payouts} />
+        <PortalPayouts payouts={mine.payouts} />
       </Section>
     </>
   );

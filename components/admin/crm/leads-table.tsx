@@ -3,11 +3,8 @@
 import { UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
 import { DataTable, SortHeader, type ColumnDef } from "@/components/blocks/data-table";
 import { Button } from "@/components/ui/button";
-import { SelectBox } from "@/components/blocks/select-box";
-import { Toggle } from "@/components/ui/toggle";
 import { formatWhen, OPEN_STAGES, SOURCES, sourceLabel, STAGES, STREAMS, todayHere, UNFINISHED_STEP, usd, type Lead } from "@/lib/crm/schema";
 import { DueText, StagePill } from "./bits";
 
@@ -49,97 +46,40 @@ const columns: ColumnDef<Lead, unknown>[] = [
   },
 ];
 
-/** Every lead in a table you can search, filter, sort and page through. Phones get one card per lead. */
-export function LeadsTable({ leads, initial }: { leads: Lead[]; initial: { stage: string; source: string; stream?: string; due: boolean; unfinished: boolean } }) {
+/** Every lead in a table you can search, filter, sort and page through. Phones get one card per lead. Links can open it filtered (?due=1, ?stage=replied, ?unfinished=1). */
+export function LeadsTable({ leads }: { leads: Lead[] }) {
   const router = useRouter();
-  const [stage, setStage] = useState(initial.stage);
-  const [source, setSource] = useState(initial.source);
-  const [stream, setStream] = useState(initial.stream ?? "");
-  const [due, setDue] = useState(initial.due);
-  const [unfinished, setUnfinished] = useState(initial.unfinished);
   const today = todayHere();
-
-  const shown = useMemo(
-    () =>
-      leads.filter(
-        (l) =>
-          (!stage || l.stage === stage) &&
-          (!source || l.source === source) &&
-          (!stream || l.stream === stream) &&
-          (!due || (Boolean(l.next_step_on) && l.next_step_on! <= today && (OPEN_STAGES as string[]).includes(l.stage))) &&
-          (!unfinished || l.next_step === UNFINISHED_STEP),
-      ),
-    [leads, stage, source, stream, due, unfinished, today],
-  );
-  const filtered = Boolean(stage || source || stream || due || unfinished);
 
   return (
     <DataTable
-      data={shown}
+      data={leads}
       columns={columns}
       getRowId={(l) => String(l.id)}
-      searchText={(l) => [l.name, l.business, l.email, l.kind].filter(Boolean).join(" ")}
-      searchPlaceholder="Search name, business, email"
+      filters={{
+        search: { placeholder: "Search name, business, email", text: (l) => [l.name, l.business, l.email, l.kind].filter(Boolean).join(" ") },
+        picks: [
+          { key: "stage", label: "Stage", anyLabel: "Any stage", options: STAGES.map(([value, label]) => ({ value, label })), test: (l, v) => l.stage === v },
+          { key: "stream", label: "Stream", anyLabel: "Any stream", options: STREAMS.map(([value, label]) => ({ value, label })), test: (l, v) => l.stream === v },
+          { key: "source", label: "Source", anyLabel: "Any source", options: SOURCES.map(([value, label]) => ({ value, label })), test: (l, v) => l.source === v },
+        ],
+        date: { label: "Added", of: (l) => l.created_at.slice(0, 10) },
+        toggles: [
+          { key: "due", label: "Due or overdue", test: (l) => Boolean(l.next_step_on) && l.next_step_on! <= today && (OPEN_STAGES as string[]).includes(l.stage) },
+          { key: "unfinished", label: "Unfinished forms", test: (l) => l.next_step === UNFINISHED_STEP },
+        ],
+      }}
       onRowClick={(l) => router.push(`/admin/crm/leads/${l.id}`)}
-      empty={
-        filtered
-          ? undefined
-          : {
-              icon: UsersRound,
-              title: "No leads yet",
-              description: "Add your first one, or wait for the website form and Cal.com to add them.",
-              action: (
-                <Button asChild>
-                  <Link href="/admin/crm/leads/new">Add a lead</Link>
-                </Button>
-              ),
-            }
-      }
-      toolbar={
-        <>
-          <SelectBox
-            aria-label="Stage"
-            className="w-auto min-w-36"
-            value={stage}
-            onValueChange={setStage}
-            options={[{ value: "", label: "Any stage" }, ...STAGES.map(([value, label]) => ({ value, label }))]}
-          />
-          <SelectBox
-            aria-label="Stream"
-            className="w-auto min-w-36"
-            value={stream}
-            onValueChange={setStream}
-            options={[{ value: "", label: "Any stream" }, ...STREAMS.map(([value, label]) => ({ value, label }))]}
-          />
-          <SelectBox
-            aria-label="Source"
-            className="w-auto min-w-36"
-            value={source}
-            onValueChange={setSource}
-            options={[{ value: "", label: "Any source" }, ...SOURCES.map(([value, label]) => ({ value, label }))]}
-          />
-          <Toggle variant="outline" pressed={due} onPressedChange={setDue}>
-            Due or overdue
-          </Toggle>
-          <Toggle variant="outline" pressed={unfinished} onPressedChange={setUnfinished}>
-            Unfinished forms
-          </Toggle>
-          {filtered && (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setStage("");
-                setSource("");
-                setStream("");
-                setDue(false);
-                setUnfinished(false);
-              }}
-            >
-              Clear filters
-            </Button>
-          )}
-        </>
-      }
+      empty={{
+        icon: UsersRound,
+        title: "No leads yet",
+        description: "Add your first one, or wait for the website form and Cal.com to add them.",
+        action: (
+          <Button asChild>
+            <Link href="/admin/crm/leads/new">Add a lead</Link>
+          </Button>
+        ),
+      }}
       card={(lead) => (
         <Link href={`/admin/crm/leads/${lead.id}`} className="flex flex-col gap-2 rounded-lg border bg-card p-4">
           <span className="flex items-start justify-between gap-3">

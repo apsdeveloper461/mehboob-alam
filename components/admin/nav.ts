@@ -2,6 +2,7 @@ import {
   BadgePercent,
   Blocks,
   BriefcaseBusiness,
+  Building2,
   ChartColumn,
   CircleDollarSign,
   Contact,
@@ -55,14 +56,15 @@ export type NavItem = { href: string; label: string; icon: LucideIcon; keywords?
 export type NavGroup = { title: string | null; items: NavItem[] };
 
 /**
- * The admin menu, one job per group: the daily sales work, where leads come
- * from, money, the people you work with, reports, the site, and settings you
- * set once. Used by the sidebar, the search menu and the breadcrumbs.
+ * The admin menu, one job per group: the daily sales work, finding leads, the
+ * documents clients get, money, the people you work with, reports, the website,
+ * and settings you set once. Used by the sidebar, the search menu and the
+ * breadcrumbs. Each label is also its page's title.
  */
 export const NAV: NavGroup[] = [
   { title: null, items: [{ href: "/admin", label: "Overview", icon: House, keywords: "home dashboard" }] },
   {
-    title: "Sales work",
+    title: "Sales",
     items: [
       { href: "/admin/crm", label: "Today", icon: Target, keywords: "sales today crm follow-ups due calls" },
       { href: "/admin/crm/pipeline", label: "Pipeline", icon: Kanban, keywords: "deals board stages" },
@@ -73,12 +75,12 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
-    title: "Lead streams",
+    title: "Find leads",
     items: [
       { href: "/admin/crm/streams/website", label: "Website", icon: Globe, keywords: "forms bookings cal.com unfinished stream" },
       { href: "/admin/crm/streams/outreach", label: "Your outreach", icon: Megaphone, keywords: "cold email linkedin stream lead finder" },
       { href: "/admin/crm/finder", label: "Lead finder", icon: MapPinned, keywords: "google maps places search businesses dentists clinics find new leads" },
-      { href: "/admin/crm/import", label: "Add leads faster", icon: Upload, keywords: "csv import paste bookmarklet" },
+      { href: "/admin/crm/import", label: "Add leads", icon: Upload, keywords: "csv import paste bookmarklet" },
       { href: "/admin/crm/streams/partner", label: "Partner leads", icon: Handshake, keywords: "partners fiverr upwork platforms stream" },
       { href: "/admin/crm/orders", label: "Log an order", icon: ShoppingBag, keywords: "fiverr upwork order buyer gig platform sale" },
     ],
@@ -103,7 +105,7 @@ export const NAV: NavGroup[] = [
     title: "People",
     items: [
       { href: "/admin/crm/people", label: "Team and partners", icon: Contact, keywords: "partners salespeople developers helpers platforms fiverr upwork commission people team" },
-      { href: "/admin/crm/pay-rules", label: "Roles and pay rules", icon: BadgePercent, keywords: "commission percentage steps fixed amount partner salesperson developer" },
+      { href: "/admin/crm/pay-rules", label: "Pay rules", icon: BadgePercent, keywords: "commission percentage steps fixed amount partner salesperson developer" },
       { href: "/admin/crm/payouts", label: "Payouts", icon: HandCoins, keywords: "pay partners commission owed team money" },
       { href: "/admin/crm/work", label: "Work in progress", icon: Hammer, keywords: "projects jobs developers delivery due delivered" },
     ],
@@ -120,7 +122,7 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
-    title: "Site",
+    title: "Website",
     items: [
       { href: "/admin/projects", label: "Projects", icon: FolderGit2, keywords: "work portfolio" },
       { href: "/admin/import", label: "Import from GitHub", icon: GitBranchPlus, keywords: "repo" },
@@ -139,11 +141,12 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/admin/crm/automatic", label: "Automatic steps", icon: Workflow, keywords: "automation journey switches contract draft first invoice deposit team start delivered final invoice receipt thank you needs attention daily email alerts" },
       { href: "/admin/crm/money", label: "Money settings", icon: Percent, keywords: "fees tax payoneer wise paypal withdrawal transaction payment methods" },
-      { href: "/admin/crm/email", label: "Email sending", icon: Mail, keywords: "email settings resend sending domain" },
-      { href: "/admin/crm/sequences", label: "Sequences", icon: ListOrdered, keywords: "follow-up steps" },
-      { href: "/admin/crm/templates", label: "Email templates", icon: FileText, keywords: "email text templates" },
+      { href: "/admin/documents#details", label: "Business details", icon: Building2, keywords: "your details name address reply email invoice number prefix how to pay payment instructions footer documents" },
+      { href: "/admin/documents", label: "Document look", icon: PaintbrushVertical, keywords: "documents pdf proposal invoice contract logo colours brand paper footer" },
       { href: "/admin/emails", label: "Email look", icon: Palette, keywords: "emails logo colours brand preview automatic thank you booking html" },
-      { href: "/admin/documents", label: "Document look", icon: PaintbrushVertical, keywords: "documents pdf proposal invoice contract logo colours brand paper footer details address" },
+      { href: "/admin/crm/templates", label: "Email templates", icon: FileText, keywords: "email text templates" },
+      { href: "/admin/crm/sequences", label: "Sequences", icon: ListOrdered, keywords: "follow-up steps" },
+      { href: "/admin/crm/email", label: "Email sending", icon: Mail, keywords: "email settings resend sending domain" },
       { href: "/admin/security", label: "Sign-in and devices", icon: ShieldCheck, keywords: "security two-step 2fa authenticator sessions sign out everywhere" },
       { href: "/admin/history", label: "History", icon: History, keywords: "changes undo" },
       { href: "/admin/kit", label: "Component kit", icon: Blocks, keywords: "ui design system" },

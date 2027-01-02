@@ -1,13 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FilePlusIcon, SignatureIcon } from "lucide-react";
 import { newContractAction } from "@/app/admin/document-actions";
 import { ActionButton } from "@/components/blocks/actions";
 import { DataTable, SortHeader, type ColumnDef } from "@/components/blocks/data-table";
-import { SelectBox } from "@/components/blocks/select-box";
 import { StatusBadge, type Tone } from "@/components/blocks/status";
 import { Button } from "@/components/ui/button";
 import type { Contract } from "@/lib/crm/contracts";
@@ -39,14 +37,6 @@ const FILTERS = [
 /** Every contract, filtered by where it stands, with search by client or title. */
 export function ContractTable({ contracts, initial }: { contracts: ContractRow[]; initial: string }) {
   const router = useRouter();
-  const [show, setShow] = useState(FILTERS.some((f) => f.value === initial) ? initial : "all");
-  const shown = contracts.filter((c) => {
-    const state = contractState(c);
-    if (show === "all") return true;
-    if (show === "waiting") return c.status === "sent";
-    if (show === "late") return waitingTooLong(c);
-    return state === show;
-  });
 
   const columns: ColumnDef<ContractRow>[] = [
     {
@@ -106,13 +96,20 @@ export function ContractTable({ contracts, initial }: { contracts: ContractRow[]
 
   return (
     <DataTable
-      data={shown}
+      data={contracts}
       columns={columns}
-      searchText={(c) => `${c.lead_name} ${c.lead_business} ${c.title} ${c.signer_name}`}
-      searchPlaceholder="Search by client or title"
+      filters={{
+        search: { placeholder: "Search by client or title", text: (c) => `${c.lead_name} ${c.lead_business} ${c.title} ${c.signer_name}` },
+        status: {
+          label: "Show",
+          options: FILTERS,
+          initial: FILTERS.some((f) => f.value === initial) ? initial : "all",
+          test: (c, show) => show === "all" || (show === "waiting" ? c.status === "sent" : show === "late" ? waitingTooLong(c) : contractState(c) === show),
+        },
+        date: { label: "Sent", of: (c) => c.sent_at?.slice(0, 10) },
+      }}
       getRowId={(c) => String(c.id)}
       onRowClick={(c) => router.push(`/admin/crm/contracts/${c.id}`)}
-      toolbar={<SelectBox aria-label="Show" value={show} onValueChange={setShow} options={FILTERS} className="w-60" />}
       initialSorting={[{ id: "sent", desc: true }]}
       card={(c) => (
         <Link href={`/admin/crm/contracts/${c.id}`} className="flex flex-col gap-1.5">
@@ -126,9 +123,8 @@ export function ContractTable({ contracts, initial }: { contracts: ContractRow[]
       )}
       empty={{
         icon: SignatureIcon,
-        title: show === "all" ? "No contracts yet" : "Nothing here with this filter",
-        description:
-          show === "all" ? "A contract draft appears when a client accepts a proposal. You can also start one from a lead's page, under Contracts." : "Pick another filter above to see the rest.",
+        title: "No contracts yet",
+        description: "A contract draft appears when a client accepts a proposal. You can also start one from a lead's page, under Contracts.",
       }}
     />
   );

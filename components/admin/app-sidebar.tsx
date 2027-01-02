@@ -26,41 +26,47 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { findPage, isCurrent, NAV } from "./nav";
 
-/** Groups you folded away, kept in this browser. */
-const FOLDED = "admin-menu-folded";
+/** The groups you opened or closed yourself, kept in this browser. */
+const CHOSEN = "admin-menu-groups";
 
 /** The admin menu: shadcn's sidebar in the night blue of the brand. It folds to icons (Ctrl+B) and opens as a sheet on phones. */
 export function AppSidebar({ unread }: { unread: number }) {
   const pathname = usePathname();
   const { isMobile, setOpenMobile, state } = useSidebar();
   const close = () => isMobile && setOpenMobile(false);
-  // Read after the first paint, so the server and the browser draw the same menu.
-  const [folded, setFolded] = useState<string[]>([]);
+  // Groups start closed. The one holding this page opens whenever you arrive in it, and a
+  // group you opened or closed yourself stays that way. Your choices are read after the
+  // first paint, so the server and the browser draw the same menu.
+  const [chosen, setChosen] = useState<Record<string, boolean>>({});
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(FOLDED) ?? "[]");
-      if (Array.isArray(saved)) setFolded(saved.filter((t): t is string => typeof t === "string"));
+      const saved: unknown = JSON.parse(localStorage.getItem(CHOSEN) ?? "{}");
+      if (saved && typeof saved === "object" && !Array.isArray(saved)) {
+        setChosen(Object.fromEntries(Object.entries(saved).filter((e): e is [string, boolean] => typeof e[1] === "boolean")));
+      }
     } catch {
-      // A damaged value just means every group starts open.
+      // A damaged value just means the groups start closed.
     }
   }, []);
-  // The group of the page you're on opens, even if you folded it away before.
-  const here = findPage(pathname)?.group.title;
-  useEffect(() => {
-    if (here) setFolded((list) => (list.includes(here) ? list.filter((t) => t !== here) : list));
-  }, [here]);
-  const fold = (title: string, open: boolean) =>
-    setFolded((list) => {
-      const next = open ? list.filter((t) => t !== title) : [...new Set([...list, title])];
+  const here = findPage(pathname)?.group.title ?? null;
+  // Closing the group you're in lasts until you go to a page in another group.
+  const [closedHere, setClosedHere] = useState(false);
+  useEffect(() => setClosedHere(false), [here]);
+  const choose = (title: string, open: boolean) => {
+    if (title === here) setClosedHere(!open);
+    setChosen((list) => {
+      const next = { ...list, [title]: open };
       try {
-        localStorage.setItem(FOLDED, JSON.stringify(next));
+        localStorage.setItem(CHOSEN, JSON.stringify(next));
       } catch {
-        // Private windows can refuse; the menu still folds for now.
+        // Private windows can refuse; the group still opens or closes for now.
       }
       return next;
     });
+  };
   // Folded to icons, every group shows, as there are no headings to open.
   const iconsOnly = state === "collapsed" && !isMobile;
+  const isOpen = (title: string | null) => iconsOnly || !title || (title === here ? !closedHere : chosen[title] === true);
 
   return (
     <Sidebar collapsible="icon" aria-label="Admin">
@@ -82,9 +88,8 @@ export function AppSidebar({ unread }: { unread: number }) {
       <SidebarContent>
         {NAV.map((group) => {
           const title = group.title;
-          const open = iconsOnly || !title || !folded.includes(title);
           return (
-            <Collapsible key={title ?? "top"} open={open} onOpenChange={(next) => title && fold(title, next)} className="group/collapsible">
+            <Collapsible key={title ?? "top"} open={isOpen(title)} onOpenChange={(next) => title && choose(title, next)} className="group/collapsible">
               <SidebarGroup>
                 {title && (
                   <SidebarGroupLabel asChild>

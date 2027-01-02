@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PageTitle } from "@/components/admin/panel";
 import { CrmSetup } from "@/components/admin/crm/bits";
-import { PayoutButton, PayoutList } from "@/components/admin/crm/people-ui";
+import { PayoutButton, PayoutHistory } from "@/components/admin/crm/people-ui";
 import { Section, StatCard, StatGrid } from "@/components/blocks/page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -71,7 +71,7 @@ export default async function PayoutsPage() {
           )}
         </Section>
         <Section title="Paid">
-          <PayoutList payouts={payouts.slice(0, 100)} names={names} />
+          <PayoutHistory payouts={payouts} names={names} />
         </Section>
       </div>
     </>
