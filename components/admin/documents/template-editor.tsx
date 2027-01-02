@@ -16,9 +16,22 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { todayHere } from "@/lib/crm/schema";
 import { fillDoc } from "@/lib/documents/fill";
-import { SAMPLE_CLIENT, sampleContract, sampleContractValues, sampleProposal, sampleValues, TEMPLATES, type Template, type TemplateKey } from "@/lib/documents/kinds";
+import {
+  SAMPLE_CLIENT,
+  SAMPLE_METHODS,
+  SAMPLE_TITLE,
+  sampleContract,
+  sampleContractValues,
+  sampleInvoice,
+  sampleInvoiceValues,
+  sampleProposal,
+  sampleValues,
+  TEMPLATES,
+  type Template,
+  type TemplateKey,
+} from "@/lib/documents/kinds";
 import type { DocDetails, DocLook } from "@/lib/documents/look";
-import { contractModel, proposalModel } from "@/lib/documents/model";
+import { contractModel, invoiceModel, proposalModel, type PayMethod } from "@/lib/documents/model";
 import type { Look } from "@/lib/email-look";
 
 /** One template: the words on the left, the result in your design on the right. */
@@ -30,6 +43,7 @@ export function TemplateCard({
   emailLook,
   details,
   custom,
+  methods = [],
 }: {
   templateKey: TemplateKey;
   saved: Template;
@@ -39,6 +53,8 @@ export function TemplateCard({
   details: DocDetails;
   /** Whether it was changed from the starting text. */
   custom: boolean;
+  /** Your payment methods' words, for the invoice previews. */
+  methods?: PayMethod[];
 }) {
   const kind = TEMPLATES[templateKey];
   const router = useRouter();
@@ -46,14 +62,28 @@ export function TemplateCard({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, start] = useTransition();
   const changed = draft.body !== saved.body || draft.subject !== saved.subject;
-  const values = useMemo(() => (kind.doc === "contract" ? sampleContractValues(details.name) : sampleValues(details.name)), [kind.doc, details.name]);
+  // A receipt is an invoice once it's paid: its previews show a paid sample.
+  const receipt = templateKey.startsWith("receipt_");
+  const noun = receipt ? "receipt" : kind.doc;
+  const values = useMemo(
+    () => (kind.doc === "contract" ? sampleContractValues(details.name) : kind.doc === "invoice" ? sampleInvoiceValues(details.name, receipt) : sampleValues(details.name)),
+    [kind.doc, details.name, receipt],
+  );
 
   const model = useMemo(() => {
     if (kind.email) return null;
     const words = (key: TemplateKey) => fillDoc(key === templateKey ? draft.body : all[key].body, values);
     if (kind.doc === "contract") return contractModel(sampleContract(words("contract_body")), SAMPLE_CLIENT, details.name, todayHere());
+    if (kind.doc === "invoice")
+      return invoiceModel(sampleInvoice(receipt), SAMPLE_CLIENT, {
+        title: SAMPLE_TITLE,
+        methods: methods.length ? methods : SAMPLE_METHODS,
+        notes: words("invoice_notes"),
+        receiptNote: words("receipt_note"),
+        today: todayHere(),
+      });
     return proposalModel(sampleProposal(words("proposal_intro"), words("proposal_terms")), SAMPLE_CLIENT, todayHere());
-  }, [kind.email, kind.doc, templateKey, draft.body, all, values, details.name]);
+  }, [kind.email, kind.doc, templateKey, draft.body, all, values, details.name, receipt, methods]);
 
   const save = () =>
     start(async () => {
@@ -91,9 +121,10 @@ export function TemplateCard({
               describedBy={`${id}-help`}
             />
             <FieldDescription id={`${id}-help`}>
-              {kind.email
-                ? `It goes out in your email look, with the ${kind.doc}'s PDF attached.${templateKey === "contract_signed_email" ? "" : " You can change it before each send."}`
-                : `Each new ${kind.doc} starts with these words. You can change them on each ${kind.doc} before sending.`}
+              {kind.help ??
+                (kind.email
+                  ? `It goes out in your email look, with the ${noun}'s PDF attached.${kind.automatic ? " It's sent on its own, so it can't be changed each time." : " You can change it before each send."}`
+                  : `Each new ${noun} starts with these words. You can change them on each ${noun} before sending.`)}
             </FieldDescription>
             {errors.body && <FieldError>{errors.body}</FieldError>}
           </Field>

@@ -80,7 +80,7 @@ export default async function MoneyReport({ searchParams }: { searchParams: Prom
           value={money(now.received)}
           detail="Payments marked paid in these dates"
           trend={trendFor(range, now.received, before.received)}
-          href="/admin/crm/payments"
+          href="/admin/crm/invoices"
         />
         <StatCard icon={HandCoins} label="Net profit" value={money(now.net)} detail="After fees, taxes, costs and your team's work" trend={trendFor(range, now.net, before.net)} />
         <StatCard

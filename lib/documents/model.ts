@@ -316,3 +316,111 @@ export function contractState(c: { status: ContractStatus; viewed_at: string | n
 export const UNSIGNED_DAYS = 3;
 export const waitingTooLong = (c: { status: ContractStatus; sent_at: string | null }, now = Date.now()) =>
   c.status === "sent" && Boolean(c.sent_at) && now - Date.parse(c.sent_at!) > UNSIGNED_DAYS * 86_400_000;
+
+/* ------------------------------------------------------------- Invoices */
+
+/** A payment as an invoice. Once paid, the same document is the client's receipt. */
+export type InvoiceDoc = {
+  invoice_no: string | null;
+  label: string;
+  amount_usd: number;
+  status: "planned" | "invoiced" | "paid" | "cancelled";
+  issued_on: string | null;
+  due_on: string | null;
+  paid_on: string | null;
+  created_at: string;
+};
+
+/** How a client pays by one of your payment methods, in your own words. */
+export type PayMethod = { name: string; instructions: string; pay_link: string };
+
+/** Invoiced, not paid, and past its due date. */
+export const invoiceLate = (p: Pick<InvoiceDoc, "status" | "due_on">, today: string) => p.status === "invoiced" && Boolean(p.due_on) && p.due_on! < today;
+
+/** "How to pay": each method's words and pay button. With none set up, they're asked to reply. */
+export function howToPay(methods: PayMethod[]): Block[] {
+  const ready = methods.filter((m) => m.instructions.trim() || m.pay_link);
+  if (!ready.length) return [{ kind: "p", runs: runs("Reply to my email and I'll send the payment details.") }];
+  return ready.flatMap((m): Block[] => [
+    { kind: "heading", level: 3, text: m.name },
+    ...(m.instructions.trim() ? toBlocks(m.instructions) : []),
+    ...(m.pay_link ? [{ kind: "button" as const, label: `Pay with ${m.name}`, href: m.pay_link }] : []),
+  ]);
+}
+
+export function invoiceModel(p: InvoiceDoc, client: Client, extra: { title: string; methods: PayMethod[]; notes: string; receiptNote: string; today: string }): DocModel {
+  const paid = p.status === "paid";
+  const issued = p.issued_on ?? p.created_at.slice(0, 10);
+  const stamp: Stamp = paid
+    ? { text: `Paid${p.paid_on ? ` on ${formatDay(p.paid_on)}` : ""}`, tone: "good" }
+    : p.status === "cancelled"
+      ? { text: "Cancelled: nothing to pay", tone: "void" }
+      : p.status === "planned"
+        ? { text: "Planned, not invoiced yet", tone: "due" }
+        : invoiceLate(p, extra.today)
+          ? { text: `Late: it was due ${formatDay(p.due_on!)}`, tone: "late" }
+          : { text: p.due_on ? `Due ${formatDay(p.due_on)}` : "Due now", tone: "due" };
+  const facts: [string, string][] = [[paid ? "Invoice date" : "Date", formatDay(issued)]];
+  if (paid && p.paid_on) facts.push(["Paid on", formatDay(p.paid_on)]);
+  else if (p.due_on && p.status !== "cancelled") facts.push(["Due", formatDay(p.due_on)]);
+
+  const amount = usd(p.amount_usd);
+  const sections: DocSection[] = [
+    {
+      type: "price",
+      heading: paid ? "Payment received" : "Amount",
+      label: paid ? "Amount paid" : p.status === "cancelled" ? "Amount, cancelled" : "Amount due",
+      total: amount,
+      detail: [paid ? (p.paid_on ? `Received ${formatDay(p.paid_on)}` : "Received") : p.status === "invoiced" && p.due_on ? `Due by ${formatDay(p.due_on)}` : "", "In US dollars"].filter(Boolean),
+      lines: paid
+        ? [
+            [p.label, amount],
+            ["Paid", amount],
+            ["Left to pay", usd(0)],
+          ]
+        : [
+            [p.label, amount],
+            [p.status === "cancelled" ? "To pay" : "Total due", p.status === "cancelled" ? usd(0) : amount],
+          ],
+    },
+  ];
+  if (p.status === "invoiced" || p.status === "planned") {
+    sections.push({ type: "text", heading: "How to pay", blocks: howToPay(extra.methods) });
+    if (extra.notes.trim()) sections.push({ type: "text", blocks: toBlocks(extra.notes) });
+  } else if (paid) {
+    if (extra.receiptNote.trim()) sections.push({ type: "text", blocks: toBlocks(extra.receiptNote) });
+  } else {
+    sections.push({ type: "text", blocks: [{ kind: "p", runs: runs("This invoice was cancelled, so nothing is owed on it.") }] });
+  }
+  return {
+    kind: paid ? "receipt" : "invoice",
+    label: paid ? "Receipt" : "Invoice",
+    title: extra.title || p.label,
+    number: p.invoice_no ?? undefined,
+    to: { heading: paid ? "Received from" : "Billed to", name: client.name, lines: [client.business, client.email].filter(Boolean) },
+    facts,
+    sections,
+    stamp,
+  };
+}
+
+/** Where an invoice stands, for your lists. */
+export type InvoiceState = "planned" | "unsent" | "sent" | "opened" | "says_paid" | "late" | "paid" | "cancelled";
+export const INVOICE_STATES: [InvoiceState, string][] = [
+  ["unsent", "Not sent yet"],
+  ["sent", "Sent, not opened"],
+  ["opened", "Opened"],
+  ["says_paid", "Client says paid"],
+  ["late", "Late"],
+  ["paid", "Paid"],
+  ["planned", "Planned"],
+  ["cancelled", "Cancelled"],
+];
+
+export function invoiceState(p: Pick<InvoiceDoc, "status" | "due_on"> & { sent_at: string | null; viewed_at: string | null; client_says_paid_at: string | null }, today: string): InvoiceState {
+  if (p.status === "planned" || p.status === "paid" || p.status === "cancelled") return p.status;
+  if (p.client_says_paid_at) return "says_paid";
+  if (invoiceLate(p, today)) return "late";
+  if (!p.sent_at) return "unsent";
+  return p.viewed_at ? "opened" : "sent";
+}

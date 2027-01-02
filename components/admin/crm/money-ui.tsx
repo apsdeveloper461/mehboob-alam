@@ -257,7 +257,7 @@ export function AddSalePayment({ saleId }: { saleId: number }) {
     <ZodForm schema={paymentSchema} action={addSalePaymentAction.bind(null, saleId)} className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr_1fr_auto] sm:items-start">
       <TextField name="label" label="For" placeholder="First half, to start" maxLength={200} />
       <TextField name="amount_usd" label="Amount" prefix="$" inputMode="numeric" />
-      <DateField name="due_on" label="Due" optional />
+      <DateField name="due_on" label="Due" optional placeholder="In your days to pay" />
       <SelectField
         name="status"
         label="Status"
@@ -282,7 +282,28 @@ function MethodFields({ method }: { method?: PaymentMethod }) {
       <TextField name="name" label="Name" defaultValue={method?.name ?? ""} placeholder="Payoneer" maxLength={60} />
       <TextField name="transaction_bp" label="Transaction fee" suffix="%" inputMode="decimal" defaultValue={method ? pctInput(method.transaction_bp) : ""} placeholder="0" />
       <TextField name="withdrawal_bp" label="Withdrawal fee" suffix="%" inputMode="decimal" defaultValue={method ? pctInput(method.withdrawal_bp) : ""} placeholder="0" />
-      <CheckboxField name="active" label="Offer it on new sales" defaultChecked={method?.active ?? true} className="sm:col-span-3" />
+      <TextareaField
+        name="instructions"
+        label="How a client pays with it"
+        optional
+        defaultValue={method?.instructions ?? ""}
+        maxLength={2000}
+        rows={4}
+        className="sm:col-span-3"
+        description="In your own words, shown under How to pay on your invoices. Type only what you're happy for clients to see."
+      />
+      <TextField
+        name="pay_link"
+        label="Pay link"
+        optional
+        type="url"
+        defaultValue={method?.pay_link ?? ""}
+        placeholder="https://"
+        maxLength={500}
+        className="sm:col-span-3"
+        description="A payment request link, if the service gives you one. It becomes a Pay button on the invoice."
+      />
+      <CheckboxField name="active" label="Offer it on new sales and invoices" defaultChecked={method?.active ?? true} className="sm:col-span-3" />
     </div>
   );
 }
@@ -299,7 +320,7 @@ function EditMethod({ method }: { method: PaymentMethod }) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Change {method.name}</DialogTitle>
-          <DialogDescription>New sales use the new fees. Sales you already recorded keep theirs.</DialogDescription>
+          <DialogDescription>New sales use the new fees; sales you already recorded keep theirs. How to pay shows on every open invoice.</DialogDescription>
         </DialogHeader>
         <ZodForm schema={methodSchema} action={saveMethodAction.bind(null, method.id)} onSuccess={() => setOpen(false)} className="gap-4">
           <MethodFields method={method} />
@@ -322,6 +343,7 @@ export function PaymentMethods({ methods }: { methods: PaymentMethod[] }) {
                 <span className="truncate font-medium">{m.name}</span>
                 <span className="text-sm text-muted-foreground">
                   {percent(m.transaction_bp)} transaction, {percent(m.withdrawal_bp)} withdrawal
+                  {m.instructions.trim() || m.pay_link ? ", how to pay is set" : ", no how-to-pay words yet"}
                 </span>
               </span>
               {!m.active && <Badge variant="outline">Not offered</Badge>}

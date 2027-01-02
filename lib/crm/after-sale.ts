@@ -22,7 +22,7 @@ import { siteCheckReport } from "@/lib/emails";
 import { checkSite, type SiteReport } from "./site-check";
 import { createSale, latestSaleId } from "./sales";
 import { firstName } from "./email-schema";
-import { todayHere, type Lead, type Stage } from "./schema";
+import { formatDay, todayHere, type Lead, type Stage } from "./schema";
 
 /**
  * Phase 3 of the CRM: the free website check on /hire, personal links that
@@ -271,10 +271,11 @@ export async function acceptProposal(token: string, name: string) {
   const { data } = await db().from("crm_proposals").update({ status: "accepted", accepted_at: new Date().toISOString(), accepted_name: name.slice(0, 200), updated_at: new Date().toISOString() }).eq("id", p.id).eq("status", "sent").select("id");
   if (!data?.length) return p;
   const parts = paymentParts(p.price_usd, p.payment_plan);
+  const due = await dueDate();
   must(
     await db()
       .from("crm_payments")
-      .insert(parts.map((part, i) => ({ lead_id: p.lead_id, proposal_id: p.id, label: part.label, amount_usd: part.amount, status: i === 0 ? "invoiced" : "planned", due_on: i === 0 ? addDays(3) : null }))),
+      .insert(parts.map((part, i) => ({ lead_id: p.lead_id, proposal_id: p.id, label: part.label, amount_usd: part.amount, status: i === 0 ? "invoiced" : "planned", due_on: i === 0 ? due : null }))),
   );
   // The accepted deal becomes a sale with its own money breakdown. A problem here
   // never stops the client's acceptance; the sale can be recorded by hand.
@@ -294,10 +295,15 @@ export async function declineProposal(token: string) {
 
 /* ------------------------------------------------------------ Payments */
 
+/**
+ * A part of the price. Once invoiced (or paid) it's an invoice: the database gives it a number
+ * like INV-2027-0001, and the client sees it at /invoice/[token]. Paid, the same page is their receipt.
+ */
 export type Payment = {
   id: number;
   lead_id: number;
   proposal_id: number | null;
+  sale_id: number | null;
   label: string;
   amount_usd: number;
   due_on: string | null;
@@ -306,68 +312,113 @@ export type Payment = {
   reminded_at: string | null;
   note: string;
   created_at: string;
+  invoice_no: string | null;
+  token: string;
+  issued_on: string | null;
+  /** The words under the amount; null while it still follows your invoice template. */
+  notes: string | null;
+  sent_at: string | null;
+  viewed_at: string | null;
+  client_says_paid_at: string | null;
+  proof_path: string | null;
 };
 
-
-const PAYMENT_COLUMNS = "id,lead_id,proposal_id,label,amount_usd,due_on,status,paid_on,reminded_at,note,created_at";
+export const PAYMENT_COLUMNS =
+  "id,lead_id,proposal_id,sale_id,label,amount_usd,due_on,status,paid_on,reminded_at,note,created_at,invoice_no,token,issued_on,notes,sent_at,viewed_at,client_says_paid_at,proof_path";
 
 export const isLate = (p: Payment, today = todayHere()) => p.status === "invoiced" && Boolean(p.due_on) && p.due_on! < today;
 
-export const leadPayments = async (leadId: number) => must(await db().from("crm_payments").select(PAYMENT_COLUMNS).eq("lead_id", leadId).order("created_at").order("id")) as Payment[];
+/** The client's page for an invoice, and their receipt once it's paid. */
+export const invoiceUrl = (p: Pick<Payment, "token">) => absolute(`/invoice/${p.token}`);
 
-export async function allPayments(): Promise<(Payment & { lead_name: string; lead_business: string })[]> {
-  const rows = must(await db().from("crm_payments").select(`${PAYMENT_COLUMNS},crm_leads(name,business)`).neq("status", "cancelled").order("due_on", { ascending: true, nullsFirst: false }).limit(500)) as unknown as (Payment & { crm_leads: { name: string; business: string } | null })[];
-  return rows.map(({ crm_leads, ...p }) => ({ ...p, lead_name: crm_leads?.name ?? "", lead_business: crm_leads?.business ?? "" }));
-}
+/** The due date for an invoice sent today, from the days to pay in your document details. */
+export const dueDate = async (from = new Date()) => addDays((await getDetails()).dueDays, from);
+
+/** An invoice added without a due date is due in your days to pay; a planned part waits for one. */
+export const dueFor = async (input: { due_on: string; status: "planned" | "invoiced" }) => input.due_on || (input.status === "invoiced" ? await dueDate() : null);
+
+export const leadPayments = async (leadId: number) => must(await db().from("crm_payments").select(PAYMENT_COLUMNS).eq("lead_id", leadId).order("created_at").order("id")) as Payment[];
 
 /** A payment added on the lead page pays for the lead's newest sale, if there is one. */
 export async function addPayment(leadId: number, input: z.infer<typeof paymentSchema>) {
   const saleId = await latestSaleId(leadId).catch(() => null);
-  must(await db().from("crm_payments").insert({ lead_id: leadId, sale_id: saleId, label: input.label, amount_usd: input.amount_usd, due_on: input.due_on || null, status: input.status }));
-  await addActivities([{ lead_id: leadId, kind: "payment", body: `${input.status === "invoiced" ? "Invoiced" : "Planned"}: ${input.label}, $${input.amount_usd.toLocaleString("en-US")}${input.due_on ? `, due ${input.due_on}` : ""}.` }]);
+  const due = await dueFor(input);
+  must(await db().from("crm_payments").insert({ lead_id: leadId, sale_id: saleId, label: input.label, amount_usd: input.amount_usd, due_on: due, status: input.status }));
+  await addActivities([{ lead_id: leadId, kind: "payment", body: `${input.status === "invoiced" ? "Invoiced" : "Planned"}: ${input.label}, $${input.amount_usd.toLocaleString("en-US")}${due ? `, due ${due}` : ""}.` }]);
 }
 
-async function getPayment(id: number) {
+export async function getPayment(id: number) {
   const p = must(await db().from("crm_payments").select(PAYMENT_COLUMNS).eq("id", id).maybeSingle()) as Payment | null;
   if (!p) throw new Error("That payment no longer exists.");
   return p;
 }
 
-/** Sent the invoice for a planned part: it's now owed, due in a few days. */
-export async function invoicePayment(id: number, dueOn = addDays(3)) {
+/** Turns a planned part into an invoice: it gets its number and is due in your days to pay. Returns the due date. */
+export async function invoicePayment(id: number, dueOn?: string) {
   const p = await getPayment(id);
   if (p.status !== "planned") throw new Error("Only a planned payment can be invoiced.");
-  must(await db().from("crm_payments").update({ status: "invoiced", due_on: dueOn }).eq("id", id));
-  await addActivities([{ lead_id: p.lead_id, kind: "payment", body: `Invoiced: ${p.label}, $${p.amount_usd.toLocaleString("en-US")}, due ${dueOn}.` }]);
+  const due = dueOn ?? (await dueDate());
+  const { data } = await db().from("crm_payments").update({ status: "invoiced", due_on: due }).eq("id", id).eq("status", "planned").select("invoice_no");
+  const number = (data as { invoice_no: string | null }[] | null)?.[0]?.invoice_no;
+  await addActivities([{ lead_id: p.lead_id, kind: "payment", body: `Invoiced${number ? ` ${number}` : ""}: ${p.label}, $${p.amount_usd.toLocaleString("en-US")}, due ${due}.` }]);
+  return due;
 }
 
-/** The money arrived. The first payment from a lead marks them Won. */
-export async function markPaid(id: number, paidOn = todayHere()) {
+/** The money arrived. The first payment from a lead marks them Won. Returns the paid payment. */
+export async function markPaid(id: number, paidOn = todayHere(), proofPath: string | null = null): Promise<Payment | null> {
   const p = await getPayment(id);
-  if (p.status === "paid") return;
-  must(await db().from("crm_payments").update({ status: "paid", paid_on: paidOn }).eq("id", id));
-  await addActivities([{ lead_id: p.lead_id, kind: "payment", body: `Paid: ${p.label}, $${p.amount_usd.toLocaleString("en-US")}.` }]);
+  if (p.status === "paid") return null;
+  if (p.status === "cancelled") throw new Error("This invoice was cancelled. Add a new payment instead.");
+  const update = { status: "paid" as const, paid_on: paidOn, ...(proofPath ? { proof_path: proofPath } : {}) };
+  const rows = must(await db().from("crm_payments").update(update).eq("id", id).neq("status", "paid").select(PAYMENT_COLUMNS)) as Payment[];
+  if (!rows.length) return null;
+  await addActivities([
+    { lead_id: p.lead_id, kind: "payment", body: `Paid${rows[0].invoice_no ? ` ${rows[0].invoice_no}` : ""}: ${p.label}, $${p.amount_usd.toLocaleString("en-US")}${proofPath ? ", with proof" : ""}.` },
+  ]);
   const lead = await getLead(p.lead_id);
   if (lead && lead.stage !== "won") await updateLead(lead.id, { stage: "won", next_step: "Start the work", next_step_on: todayHere() });
+  return rows[0];
 }
 
+/** Cancelled: nothing is owed on it. An invoice keeps its number, and its page says it was cancelled. */
 export async function cancelPayment(id: number) {
   const p = await getPayment(id);
+  if (p.status === "paid") throw new Error("A paid invoice stays as it is: it's the client's receipt.");
+  if (p.status === "cancelled") return;
   must(await db().from("crm_payments").update({ status: "cancelled" }).eq("id", id));
-  await addActivities([{ lead_id: p.lead_id, kind: "payment", body: `Cancelled: ${p.label}.` }]);
+  await addActivities([{ lead_id: p.lead_id, kind: "payment", body: `Cancelled${p.invoice_no ? ` ${p.invoice_no}` : ""}: ${p.label}.` }]);
 }
 
 /** Late payments get a polite reminder draft in the inbox, at most once a week each. */
 async function paymentReminderPass(now: Date) {
   const today = todayHere(now);
   const weekAgo = new Date(now.getTime() - 7 * DAY).toISOString();
-  const late = must(await db().from("crm_payments").select(PAYMENT_COLUMNS).eq("status", "invoiced").lt("due_on", today).or(`reminded_at.is.null,reminded_at.lt.${weekAgo}`).limit(20)) as Payment[];
+  // Not the ones the client says they've paid: those wait for you to check, not for a reminder.
+  const late = must(
+    await db().from("crm_payments").select(PAYMENT_COLUMNS).eq("status", "invoiced").lt("due_on", today).is("client_says_paid_at", null).or(`reminded_at.is.null,reminded_at.lt.${weekAgo}`).limit(20),
+  ) as Payment[];
   for (const p of late) {
     const lead = await getLead(p.lead_id);
     if (!lead) continue;
     if (lead.email) {
-      const body = [`Hi ${firstName(lead.name)},`, "", `A quick reminder about the invoice for ${p.label.toLowerCase()} ($${p.amount_usd.toLocaleString("en-US")}), which was due on ${p.due_on}.`, "", "If it's already on its way, thank you and please ignore this. If anything is unclear, just reply.", "", "Mehboob"].join("\n");
-      await addDraft(lead, { subject: `Invoice reminder: ${p.label}`, body, origin: "rule", note: `Payment ${Math.round((now.getTime() - Date.parse(`${p.due_on}T12:00:00Z`)) / DAY)} days late.` });
+      const what = p.invoice_no ? `invoice ${p.invoice_no}` : "the invoice";
+      const body = [
+        `Hi ${firstName(lead.name)},`,
+        "",
+        `A quick reminder about ${what} for ${p.label.toLowerCase()} ($${p.amount_usd.toLocaleString("en-US")}), which was due on ${formatDay(p.due_on!)}. It's here, with how to pay:`,
+        "",
+        `[See the invoice](${invoiceUrl(p)})`,
+        "",
+        "If it's already on its way, thank you and please ignore this. If anything is unclear, just reply.",
+        "",
+        "Mehboob",
+      ].join("\n");
+      await addDraft(lead, {
+        subject: `Invoice reminder: ${p.invoice_no ?? p.label}`,
+        body,
+        origin: "rule",
+        note: `Payment ${Math.round((now.getTime() - Date.parse(`${p.due_on}T12:00:00Z`)) / DAY)} days late.`,
+      });
     }
     await db().from("crm_payments").update({ reminded_at: now.toISOString() }).eq("id", p.id);
     await updateLead(lead.id, { next_step: `Payment late: ${p.label}`, next_step_on: today });
@@ -382,7 +433,8 @@ export async function markDelivered(leadId: number, on = todayHere()) {
   if (!lead) throw new Error("That lead no longer exists.");
   await db().from("crm_leads").update({ delivered_on: on }).eq("id", leadId);
   const planned = (await leadPayments(leadId)).filter((p) => p.status === "planned");
-  for (const p of planned) await invoicePayment(p.id, addDays(3));
+  const due = await dueDate();
+  for (const p of planned) await invoicePayment(p.id, due);
   await db().from("crm_jobs").delete().eq("lead_id", leadId).in("kind", ["ask_testimonial", "ask_referral", "check_in"]).is("done_at", null);
   const base = Date.parse(`${on}T09:00:00Z`);
   await addJob(leadId, "ask_testimonial", new Date(base + 3 * DAY));

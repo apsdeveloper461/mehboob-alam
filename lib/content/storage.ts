@@ -189,9 +189,9 @@ export async function listFiles(prefix: string): Promise<StoredItem[]> {
       return await Promise.all(
         names.map(async (name) => {
           const stat = await fs.stat(path.join(dir, name));
-          return { key: `${prefix}${name}`, size: stat.size, uploadedAt: stat.mtime.toISOString() };
+          return stat.isFile() ? { key: `${prefix}${name}`, size: stat.size, uploadedAt: stat.mtime.toISOString() } : null;
         }),
-      );
+      ).then((items) => items.filter((item): item is StoredItem => item !== null));
     } catch {
       return [];
     }

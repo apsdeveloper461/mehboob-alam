@@ -115,7 +115,7 @@ export function ClientView({ projects, today }: { projects: ClientProject[]; tod
             </StatGrid>
 
             <div className="grid items-start gap-6 lg:grid-cols-2">
-              <Section title="Payments" description="Each part of the price, and when it's due.">
+              <Section title="Payments" description="Each part of the price, and when it's due. Open an invoice to see how to pay; once it's paid, it's your receipt.">
                 {p.payments.length ? (
                   <Table>
                     <TableHeader>
@@ -123,6 +123,9 @@ export function ClientView({ projects, today }: { projects: ClientProject[]; tod
                         <TableHead>Part</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead className="text-right">Amount</TableHead>
+                        <TableHead>
+                          <span className="sr-only">Invoice</span>
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -135,6 +138,14 @@ export function ClientView({ projects, today }: { projects: ClientProject[]; tod
                               <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
                             </TableCell>
                             <TableCell className="text-right tabular-nums">{usd(pay.amount_usd)}</TableCell>
+                            <TableCell className="text-right">
+                              {pay.token && (
+                                <Link href={`/invoice/${pay.token}`} className="whitespace-nowrap font-medium underline underline-offset-4">
+                                  {pay.status === "paid" ? "Receipt" : "Invoice"}
+                                  <span className="sr-only"> {pay.invoice_no}</span>
+                                </Link>
+                              )}
+                            </TableCell>
                           </TableRow>
                         );
                       })}

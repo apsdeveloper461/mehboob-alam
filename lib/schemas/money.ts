@@ -59,14 +59,19 @@ export const lineSchema = z
   });
 export type LineInput = z.infer<typeof lineSchema>;
 
-/** A way you get paid, with what it takes on the way. */
+/** A way you get paid, with what it takes on the way and how a client pays by it. */
 export const methodSchema = z.preprocess(
-  (value) => ({ ...(value as Record<string, unknown>), active: (value as Record<string, unknown>).active === "on" }),
+  (value) => ({ instructions: "", pay_link: "", ...(value as Record<string, unknown>), active: (value as Record<string, unknown>).active === "on" }),
   z.object({
     name: z.string().trim().min(1, "Name it, like Payoneer or Wise.").max(60, "Keep this under 60 characters."),
     transaction_bp: basisPoints,
     withdrawal_bp: basisPoints,
     active: z.boolean(),
+    instructions: z.string().trim().max(2000, "Keep this under 2,000 characters."),
+    pay_link: z.union([
+      z.literal(""),
+      z.string().trim().url("Use a full link, starting with https://.").startsWith("https://", "Use a link starting with https://.").max(500, "Keep the link under 500 characters."),
+    ]),
   }),
 );
 export type MethodInput = z.infer<typeof methodSchema>;

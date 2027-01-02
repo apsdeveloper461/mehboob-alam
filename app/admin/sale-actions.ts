@@ -10,13 +10,13 @@ import {
   createProposal,
   invoicePayment,
   markDelivered,
-  markPaid,
   markProposalSent,
   saveProposal,
   withdrawProposal,
   writeProposalWithAgent,
 } from "@/lib/crm/after-sale";
 import "@/lib/crm/automation";
+import { formatDay } from "@/lib/crm/schema";
 import { echoValues, parseForm } from "@/lib/forms";
 import { deliveredSchema, newProposalSchema, paymentSchema, proposalFormSchema } from "@/lib/schemas/crm";
 import type { FormResult } from "./email-actions";
@@ -72,8 +72,14 @@ export async function addPaymentAction(leadId: number, _previous: FormResult, fo
   return run(() => addPayment(idSchema.parse(leadId), parsed.data), "Added.", form);
 }
 
-export const paidAction = async (id: number) => run(() => markPaid(idSchema.parse(id)), "Marked paid.");
-export const invoiceAction = async (id: number) => run(() => invoicePayment(idSchema.parse(id)), "Invoiced, due in 3 days.");
+/** A planned part becomes an invoice, due in your days to pay. Marking one paid is in invoice-actions.ts. */
+export async function invoiceAction(id: number): Promise<FormResult> {
+  let due = "";
+  const result = await run(async () => {
+    due = await invoicePayment(idSchema.parse(id));
+  }, "Invoiced.");
+  return result.ok ? { ...result, message: `Invoiced, due ${formatDay(due)}. Send it from its page.` } : result;
+}
 export const cancelPaymentAction = async (id: number) => run(() => cancelPayment(idSchema.parse(id)), "Cancelled.");
 
 export async function deliveredAction(leadId: number, _previous: FormResult, form: FormData): Promise<FormResult> {

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { formatDay, todayHere } from "@/lib/crm/schema";
 import { SITE_URL } from "@/lib/site";
-import { PLAN_LABEL, usd, type ContractDoc, type ProposalDoc } from "./model";
+import { PLAN_LABEL, usd, type ContractDoc, type InvoiceDoc, type PayMethod, type ProposalDoc } from "./model";
 import type { Values } from "./fill";
 
 /**
@@ -10,15 +10,20 @@ import type { Values } from "./fill";
  * placeholders it understands, with made-up client details for the preview. Safe in the browser.
  */
 
-export type TemplateKey = "proposal_intro" | "proposal_terms" | "proposal_email" | "contract_body" | "contract_email" | "contract_signed_email";
+export type TemplateKey =
+  "proposal_intro" | "proposal_terms" | "proposal_email" | "contract_body" | "contract_email" | "contract_signed_email" | "invoice_notes" | "invoice_email" | "receipt_note" | "receipt_email";
 export type Template = { subject: string; body: string };
 
 type Kind = {
-  doc: "proposal" | "contract";
+  doc: "proposal" | "contract" | "invoice";
   label: string;
   description: string;
   /** Emails have a subject line; document parts don't. */
   email: boolean;
+  /** Sent on its own when something happens, so there's no chance to change it first. */
+  automatic?: boolean;
+  /** Shown under the editor, when the usual line doesn't fit. */
+  help?: string;
   fields: readonly (readonly [string, string])[];
   start: Template;
 };
@@ -49,6 +54,21 @@ const CONTRACT_FIELDS = [
   ["today", "Today's date"],
   ["my_name", "Your name"],
 ] as const;
+
+const INVOICE_FIELDS = [
+  ["first_name", "Their first name"],
+  ["client", "Their full name"],
+  ["business", "Their business"],
+  ["invoice_no", "The invoice number"],
+  ["title", "The project it's for"],
+  ["line", "What this payment is, like First half"],
+  ["amount", "The amount"],
+  ["issued_on", "The invoice date"],
+  ["due_date", "The day it's due"],
+  ["my_name", "Your name"],
+] as const;
+
+const RECEIPT_FIELDS = [...INVOICE_FIELDS, ["paid_on", "The day it was paid"]] as const;
 
 /** The starting service agreement. The governing law is left for you to fill in. */
 const CONTRACT_START = `This agreement is between {{my_name}} ("I", "me") and {{client}} ("you"), for {{title}}. It starts when you sign it.
@@ -146,6 +166,50 @@ export const TEMPLATES: Record<TemplateKey, Kind> = {
       subject: "Signed: {{title}}",
       body: "Hi {{first_name}},\n\nThank you for signing. Your signed copy is attached, and it stays on this page too:\n\n[See the signed agreement]({{link}})\n\nI'll be in touch about the next steps.",
     },
+    automatic: true,
+  },
+  invoice_notes: {
+    doc: "invoice",
+    label: "Invoice: notes",
+    description: "Shown on every new invoice, after the amount and how to pay. How to pay comes from your payment methods, in Settings → Money settings.",
+    email: false,
+    fields: INVOICE_FIELDS,
+    start: {
+      subject: "",
+      body: "Thank you for your business. Please pay by {{due_date}}, and put **{{invoice_no}}** in the payment reference so I can match it.\n\nWhen it's paid, press **I've paid** on the invoice page and I'll confirm it.",
+    },
+  },
+  invoice_email: {
+    doc: "invoice",
+    label: "Invoice: the email that sends it",
+    description: "Sent with the PDF attached when you press Send on an invoice. The button opens the invoice page, which shows how to pay.",
+    email: true,
+    fields: [...INVOICE_FIELDS, ["link", "The link to the invoice"]],
+    start: {
+      subject: "Invoice {{invoice_no}}: {{amount}} for {{title}}",
+      body: "Hi {{first_name}},\n\nHere is invoice {{invoice_no}} for {{title}} ({{line}}): {{amount}}, due by {{due_date}}. The PDF is attached, and the page shows how to pay.\n\n[See the invoice]({{link}})\n\nThank you!",
+    },
+  },
+  receipt_note: {
+    doc: "invoice",
+    label: "Receipt: note",
+    description: "Shown on an invoice once it's paid, when the same page and PDF become their receipt.",
+    email: false,
+    fields: RECEIPT_FIELDS,
+    start: { subject: "", body: "Thank you: your payment of {{amount}} ({{line}}) arrived on {{paid_on}}. Nothing more is owed on this invoice." },
+    help: "Shown on every paid invoice, the client's receipt.",
+  },
+  receipt_email: {
+    doc: "invoice",
+    label: "Receipt: the email after they pay",
+    description: 'Sent to them when you mark an invoice paid and leave "Email them the receipt" on, with the receipt PDF attached.',
+    email: true,
+    fields: [...RECEIPT_FIELDS, ["link", "The link to the receipt"]],
+    start: {
+      subject: "Payment received: {{invoice_no}}",
+      body: "Hi {{first_name}},\n\nThank you: your payment of {{amount}} for {{title}} ({{line}}) arrived on {{paid_on}}. Your receipt is attached, and it stays on this page:\n\n[See the receipt]({{link}})",
+    },
+    automatic: true,
   },
 };
 
@@ -273,3 +337,49 @@ export function contractValues(
 }
 
 export const sampleContractValues = (myName: string): Values => contractValues(sampleContract(""), SAMPLE_CLIENT, { myName, link: `${SITE_URL}/contract/sample` });
+
+/** A sample invoice, or its receipt once paid. */
+export function sampleInvoice(paid = false): InvoiceDoc {
+  const today = todayHere();
+  return {
+    invoice_no: `INV-${today.slice(0, 4)}-0001`,
+    label: "First half, to start",
+    amount_usd: 1200,
+    status: paid ? "paid" : "invoiced",
+    issued_on: today,
+    due_on: inDays(7),
+    paid_on: paid ? today : null,
+    created_at: new Date().toISOString(),
+  };
+}
+
+export const SAMPLE_TITLE = "Clinic website for Bright Smile Clinic";
+
+/** Shown in previews when no payment method has its words yet. */
+export const SAMPLE_METHODS: PayMethod[] = [
+  { name: "Your payment method", instructions: "How a client pays you, in your own words. Add it to each payment method in Settings → Money settings.", pay_link: "" },
+];
+
+/** The values an invoice's or receipt's placeholders fill with. */
+export function invoiceValues(
+  p: Pick<InvoiceDoc, "invoice_no" | "label" | "amount_usd" | "issued_on" | "due_on" | "paid_on" | "created_at">,
+  client: { name: string; business: string },
+  extra: { myName: string; title: string; link?: string },
+): Values {
+  return {
+    first_name: client.name.trim().split(/\s+/)[0] ?? "",
+    client: client.name,
+    business: client.business,
+    invoice_no: p.invoice_no ?? "the invoice number",
+    title: extra.title || p.label,
+    line: p.label,
+    amount: usd(p.amount_usd),
+    issued_on: formatDay(p.issued_on ?? p.created_at.slice(0, 10)),
+    due_date: p.due_on ? formatDay(p.due_on) : "",
+    paid_on: p.paid_on ? formatDay(p.paid_on) : "",
+    my_name: extra.myName,
+    link: extra.link ?? "",
+  };
+}
+
+export const sampleInvoiceValues = (myName: string, paid = false): Values => invoiceValues(sampleInvoice(paid), SAMPLE_CLIENT, { myName, title: SAMPLE_TITLE, link: `${SITE_URL}/invoice/sample` });
