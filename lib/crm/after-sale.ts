@@ -332,15 +332,19 @@ export const isLate = (p: Payment, today = todayHere()) => p.status === "invoice
 export const invoiceUrl = (p: Pick<Payment, "token">) => absolute(`/invoice/${p.token}`);
 
 /** The due date for an invoice sent today, from the days to pay in your document details. */
-const dueDate = async (from = new Date()) => addDays((await getDetails()).dueDays, from);
+export const dueDate = async (from = new Date()) => addDays((await getDetails()).dueDays, from);
+
+/** An invoice added without a due date is due in your days to pay; a planned part waits for one. */
+export const dueFor = async (input: { due_on: string; status: "planned" | "invoiced" }) => input.due_on || (input.status === "invoiced" ? await dueDate() : null);
 
 export const leadPayments = async (leadId: number) => must(await db().from("crm_payments").select(PAYMENT_COLUMNS).eq("lead_id", leadId).order("created_at").order("id")) as Payment[];
 
 /** A payment added on the lead page pays for the lead's newest sale, if there is one. */
 export async function addPayment(leadId: number, input: z.infer<typeof paymentSchema>) {
   const saleId = await latestSaleId(leadId).catch(() => null);
-  must(await db().from("crm_payments").insert({ lead_id: leadId, sale_id: saleId, label: input.label, amount_usd: input.amount_usd, due_on: input.due_on || null, status: input.status }));
-  await addActivities([{ lead_id: leadId, kind: "payment", body: `${input.status === "invoiced" ? "Invoiced" : "Planned"}: ${input.label}, $${input.amount_usd.toLocaleString("en-US")}${input.due_on ? `, due ${input.due_on}` : ""}.` }]);
+  const due = await dueFor(input);
+  must(await db().from("crm_payments").insert({ lead_id: leadId, sale_id: saleId, label: input.label, amount_usd: input.amount_usd, due_on: due, status: input.status }));
+  await addActivities([{ lead_id: leadId, kind: "payment", body: `${input.status === "invoiced" ? "Invoiced" : "Planned"}: ${input.label}, $${input.amount_usd.toLocaleString("en-US")}${due ? `, due ${due}` : ""}.` }]);
 }
 
 export async function getPayment(id: number) {

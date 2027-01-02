@@ -257,7 +257,7 @@ export function AddSalePayment({ saleId }: { saleId: number }) {
     <ZodForm schema={paymentSchema} action={addSalePaymentAction.bind(null, saleId)} className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr_1fr_auto] sm:items-start">
       <TextField name="label" label="For" placeholder="First half, to start" maxLength={200} />
       <TextField name="amount_usd" label="Amount" prefix="$" inputMode="numeric" />
-      <DateField name="due_on" label="Due" optional />
+      <DateField name="due_on" label="Due" optional placeholder="In your days to pay" />
       <SelectField
         name="status"
         label="Status"

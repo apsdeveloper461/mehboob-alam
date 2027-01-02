@@ -1,7 +1,7 @@
 import "server-only";
 import { supabase } from "@/lib/supabase";
 import type { LineInput, MethodInput, MoneySettings, SaleInput } from "@/lib/schemas/money";
-import { PAYMENT_COLUMNS, type Payment } from "./after-sale";
+import { PAYMENT_COLUMNS, dueFor, type Payment } from "./after-sale";
 import { addActivities } from "./db";
 import { getFlag, setFlag } from "./email";
 import { balance, breakdown, money, partLabel, shareOwed, type Balance, type Breakdown, type MoneyLine } from "./money";
@@ -209,8 +209,9 @@ export async function deleteLine(id: number) {
 export async function addSalePayment(saleId: number, input: { label: string; amount_usd: number; due_on: string; status: "planned" | "invoiced" }) {
   const sale = must(await db().from("crm_sales").select("lead_id").eq("id", saleId).maybeSingle()) as { lead_id: number } | null;
   if (!sale) throw new Error("That sale no longer exists.");
-  must(await db().from("crm_payments").insert({ lead_id: sale.lead_id, sale_id: saleId, label: input.label, amount_usd: input.amount_usd, due_on: input.due_on || null, status: input.status }).select("id"));
-  await addActivities([{ lead_id: sale.lead_id, kind: "payment", body: `${input.status === "invoiced" ? "Invoiced" : "Planned"}: ${input.label}, $${input.amount_usd.toLocaleString("en-US")}${input.due_on ? `, due ${input.due_on}` : ""}.` }]);
+  const due = await dueFor(input);
+  must(await db().from("crm_payments").insert({ lead_id: sale.lead_id, sale_id: saleId, label: input.label, amount_usd: input.amount_usd, due_on: due, status: input.status }).select("id"));
+  await addActivities([{ lead_id: sale.lead_id, kind: "payment", body: `${input.status === "invoiced" ? "Invoiced" : "Planned"}: ${input.label}, $${input.amount_usd.toLocaleString("en-US")}${due ? `, due ${due}` : ""}.` }]);
 }
 
 /** The newest sale of a lead, so a payment added on the lead page pays for it. */
