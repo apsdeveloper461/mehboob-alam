@@ -5,6 +5,8 @@ import { count } from "@/lib/format";
 import { PageTitle } from "@/components/admin/panel";
 import { CrmSetup, CrmTabs, LeadRow } from "@/components/admin/crm/bits";
 import { OutreachButtons } from "@/components/admin/crm/outreach";
+import { AttentionList } from "@/components/admin/crm/journey";
+import { getJourneySettings, needsAttention } from "@/lib/crm/journey-steps";
 import { requireAdmin } from "@/lib/auth";
 import { crmConnected, dailyOutreach, dueLeads, leadsWithoutStep, listLeads, monthNumbers, monthlyTrend, outreachToday, upcomingCalls, type MonthPoint } from "@/lib/crm/db";
 import { SOURCES, STAGES, TARGETS, formatWhen, todayHere, usd } from "@/lib/crm/schema";
@@ -38,7 +40,7 @@ export default async function SalesToday() {
       </>
     );
   }
-  const [month, sentToday, due, noStep, calls, leads, trend, daily] = await Promise.all([
+  const [month, sentToday, due, noStep, calls, leads, trend, daily, attention, steps] = await Promise.all([
     monthNumbers(),
     outreachToday(),
     dueLeads(),
@@ -47,6 +49,8 @@ export default async function SalesToday() {
     listLeads({}, 1000),
     monthlyTrend(6),
     dailyOutreach(30),
+    needsAttention(),
+    getJourneySettings(),
   ]);
   const today = todayHere();
   const late = due.filter((l) => (l.next_step_on ?? "") < today);
@@ -76,6 +80,20 @@ export default async function SalesToday() {
         {openValue > 0 && `${usd(openValue)} in open deals.`}
       </PageTitle>
       <CrmTabs current="today" />
+
+      <Section
+        id="attention"
+        title={attention.length ? `Needs attention (${attention.length})` : "Needs attention"}
+        description={steps.dailyAlert ? "You also get this list by email each morning, when something is on it." : undefined}
+        action={
+          <Link href="/admin/crm/automatic" className="text-sm font-medium underline-offset-4 hover:underline">
+            Automatic steps
+          </Link>
+        }
+        className="mb-8"
+      >
+        <AttentionList items={attention} />
+      </Section>
 
       <section aria-labelledby="month" className="mb-8">
         <h2 id="month" className="mb-4 text-xl font-bold">

@@ -1,5 +1,6 @@
 import { ExternalLinkIcon, LinkIcon, UsersIcon } from "lucide-react";
 import Link from "next/link";
+import { JourneyBar } from "@/components/blocks/journey-bar";
 import { EmptyState, PageHeader, Section, StatCard, StatGrid } from "@/components/blocks/page";
 import { StatusBadge } from "@/components/blocks/status";
 import { MoneyFold, PayoutTable, StageBadge } from "@/components/portal/blocks";
@@ -99,6 +100,19 @@ export function ClientView({ projects, today }: { projects: ClientProject[]; tod
           <div key={p.id} className="flex flex-col gap-6">
             {i > 0 && <hr className="my-4" />}
             <PageHeader title={p.business || p.name} description={p.sales.map((s) => s.title).join(", ") || "Your project"} />
+            <Section
+              title="Where your project is"
+              description={p.journey.next.text}
+              action={
+                p.journey.next.action && (
+                  <Button asChild size="sm">
+                    <Link href={p.journey.next.action.href}>{p.journey.next.action.label}</Link>
+                  </Button>
+                )
+              }
+            >
+              <JourneyBar steps={p.journey.steps} />
+            </Section>
             <StatGrid>
               <StatCard
                 label="Where it stands"

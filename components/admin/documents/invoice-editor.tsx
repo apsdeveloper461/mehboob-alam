@@ -47,6 +47,7 @@ export function InvoiceEditor({
   url,
   mail,
   canSend,
+  tick = true,
 }: {
   id: number;
   invoice: EditorInvoice;
@@ -67,6 +68,8 @@ export function InvoiceEditor({
   mail: { subject: string; body: string };
   /** Why it can't be emailed ("mail-off" when email isn't set up), or null when it can. */
   canSend: string | null;
+  /** Whether "Email them the receipt" starts ticked (Automatic steps). */
+  tick?: boolean;
 }) {
   const router = useRouter();
   const saved = useMemo<Draft>(() => ({ label: invoice.label, due_on: invoice.due_on ?? "", notes }), [invoice.label, invoice.due_on, notes]);
@@ -136,7 +139,7 @@ export function InvoiceEditor({
             markSent={async () => ({ ok: true, message: "" })}
           />
         )}
-        {invoice.status === "invoiced" && <MarkPaid id={id} what={name} amount={invoice.amount_usd} receipt={receiptBlocked} variant="outline" />}
+        {invoice.status === "invoiced" && <MarkPaid id={id} what={name} amount={invoice.amount_usd} receipt={receiptBlocked} tick={tick} variant="outline" />}
         <Button variant="outline" asChild>
           <a href={`/admin/crm/invoices/${id}/pdf`} target="_blank" rel="noopener">
             <FileDownIcon data-icon="inline-start" />

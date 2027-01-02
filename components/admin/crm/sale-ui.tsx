@@ -115,11 +115,14 @@ export function PaymentRows({
   today,
   showLead,
   receipt = null,
+  tick = true,
 }: {
   payments: (Payment & { lead_name?: string; lead_business?: string })[];
   today: string;
   showLead?: boolean;
   receipt?: string | null;
+  /** Whether "Email them the receipt" starts ticked. */
+  tick?: boolean;
 }) {
   if (!payments.length) return <p className="text-ink-soft">No payments yet. They&apos;re planned when a proposal is accepted, or add one below.</p>;
   return (
@@ -146,7 +149,7 @@ export function PaymentRows({
               {p.status === "invoiced" && p.client_says_paid_at ? ". They say it's paid" : p.status === "invoiced" && !p.sent_at ? ". Not sent yet" : ""}
             </span>
             <span className="flex flex-wrap gap-2">
-              {p.status === "invoiced" && <MarkPaid id={p.id} what={p.invoice_no ?? p.label} amount={p.amount_usd} receipt={receipt} />}
+              {p.status === "invoiced" && <MarkPaid id={p.id} what={p.invoice_no ?? p.label} amount={p.amount_usd} receipt={receipt} tick={tick} />}
               {p.status === "planned" && <ActionButton run={() => invoiceAction(p.id)} label="Invoice it" />}
               {(p.status === "planned" || p.status === "invoiced") && <ActionButton run={() => cancelPaymentAction(p.id)} label="Cancel" />}
             </span>
@@ -181,13 +184,16 @@ export function AddPayment({ leadId }: { leadId: number }) {
 
 /* ------------------------------------------------------ After delivery */
 
-export function Delivered({ leadId, deliveredOn, today }: { leadId: number; deliveredOn: string | null; today: string }) {
+/** Marks the project delivered. What happens then follows the switches in Automatic steps. */
+export function Delivered({ leadId, deliveredOn, today, emailInvoices = true, asks = true }: { leadId: number; deliveredOn: string | null; today: string; emailInvoices?: boolean; asks?: boolean }) {
+  const invoices = emailInvoices ? "what's left is invoiced and emailed" : "what's left is invoiced, for you to send";
+  const followUps = asks ? ", and a testimonial ask (3 days), referral ask (2 weeks) and check-in (3 months) are planned" : "";
   return (
     <ZodForm schema={deliveredSchema} action={deliveredAction.bind(null, leadId)} className="gap-3">
       <p className="text-muted-foreground">
         {deliveredOn
-          ? `Delivered ${formatDay(deliveredOn)}. Testimonial and referral asks and a 3-month check-in are planned; each waits in Approve emails.`
-          : "When it goes live: what's left is invoiced, and a testimonial ask (3 days), referral ask (2 weeks) and check-in (3 months) are planned."}
+          ? `Delivered ${formatDay(deliveredOn)}.${asks ? " Testimonial and referral asks and a 3-month check-in are planned; each waits in Approve emails." : ""}`
+          : `When it goes live: ${invoices}${followUps}.`}
       </p>
       <div className="flex flex-wrap items-start gap-3">
         <DateField name="on" label="Went live on" defaultValue={deliveredOn ?? today} className="w-auto min-w-56" />

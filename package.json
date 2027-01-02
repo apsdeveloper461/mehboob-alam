@@ -16,6 +16,7 @@
     "test:finder": "node --test scripts/test-finder.mts",
     "test:portal": "node --test scripts/test-portal.mts",
     "test:documents": "node --test scripts/test-documents.mts",
+    "test:journey": "node --test scripts/test-journey.mts",
     "admin:password": "node scripts/set-admin-password.mjs",
     "admin:analytics": "node scripts/connect-analytics.mjs",
     "covers": "node scripts/covers/build.mjs",

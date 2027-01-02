@@ -428,7 +428,11 @@ async function paymentReminderPass(now: Date) {
 /* ------------------------------------------------- After the project */
 
 /** The project went live: invoice what's left and plan the testimonial, referral and check-in. */
-export async function markDelivered(leadId: number, on = todayHere()) {
+/**
+ * Delivered: what's still planned is invoiced, and (unless switched off in Automatic steps) the
+ * testimonial, referral and check-in drafts are planned. Returns the payments it invoiced.
+ */
+export async function markDelivered(leadId: number, on = todayHere(), asks = true): Promise<number[]> {
   const lead = await getLead(leadId);
   if (!lead) throw new Error("That lead no longer exists.");
   await db().from("crm_leads").update({ delivered_on: on }).eq("id", leadId);
@@ -436,11 +440,16 @@ export async function markDelivered(leadId: number, on = todayHere()) {
   const due = await dueDate();
   for (const p of planned) await invoicePayment(p.id, due);
   await db().from("crm_jobs").delete().eq("lead_id", leadId).in("kind", ["ask_testimonial", "ask_referral", "check_in"]).is("done_at", null);
-  const base = Date.parse(`${on}T09:00:00Z`);
-  await addJob(leadId, "ask_testimonial", new Date(base + 3 * DAY));
-  await addJob(leadId, "ask_referral", new Date(base + 14 * DAY));
-  await addJob(leadId, "check_in", new Date(base + 90 * DAY));
-  await addActivities([{ lead_id: leadId, kind: "auto", body: `Delivered on ${on}.${planned.length ? ` Invoiced ${planned.map((p) => p.label.toLowerCase()).join(", ")}.` : ""} Testimonial ask in 3 days, referral ask in 14, check-in in 90 (drafts in the inbox).` }]);
+  if (asks) {
+    const base = Date.parse(`${on}T09:00:00Z`);
+    await addJob(leadId, "ask_testimonial", new Date(base + 3 * DAY));
+    await addJob(leadId, "ask_referral", new Date(base + 14 * DAY));
+    await addJob(leadId, "check_in", new Date(base + 90 * DAY));
+  }
+  const invoiced = planned.length ? ` Invoiced ${planned.map((p) => p.label.toLowerCase()).join(", ")}.` : "";
+  const followUps = asks ? " Testimonial ask in 3 days, referral ask in 14, check-in in 90 (drafts in the inbox)." : "";
+  await addActivities([{ lead_id: leadId, kind: "auto", body: `Delivered on ${on}.${invoiced}${followUps}` }]);
+  return planned.map((p) => p.id);
 }
 
 const AFTER: Record<string, { purpose: string; subject: string; body: (lead: Lead) => string; step: string }> = {

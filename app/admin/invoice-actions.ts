@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { cancelPayment, invoicePayment } from "@/lib/crm/after-sale";
 import "@/lib/crm/automation";
 import { emailInvoice, markInvoicePaid, markInvoiceSent, saveInvoice, type PaidResult } from "@/lib/crm/invoices";
+import { afterPaid } from "@/lib/crm/journey-steps";
 import { formatDay } from "@/lib/crm/schema";
 import { formError, parseForm, type FormState } from "@/lib/forms";
 import { documentEmailSchema, invoiceSchema, markPaidSchema } from "@/lib/schemas/crm";
@@ -76,6 +77,8 @@ export async function markInvoicePaidAction(id: number, _previous: FormState, fo
   const file = form.get("proof");
   try {
     const result = await markInvoicePaid(idSchema.parse(id), { paidOn: parsed.data.paid_on, proof: file instanceof File ? file : null, emailReceipt: parsed.data.email_receipt });
+    // The first payment tells the team to start; the last one closes the money side.
+    if (!result.already) await afterPaid(id).catch((error) => console.error("The step after a payment failed", error));
     refresh();
     return { ok: true, message: result.already ? "It was marked paid already." : RECEIPT[result.receipt], stamp: Date.now() };
   } catch (error) {

@@ -19,6 +19,7 @@ export function MarkPaid({
   what,
   amount,
   receipt,
+  tick = true,
   size = "default",
   variant = "default",
 }: {
@@ -28,6 +29,8 @@ export function MarkPaid({
   amount: number;
   /** Why no receipt can be emailed (no address, email not set up), or null when it can. */
   receipt: string | null;
+  /** Whether "Email them the receipt" starts ticked (Automatic steps). */
+  tick?: boolean;
   size?: "default" | "sm";
   variant?: "default" | "outline";
 }) {
@@ -57,7 +60,7 @@ export function MarkPaid({
           <CheckboxField
             name="email_receipt"
             label="Email them the receipt"
-            defaultChecked={!receipt}
+            defaultChecked={!receipt && tick}
             disabled={Boolean(receipt)}
             description={receipt ?? "In your receipt email's words, with the receipt PDF attached."}
           />

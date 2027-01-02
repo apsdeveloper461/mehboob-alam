@@ -9,6 +9,7 @@ import { getPayment, invoiceUrl } from "@/lib/crm/after-sale";
 import { clientOf } from "@/lib/crm/contracts";
 import { crmConnected, getLead } from "@/lib/crm/db";
 import { invoiceFill } from "@/lib/crm/invoices";
+import { getJourneySettings } from "@/lib/crm/journey-steps";
 import { mailReady } from "@/lib/crm/mail";
 import { todayHere } from "@/lib/crm/schema";
 import { docBrand, getDocTemplates } from "@/lib/documents/store";
@@ -23,7 +24,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   if (!Number.isInteger(id) || id <= 0) notFound();
   const invoice = await getPayment(id).catch(() => null);
   if (!invoice) notFound();
-  const [lead, { look, details }, templates] = await Promise.all([getLead(invoice.lead_id), docBrand(), getDocTemplates()]);
+  const [lead, { look, details }, templates, steps] = await Promise.all([getLead(invoice.lead_id), docBrand(), getDocTemplates(), getJourneySettings()]);
   if (!lead) notFound();
   const fill = await invoiceFill(invoice, lead);
   const canSend = !mailReady() ? "mail-off" : !lead.email ? "Add their email address on the lead first." : null;
@@ -63,6 +64,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         url={invoiceUrl(invoice)}
         mail={fill.mail}
         canSend={canSend}
+        tick={steps.receiptOnPaid}
       />
     </>
   );

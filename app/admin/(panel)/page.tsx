@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { BellRing, CalendarCheck, ChartColumn, ChevronRight, Download, FolderPlus, Hammer, HandCoins, PiggyBank, Receipt, TrendingUp, UserPlus, Wallet } from "lucide-react";
 import { AreaChartCard, BarChartCard, BarList } from "@/components/blocks/charts";
 import { PageHeader, Section, StatCard, StatGrid } from "@/components/blocks/page";
-import { ChartSkeleton, StatGridSkeleton } from "@/components/blocks/skeletons";
+import { ChartSkeleton, SkeletonText, StatGridSkeleton } from "@/components/blocks/skeletons";
+import { AttentionList } from "@/components/admin/crm/journey";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from "@/components/ui/item";
@@ -15,6 +16,7 @@ import { parseQuery } from "@/lib/analytics-query";
 import { requireAdmin } from "@/lib/auth";
 import { crmConnected, dueLeads, leadsAdded, listLeads, upcomingCalls } from "@/lib/crm/db";
 import { money } from "@/lib/crm/money";
+import { needsAttention } from "@/lib/crm/journey-steps";
 import { listWork } from "@/lib/crm/people";
 import { peopleMoney } from "@/lib/crm/sales";
 import { STAGES, STREAMS, TARGETS, todayHere } from "@/lib/crm/schema";
@@ -77,6 +79,9 @@ export default async function Overview() {
       />
       {crmConnected() && (
         <>
+          <Suspense fallback={<AttentionSkeleton />}>
+            <NeedsAttention />
+          </Suspense>
           <Suspense fallback={<StatGridSkeleton />}>
             <MoneyThisMonth />
           </Suspense>
@@ -171,6 +176,32 @@ async function MoneyThisMonth() {
         <StatCard icon={Wallet} label="Still to collect" value={money(toCollect)} detail={owing ? `On ${owing} sale${owing === 1 ? "" : "s"}` : "Every sale is paid"} href="/admin/crm/invoices" />
       </StatGrid>
     </section>
+  );
+}
+
+/** What's going wrong: late invoices, unsigned contracts, late jobs, failed emails and the rest. */
+async function NeedsAttention() {
+  const items = await needsAttention();
+  return (
+    <Section
+      id="attention"
+      title={items.length ? `Needs attention (${items.length})` : "Needs attention"}
+      action={
+        <Link href="/admin/crm#attention" className="text-sm font-medium underline-offset-4 hover:underline">
+          Sales today
+        </Link>
+      }
+    >
+      <AttentionList items={items} limit={6} />
+    </Section>
+  );
+}
+
+function AttentionSkeleton() {
+  return (
+    <Section title="Needs attention">
+      <SkeletonText lines={3} />
+    </Section>
   );
 }
 
